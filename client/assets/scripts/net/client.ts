@@ -109,7 +109,7 @@ export class NetClient {
         this.handlers.onQueued?.();
         break;
       case 'start':
-        this.handlers.onStart?.(m.seat, m.seed, m.matchId, m.opponent ?? { name: '?', trophies: 0, look: 1 });
+        this.handlers.onStart?.(m.seat, m.seed, m.matchId, m.opponent ?? { name: '?', trophies: 0, look: 1, lvl: 1 });
         break;
       case 'opponentLeft':
         this.handlers.onOpponentLeft?.();

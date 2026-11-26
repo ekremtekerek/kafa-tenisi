@@ -18,6 +18,12 @@ export interface CharacterLook {
 export const Looks: readonly CharacterLook[] = [
   { id: 'deniz', skin: hex('#F5C6A5'), shirt: hex('#FF6B57'), hair: hex('#3D2C2E'), shoe: hex('#22223B') },
   { id: 'kofi', skin: hex('#9C6B4E'), shirt: hex('#2EC4B6'), hair: hex('#F2C14E'), shoe: hex('#22223B') },
+  { id: 'ravi', skin: hex('#A8744F'), shirt: hex('#FF8C1A'), hair: hex('#1B1B1E'), shoe: hex('#22223B') },
+  { id: 'yuki', skin: hex('#F6D3B8'), shirt: hex('#8E1B3A'), hair: hex('#7A1F35'), shoe: hex('#22223B') },
+  { id: 'bruno', skin: hex('#C98B5E'), shirt: hex('#9BE22E'), hair: hex('#F0D27A'), shoe: hex('#22223B') },
+  { id: 'lena', skin: hex('#F7D6C4'), shirt: hex('#1B1B1E'), hair: hex('#FF6FB5'), shoe: hex('#22223B') },
+  { id: 'anya', skin: hex('#F6DCCB'), shirt: hex('#7B3FD1'), hair: hex('#EDE6D6'), shoe: hex('#22223B') },
+  { id: 'mateo', skin: hex('#E8B896'), shirt: hex('#56B4F0'), hair: hex('#F2F2F2'), shoe: hex('#22223B') },
 ];
 
 /**

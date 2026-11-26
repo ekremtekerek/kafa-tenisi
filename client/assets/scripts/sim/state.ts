@@ -63,7 +63,7 @@ export const BALL_SIZE = 5;
 
 // --- Player blocks ---------------------------------------------------------------
 export const S_PLAYERS = 24;
-export const PLAYER_SIZE = 16;
+export const PLAYER_SIZE = 20;
 export const P_X = 0;
 export const P_Y = 1;
 export const P_VX = 2;
@@ -84,6 +84,11 @@ export const P_KICK_BUF = 12;
 export const P_KICK_BUF_KIND = 13;
 /** 1 when the current swing started in the air (volley path). */
 export const P_SWING_AIR = 14;
+/** Character stats in percent of base physics (sim/roster.ts); fixed for the match. */
+export const P_SPD = 15;
+export const P_JMP = 16;
+export const P_PWR = 17;
+export const P_SIZE = 18;
 
 export const STATE_SIZE = S_PLAYERS + PLAYER_SIZE * 2;
 

@@ -73,7 +73,8 @@ function dragComp(v: number, t: number): number {
  * Sets the ball velocity for a shot by the player facing f (+1 left player,
  * -1 right player). `airborne` is the shooter's state at contact.
  */
-export function applyShot(s: Int32Array, kind: number, f: number, airborne: boolean, playerVx: number): void {
+/** `pwr` = shooter power stat in percent: scales drive/smash pace (arcs still clear the net). */
+export function applyShot(s: Int32Array, kind: number, f: number, airborne: boolean, playerVx: number, pwr = 100): void {
   const bx = s[S_BALL + B_X];
   const by = s[S_BALL + B_Y];
   // Distance to the net along the shot direction (>0 on the shooter's side).
@@ -84,13 +85,13 @@ export function applyShot(s: Int32Array, kind: number, f: number, airborne: bool
   if (kind === Shot.DRIVE) {
     if (airborne && by >= SMASH_MIN_Y && toNet <= SMASH_MAX_DIST) {
       // Smash: as steep as possible while still clearing the net.
-      vx = SMASH_VX;
+      vx = idiv(SMASH_VX * pwr, 100);
       vy = Math.max(SMASH_VY, vyToClearNet(by, toNet, vx));
       s[S_EVENTS] |= Ev.SMASH;
     } else {
       // Drive: the flattest arc that clears the net, a little faster when running into it.
       const run = playerVx * f > 0 ? idiv(playerVx * f, 4) : 0;
-      vx = DRIVE_VX + run;
+      vx = idiv(DRIVE_VX * pwr, 100) + run;
       vy = vyToClearNet(by, toNet, vx);
       while (vy > DRIVE_MAX_VY && vx > DRIVE_MIN_VX) {
         vx -= 250;

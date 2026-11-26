@@ -166,23 +166,29 @@ export class MatchView {
     return n;
   }
 
-  private makePlayer(p: number, look = p): CharacterNodes {
-    return makeCharacter(this.root, Looks[look % Looks.length], facing(p), 'Player' + p);
+  private makePlayer(p: number, look = p, size = 100): CharacterNodes {
+    const c = makeCharacter(this.root, Looks[look % Looks.length], facing(p), 'Player' + p);
+    // Size stat: the figure grows around the head centre, like the collision circle.
+    c.head.setScale(size / 100, size / 100);
+    return c;
   }
 
   private looks = [0, 1];
+  private sizes = [100, 100];
 
   /** Shows the given character looks on the left (A) and right (B) side. */
-  setLooks(a: number, b: number): void {
+  setLooks(a: number, b: number, sizeA = 100, sizeB = 100): void {
+    const sizes = [sizeA, sizeB];
     [a, b].forEach((look, p) => {
-      if (this.looks[p] === look) return;
+      if (this.looks[p] === look && this.sizes[p] === sizes[p]) return;
       const old = this.players[p];
       const idx = old.root.getSiblingIndex();
       old.root.destroy();
-      const c = this.makePlayer(p, look);
+      const c = this.makePlayer(p, look, sizes[p]);
       c.root.setSiblingIndex(idx);
       this.players[p] = c;
       this.looks[p] = look;
+      this.sizes[p] = sizes[p];
     });
   }
 

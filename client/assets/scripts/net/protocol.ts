@@ -24,12 +24,14 @@ export interface PlayerCard {
   name: string;
   trophies: number;
   look: number;
+  /** Level of the chosen character (1..MAX_LEVEL): stats come from look + lvl. */
+  lvl: number;
 }
 
 /** Client -> server control messages. */
 export type ClientMsg =
   | { t: 'hello'; v: number }
-  | { t: 'queue'; name?: string; trophies?: number; look?: number }
+  | { t: 'queue'; name?: string; trophies?: number; look?: number; lvl?: number }
   | { t: 'leave' }
   | { t: 'ping'; c: number };
 

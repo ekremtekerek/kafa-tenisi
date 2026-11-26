@@ -15,6 +15,7 @@ export interface HomeActions {
   online(): void;
   bot(d: Difficulty): void;
   local(): void;
+  characters(): void;
 }
 
 // Sizes in design px (1080 high). Proportions follow the genre's lobby.
@@ -39,7 +40,8 @@ const SMALL_H = 132;
 export class HomeScreen extends Screen {
   private readonly bg: Graphics;
   private readonly painted: Node | null;
-  private readonly hero: CharacterNodes;
+  private hero: CharacterNodes;
+  private heroLook = 0;
   private readonly center: Node;
   private readonly plateName: Label;
   private readonly top: Node;
@@ -85,6 +87,8 @@ export class HomeScreen extends Screen {
     pg.roundRect(-148, -28, 296, 56, 7);
     pg.fill();
     this.plateName = caption(plate, '', 30, 280);
+    // Tapping the hero opens the characters screen (genre habit).
+    this.group.add({ node: this.center, face: this.center, label: this.plateName, w: 380, h: 420, enabled: true, onTap: () => actions.characters() });
 
     // Top bar: level, currencies, round buttons.
     this.top = makeNode('Top', this.root);
@@ -132,7 +136,7 @@ export class HomeScreen extends Screen {
       ['album', 'tab.collection'],
       ['career', 'tab.career'],
     ];
-    for (const [n, key] of sys) this.bar.push(slateButton(this.group, this.root, n, t(key), BAR_W, BAR_H, soon, 104, 26));
+    for (const [n, key] of sys) this.bar.push(slateButton(this.group, this.root, n, t(key), BAR_W, BAR_H, n === 'cards' ? () => actions.characters() : soon, 104, 26));
 
     this.toast = caption(this.root, '', 40, 900, Kit.amber);
     setShown(this.toast.node, false);
@@ -205,6 +209,15 @@ export class HomeScreen extends Screen {
   }
 
   setProfile(p: Profile): void {
+    if (p.look !== this.heroLook) {
+      // Rebuild the hero for the selected character (keeps its place in the tree).
+      const idx = this.hero.root.getSiblingIndex();
+      this.hero.root.destroy();
+      this.hero = makeCharacter(this.center, Looks[p.look % Looks.length], 1, 'Hero');
+      this.hero.root.setSiblingIndex(idx);
+      this.hero.root.setPosition(0, 26);
+      this.heroLook = p.look;
+    }
     this.plateName.string = p.name;
     this.levelNum.string = String(p.level);
     const need = xpForLevel(p.level);

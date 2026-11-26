@@ -159,7 +159,7 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}):
   };
 
   wss.on('connection', (ws) => {
-    const p: Player = { ws, match: null, seat: 0, alive: true, card: { name: 'Player', trophies: 0, look: 0 } };
+    const p: Player = { ws, match: null, seat: 0, alive: true, card: { name: 'Player', trophies: 0, look: 0, lvl: 1 } };
     stats.connected++;
     players.add(p);
     ws.on('pong', () => (p.alive = true));
@@ -208,10 +208,11 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}):
 }
 
 /** Never trust client text: trim, strip control characters, cap length. */
-function sanitizeCard(m: { name?: unknown; trophies?: unknown; look?: unknown }): PlayerCard {
+function sanitizeCard(m: { name?: unknown; trophies?: unknown; look?: unknown; lvl?: unknown }): PlayerCard {
   const raw = typeof m.name === 'string' ? m.name : '';
   const name = [...raw.replace(/[\p{Cc}\p{Cf}]/gu, '').trim()].slice(0, 16).join('') || 'Player';
   const trophies = Number.isFinite(m.trophies) ? Math.max(0, Math.min(1_000_000, Math.floor(m.trophies as number))) : 0;
   const look = Number.isInteger(m.look) ? Math.max(0, Math.min(255, m.look as number)) : 0;
-  return { name, trophies, look };
+  const lvl = Number.isInteger(m.lvl) ? Math.max(1, Math.min(10, m.lvl as number)) : 1;
+  return { name, trophies, look, lvl };
 }

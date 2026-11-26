@@ -26,6 +26,7 @@ import { Bot, BotLevels } from '../sim/bot';
 import { TICK_RATE } from '../sim/constants';
 import { In } from '../sim/input';
 import { resetMatch, step } from '../sim/match';
+import { BASE_STATS, ROSTER, statsFor } from '../sim/roster';
 import {
   Ev,
   Phase,
@@ -40,13 +41,14 @@ import {
   S_WINNER,
   createState,
 } from '../sim/state';
-import { Looks, loadCharacterArt } from './character';
+import { loadCharacterArt } from './character';
 import { loadCrowd } from './crowd';
 import { isShown, label, loadBackdrops, loadGameFont, loadUiFrames, makeNode, setShown } from './draw';
 import { MatchView, makeBackground, paintBackground } from './MatchView';
-import { type Profile, type ResultMode, applyReward, loadProfile, rewardFor } from './profile';
+import { type Profile, type ResultMode, applyReward, charLevel, loadProfile, rewardFor } from './profile';
 import { TouchControls } from './TouchControls';
 import { type Difficulty, HomeScreen } from './ui/HomeScreen';
+import { CharactersScreen } from './ui/CharactersScreen';
 import { PauseScreen } from './ui/PauseScreen';
 import { ResultScreen } from './ui/ResultScreen';
 import { Scoreboard } from './ui/Scoreboard';
@@ -101,6 +103,7 @@ export class GameRoot extends Component {
   private confetti!: Confetti;
   private pauseBtn!: Node;
   private home!: HomeScreen;
+  private chars!: CharactersScreen;
   private search!: SearchScreen;
   private result!: ResultScreen;
   private pause!: PauseScreen;
@@ -169,7 +172,12 @@ export class GameRoot extends Component {
         this.startOffline('bot');
       },
       local: () => this.startOffline('local'),
+      characters: () => {
+        this.home.hide();
+        this.chars.open(this.profile);
+      },
     });
+    this.chars = new CharactersScreen(root, () => this.goHome());
     this.search = new SearchScreen(root, () => this.goHome());
     this.result = new ResultScreen(
       root,
@@ -178,7 +186,7 @@ export class GameRoot extends Component {
     );
     this.pause = new PauseScreen(root, () => this.setPaused(false), () => this.goHome());
     // Topmost first for touch routing.
-    this.screens = [this.pause, this.result, this.search, this.home];
+    this.screens = [this.pause, this.result, this.search, this.chars, this.home];
     this.relayout(true);
   }
 
@@ -249,15 +257,19 @@ export class GameRoot extends Component {
     this.hideAll();
     this.bot = mode === 'bot' ? new Bot(1, BotLevels[this.difficulty], (Date.now() & 0x7fffffff) | 1) : null;
     this.cur = this.state;
-    resetMatch(this.state);
+    const p = this.profile;
+    const myLvl = charLevel(p, p.look);
+    // The bot plays another character at the player's level (difficulty is separate).
+    const other = (p.look + 1) % ROSTER.length;
+    const sa = mode === 'bot' ? statsFor(p.look, myLvl) : BASE_STATS;
+    const sb = mode === 'bot' ? statsFor(other, myLvl) : BASE_STATS;
+    resetMatch(this.state, sa, sb);
     this.prev.set(this.state);
     this.showWorld();
     this.touch.layout(this.visW, this.visH, mode === 'local');
     setShown(this.pauseBtn, true);
     this.matchView.setMarker(-1, '');
-    const p = this.profile;
-    const other = (p.look + 1) % Looks.length;
-    this.matchView.setLooks(mode === 'bot' ? p.look : 0, mode === 'bot' ? other : 1);
+    this.matchView.setLooks(mode === 'bot' ? p.look : 0, mode === 'bot' ? other : 1, sa.size, sb.size);
     if (mode === 'bot') this.board.setPlayers(p.name, p.look, t(`diff.${this.difficulty}`), other);
     else this.board.setPlayers('1', 0, '2', 1);
     this.running = true;
@@ -265,7 +277,7 @@ export class GameRoot extends Component {
   }
 
   private myCard(): PlayerCard {
-    return { name: this.profile.name, trophies: this.profile.trophies, look: this.profile.look };
+    return { name: this.profile.name, trophies: this.profile.trophies, look: this.profile.look, lvl: charLevel(this.profile, this.profile.look) };
   }
 
   private startOnline(): void {
@@ -285,9 +297,9 @@ export class GameRoot extends Component {
     void om.connect(serverUrl(sys.isNative), this.myCard());
   }
 
-  /** Shown look for the opponent: never identical to ours, so the two players are told apart. */
+  /** The opponent's character as they chose it (mirror matches are allowed; the marker tells you apart). */
   private oppLook(opp: PlayerCard): number {
-    return opp.look === this.profile.look ? (this.profile.look + 1) % Looks.length : opp.look;
+    return opp.look % ROSTER.length;
   }
 
   private onOnlineFound(om: OnlineMatch, seat: 0 | 1, oppIn: PlayerCard): void {
@@ -298,7 +310,9 @@ export class GameRoot extends Component {
     const me = this.myCard();
     if (seat === 0) this.board.setPlayers(me.name, me.look, opp.name, opp.look);
     else this.board.setPlayers(opp.name, opp.look, me.name, me.look);
-    this.matchView.setLooks(seat === 0 ? me.look : opp.look, seat === 0 ? opp.look : me.look);
+    const sMe = statsFor(me.look, me.lvl).size;
+    const sOpp = statsFor(opp.look, opp.lvl).size;
+    this.matchView.setLooks(seat === 0 ? me.look : opp.look, seat === 0 ? opp.look : me.look, seat === 0 ? sMe : sOpp, seat === 0 ? sOpp : sMe);
   }
 
   /** Called when the VS intro ends: switch to the live rollback state. */
@@ -375,6 +389,10 @@ export class GameRoot extends Component {
     if (this.home.visible) {
       this.home.update(dt);
       return; // nothing else is visible
+    }
+    if (this.chars.visible) {
+      this.chars.update(dt);
+      return;
     }
     if (this.search.visible) {
       this.search.update(dt);
@@ -453,7 +471,7 @@ export class GameRoot extends Component {
       scoreA: this.cur[S_SCORE_A],
       scoreB: this.cur[S_SCORE_B],
       lookA: mode === 'online' && seat === 1 ? opp : me,
-      lookB: mode === 'online' ? (seat === 1 ? me : opp) : mode === 'bot' ? (me + 1) % Looks.length : 1,
+      lookB: mode === 'online' ? (seat === 1 ? me : opp) : mode === 'bot' ? (me + 1) % ROSTER.length : 1,
       reward,
     });
     this.closeOnline();

@@ -1,4 +1,5 @@
 import { resetMatch } from '../sim/match';
+import { statsFor } from '../sim/roster';
 import { createState } from '../sim/state';
 import { NetClient } from './client';
 import { CHECKSUM_EVERY, type PlayerCard } from './protocol';
@@ -29,10 +30,12 @@ export class OnlineMatch {
     this.events = events;
   }
 
-  opponent: PlayerCard = { name: '', trophies: 0, look: 0 };
+  opponent: PlayerCard = { name: '', trophies: 0, look: 0, lvl: 1 };
+  private me: PlayerCard = { name: '', trophies: 0, look: 0, lvl: 1 };
 
   async connect(url: string, me?: PlayerCard): Promise<void> {
     this.set('connecting');
+    if (me) this.me = me;
     try {
       await this.net.connect(url, {
         onQueued: () => this.set('queued'),
@@ -74,7 +77,9 @@ export class OnlineMatch {
   private begin(seat: 0 | 1, opponent: PlayerCard): void {
     this.seat = seat;
     this.opponent = opponent;
-    resetMatch(this.state);
+    const a = seat === 0 ? this.me : opponent;
+    const b = seat === 0 ? opponent : this.me;
+    resetMatch(this.state, statsFor(a.look, a.lvl), statsFor(b.look, b.lvl));
     this.nextChecksum = CHECKSUM_EVERY;
     this.session = new RollbackSession(this.state, {
       localPlayer: seat,

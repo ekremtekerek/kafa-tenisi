@@ -1,11 +1,18 @@
 import { sys } from 'cc';
+import { MAX_LEVEL, ROSTER, cardsToUpgrade, clampLevel, coinsToUpgrade } from '../sim/roster';
 
 /**
  * Local player profile (device storage). Everything shown in the UI is real
  * and earned by playing; it moves to the server when accounts arrive.
  */
+/** One owned character: level and spare cards toward the next level. */
+export interface OwnedChar {
+  lvl: number;
+  cards: number;
+}
+
 export interface Profile {
-  v: 1;
+  v: 2;
   name: string;
   level: number;
   xp: number;
@@ -15,6 +22,8 @@ export interface Profile {
   wins: number;
   losses: number;
   look: number;
+  /** Owned characters by roster index (sim/roster.ts). */
+  chars: Record<string, OwnedChar>;
 }
 
 export interface Reward {
@@ -27,6 +36,8 @@ export interface Reward {
 export type ResultMode = 'online' | 'bot' | 'local';
 
 const KEY = 'kt.profile.v1';
+/** Characters everyone starts with (the commons). */
+export const STARTER_LOOKS = [0, 1, 2];
 
 export function xpForLevel(level: number): number {
   return 100 + (level - 1) * 60;
@@ -36,14 +47,21 @@ export function loadProfile(defaultName: (n: number) => string): Profile {
   try {
     const raw = sys.localStorage.getItem(KEY);
     if (raw) {
-      const p = JSON.parse(raw) as Profile;
-      if (p && p.v === 1) return p;
+      const p = JSON.parse(raw) as Profile | (Omit<Profile, 'v' | 'chars'> & { v: 1 });
+      if (p && p.v === 2) return p;
+      if (p && p.v === 1) {
+        // v1 -> v2: keep everything, add the starter characters.
+        const up: Profile = { ...p, v: 2, chars: starterChars() };
+        if (!up.chars[String(up.look)]) up.look = 0;
+        saveProfile(up);
+        return up;
+      }
     }
   } catch {
     // corrupted storage: start fresh
   }
   const p: Profile = {
-    v: 1,
+    v: 2,
     name: defaultName(1000 + Math.floor(Math.random() * 9000)),
     level: 1,
     xp: 0,
@@ -53,9 +71,66 @@ export function loadProfile(defaultName: (n: number) => string): Profile {
     wins: 0,
     losses: 0,
     look: 0,
+    chars: starterChars(),
   };
   saveProfile(p);
   return p;
+}
+
+function starterChars(): Record<string, OwnedChar> {
+  const c: Record<string, OwnedChar> = {};
+  for (const l of STARTER_LOOKS) c[String(l)] = { lvl: 1, cards: 0 };
+  return c;
+}
+
+export function owns(p: Profile, look: number): boolean {
+  return p.chars[String(look)] !== undefined;
+}
+
+/** Level of an owned character (1 if not owned). */
+export function charLevel(p: Profile, look: number): number {
+  return clampLevel(p.chars[String(look)]?.lvl ?? 1);
+}
+
+export type UpgradeCheck = 'ok' | 'max' | 'cards' | 'coins' | 'locked';
+
+export function canUpgrade(p: Profile, look: number): UpgradeCheck {
+  const c = p.chars[String(look)];
+  if (!c) return 'locked';
+  if (c.lvl >= MAX_LEVEL) return 'max';
+  if (c.cards < cardsToUpgrade(c.lvl)) return 'cards';
+  if (p.coins < coinsToUpgrade(c.lvl)) return 'coins';
+  return 'ok';
+}
+
+/** Spends cards + coins for one level. Returns false (and changes nothing) if not possible. */
+export function upgradeChar(p: Profile, look: number): boolean {
+  if (canUpgrade(p, look) !== 'ok') return false;
+  const c = p.chars[String(look)];
+  p.coins -= coinsToUpgrade(c.lvl);
+  c.cards -= cardsToUpgrade(c.lvl);
+  c.lvl++;
+  saveProfile(p);
+  return true;
+}
+
+/** Adds character cards (from rewards/packs); the first card unlocks the character. */
+export function addCards(p: Profile, look: number, n: number): void {
+  if (look < 0 || look >= ROSTER.length || n <= 0) return;
+  const key = String(look);
+  if (!p.chars[key]) {
+    p.chars[key] = { lvl: 1, cards: n - 1 };
+  } else {
+    p.chars[key].cards += n;
+  }
+  saveProfile(p);
+}
+
+export function selectChar(p: Profile, look: number): boolean {
+  if (!owns(p, look)) return false;
+  p.look = look;
+  saveProfile(p);
+  return true;
 }
 
 export function saveProfile(p: Profile): void {

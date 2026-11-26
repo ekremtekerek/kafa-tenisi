@@ -48,6 +48,7 @@ import {
 import { clamp, idiv } from './fixed';
 import { Shot, applyShot } from './shots';
 import { In } from './input';
+import { BASE_STATS, type Stats } from './roster';
 import {
   B_GROUNDED,
   B_VX,
@@ -64,6 +65,10 @@ import {
   P_KICK_TIMER,
   P_PREV_INPUT,
   P_SWING_AIR,
+  P_JMP,
+  P_PWR,
+  P_SIZE,
+  P_SPD,
   P_SWING_KIND,
   P_TOUCH_GAP,
   P_VX,
@@ -95,9 +100,22 @@ import {
 
 const TOUCH_GAP_MAX = 1 << 20;
 
-/** Clears s and sets up a fresh match. Player 0 serves first. */
-export function resetMatch(s: Int32Array): void {
+/**
+ * Clears s and sets up a fresh match. Player 0 serves first. Stats are part
+ * of the state, so rollback and desync hashing cover them too.
+ */
+export function resetMatch(s: Int32Array, statsA: Stats = BASE_STATS, statsB: Stats = BASE_STATS): void {
   s.fill(0);
+  for (const [p, st] of [
+    [0, statsA],
+    [1, statsB],
+  ] as const) {
+    const o = playerBase(p);
+    s[o + P_SPD] = st.spd;
+    s[o + P_JMP] = st.jmp;
+    s[o + P_PWR] = st.pwr;
+    s[o + P_SIZE] = st.size;
+  }
   s[S_TIME_LEFT] = MATCH_TICKS;
   s[S_WINNER] = -1;
   s[S_LAST_TOUCHER] = -1;
@@ -167,14 +185,14 @@ function stepPlayer(s: Int32Array, p: number, input: number): void {
   const prev = s[o + P_PREV_INPUT];
   const pressed = input & ~prev;
   const dir = (input & In.RIGHT ? 1 : 0) - (input & In.LEFT ? 1 : 0);
-  s[o + P_VX] = dir * MOVE_V;
+  s[o + P_VX] = idiv(dir * MOVE_V * s[o + P_SPD], 100);
 
   // Jump: a press is remembered for a few ticks (jump buffer), so pressing
   // just before landing still jumps. Releasing while rising cuts the jump short.
   if (pressed & In.JUMP) s[o + P_JUMP_BUF] = JUMP_BUFFER_TICKS;
   else if (s[o + P_JUMP_BUF] > 0) s[o + P_JUMP_BUF]--;
   if (s[o + P_GROUNDED] === 1 && s[o + P_JUMP_BUF] > 0) {
-    s[o + P_VY] = JUMP_V;
+    s[o + P_VY] = idiv(JUMP_V * s[o + P_JMP], 100);
     s[o + P_GROUNDED] = 0;
     s[o + P_JUMP_BUF] = 0;
     s[o + P_JUMP_CUT] = 0;
@@ -249,7 +267,7 @@ function interact(s: Int32Array, p: number): void {
     const fy = py + swingFootY(s, p, k);
     if (k >= KICK_ACTIVE_FROM && k <= KICK_ACTIVE_TO && s[o + P_KICK_HIT] === 0) {
       if (collideBallCircle(s, S_BALL, fx, fy, FOOT_KICK_R, pvx, pvy, BODY_E_N, BODY_E_D)) {
-        applyShot(s, s[o + P_SWING_KIND], f, s[o + P_GROUNDED] === 0, pvx);
+        applyShot(s, s[o + P_SWING_KIND], f, s[o + P_GROUNDED] === 0, pvx, s[o + P_PWR]);
         s[o + P_KICK_HIT] = 1;
         contact = true;
       }
@@ -265,7 +283,7 @@ function interact(s: Int32Array, p: number): void {
     s[S_EVENTS] |= Ev.BODY;
     contact = true;
   }
-  if (collideBallCircle(s, S_BALL, px, py + HEAD_OY, HEAD_R, pvx, pvy, HEAD_E_N, HEAD_E_D)) {
+  if (collideBallCircle(s, S_BALL, px, py + HEAD_OY, idiv(HEAD_R * s[o + P_SIZE], 100), pvx, pvy, HEAD_E_N, HEAD_E_D)) {
     // Only boost when the ball is above the head center: a real header.
     if (s[S_BALL + B_Y] > py + HEAD_OY) {
       s[S_BALL + B_VY] += HEAD_BONUS_UP;
