@@ -112,6 +112,19 @@ export class RollbackSession {
     return this.lastConfirmedRemoteTick;
   }
 
+  /**
+   * Hash of the state at the START of tick t, or -1 if it is not final yet
+   * (some input before t is still predicted) or no longer kept. Only final
+   * states may be compared between peers: predicted ones legitimately differ.
+   */
+  confirmedChecksum(t: number): number {
+    this.applyRollback();
+    if (t > this.tick || t > this.lastConfirmedRemoteTick + 1 || t <= this.tick - RING) return -1;
+    if (t === this.tick) return hashState(this.state);
+    const i = t & MASK;
+    return hashState(this.snapshots.subarray(i * STATE_SIZE, (i + 1) * STATE_SIZE));
+  }
+
   private applyRollback(): void {
     const from = this.rollbackFrom;
     if (from < 0) return;

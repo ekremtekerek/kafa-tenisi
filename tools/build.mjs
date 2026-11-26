@@ -21,6 +21,9 @@ if (process.platform === 'win32' && !existsSync('C:/Windows/System32/cmd.exe') &
 }
 const r = spawnSync(CREATOR, ['--project', project, '--build', opts], { stdio: 'inherit', env });
 if (r.status === 36) {
+  if (platform === 'android' || platform === 'ios') {
+    spawnSync(process.execPath, [join(ROOT, 'tools', 'native-app-names.mjs')], { stdio: 'inherit' });
+  }
   console.log(`build ${platform}: OK`);
   process.exit(0);
 }

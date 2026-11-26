@@ -12,6 +12,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const I18N = join(ROOT, 'client', 'assets', 'resources', 'i18n');
 const ANDROID_RES = join(ROOT, 'client', 'native', 'engine', 'android', 'res');
 const IOS_DIR = join(ROOT, 'client', 'native', 'engine', 'ios', 'Localization');
+/** Cocos regenerates the default app_name here on every build (from the build name). */
+const ANDROID_BUILD_STRINGS = join(ROOT, 'client', 'build', 'android', 'proj', 'res', 'values', 'strings.xml');
 
 /** Our locale -> Android resource qualifiers (legacy + BCP-47 forms). */
 const ANDROID_QUALIFIERS = {
@@ -43,13 +45,20 @@ function write(file, content) {
 let android = 0;
 if (existsSync(ANDROID_RES)) {
   for (const [loc, title] of Object.entries(titles)) {
-    const quals = loc === 'en' ? [''] : (ANDROID_QUALIFIERS[loc] ?? [loc]);
+    if (loc === 'en') continue; // default name: patched into the build output below
+    const quals = ANDROID_QUALIFIERS[loc] ?? [loc];
     for (const q of quals) {
-      const dir = q ? `values-${q}` : 'values';
+      const dir = `values-${q}`;
       const file = join(ANDROID_RES, dir, 'app_name.xml');
       write(file, `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name" translatable="false">${xmlEscape(title)}</string>\n</resources>\n`);
       android++;
     }
+  }
+  if (existsSync(ANDROID_BUILD_STRINGS)) {
+    const xml = readFileSync(ANDROID_BUILD_STRINGS, 'utf8');
+    const patched = xml.replace(/(<string name="app_name"[^>]*>)[^<]*(<\/string>)/,`$1${xmlEscape(titles.en)}$2`);
+    writeFileSync(ANDROID_BUILD_STRINGS, patched);
+    android++;
   }
 } else {
   console.warn('Android project not generated yet (build Android once in Cocos), skipped.');
