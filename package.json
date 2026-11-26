@@ -8,7 +8,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "check": "pnpm typecheck && pnpm test",
     "serve": "node tools/serve.mjs",
-    "build:web": "node tools/build.mjs web-mobile"
+    "build:web": "node tools/build.mjs web-mobile",
+    "build:android": "node tools/build.mjs android"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

@@ -99,7 +99,9 @@ export class GameRoot extends Component {
 
   async onLoad(): Promise<void> {
     view.setDesignResolutionSize(DESIGN_W, DESIGN_H, ResolutionPolicy.FIXED_HEIGHT);
-    game.frameRate = 60;
+    // Sim runs at a fixed 60 Hz; rendering interpolates, so 90/120 Hz screens get
+    // smoother motion for free. 60 Hz screens are capped by the display/Swappy.
+    game.frameRate = 120;
 
     profiler.hideStats(); // F3 toggles it
     await initI18n();

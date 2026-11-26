@@ -14,5 +14,5 @@
     "types": ["node"],
     "skipLibCheck": true
   },
-  "include": ["client/assets/scripts/sim/**/*.ts", "client/assets/scripts/i18n/locale.ts", "test/**/*.ts", "tools/**/*.ts"]
+  "include": ["client/assets/scripts/sim/**/*.ts", "client/assets/scripts/net/**/*.ts", "client/assets/scripts/i18n/locale.ts", "test/**/*.ts", "tools/**/*.ts"]
 }
