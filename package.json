@@ -1,0 +1,15 @@
+{
+  "name": "kafa-tenisi-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --import ./tools/ts-resolve.mjs --test test/*.test.ts",
+    "bench": "node --import ./tools/ts-resolve.mjs test/bench.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "check": "pnpm typecheck && pnpm test"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^5.9.3"
+  }
+}

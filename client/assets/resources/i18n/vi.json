@@ -1,0 +1,22 @@
+{
+  "app.title": "Quần Vợt Đánh Đầu",
+  "menu.vsBot": "Đấu với máy",
+  "menu.twoPlayers": "2 người chơi",
+  "menu.difficulty": "Độ khó",
+  "diff.easy": "Dễ",
+  "diff.normal": "Thường",
+  "diff.hard": "Khó",
+  "menu.play": "Chơi",
+  "hud.ready": "Sẵn sàng",
+  "hud.goldenPoint": "Điểm vàng!",
+  "msg.point": "Ghi điểm!",
+  "reason.bounces": "Nảy hai lần!",
+  "reason.touches": "Chạm bốn lần!",
+  "msg.youWin": "Bạn thắng!",
+  "msg.youLose": "Bạn thua",
+  "msg.playerWins": "Người chơi {n} thắng!",
+  "btn.rematch": "Đấu lại",
+  "btn.menu": "Menu",
+  "btn.pause": "Tạm dừng",
+  "btn.resume": "Tiếp tục"
+}

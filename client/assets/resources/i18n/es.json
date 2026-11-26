@@ -1,0 +1,22 @@
+{
+  "app.title": "Tenis de Cabeza",
+  "menu.vsBot": "Contra bot",
+  "menu.twoPlayers": "2 jugadores",
+  "menu.difficulty": "Dificultad",
+  "diff.easy": "Fácil",
+  "diff.normal": "Normal",
+  "diff.hard": "Difícil",
+  "menu.play": "Jugar",
+  "hud.ready": "Listo",
+  "hud.goldenPoint": "¡Punto de oro!",
+  "msg.point": "¡Punto!",
+  "reason.bounces": "¡Dos botes!",
+  "reason.touches": "¡Cuatro toques!",
+  "msg.youWin": "¡Ganaste!",
+  "msg.youLose": "Perdiste",
+  "msg.playerWins": "¡Gana el jugador {n}!",
+  "btn.rematch": "Revancha",
+  "btn.menu": "Menú",
+  "btn.pause": "Pausa",
+  "btn.resume": "Continuar"
+}

@@ -1,0 +1,22 @@
+{
+  "app.title": "Теннис Головой",
+  "menu.vsBot": "Против бота",
+  "menu.twoPlayers": "2 игрока",
+  "menu.difficulty": "Сложность",
+  "diff.easy": "Легко",
+  "diff.normal": "Нормально",
+  "diff.hard": "Сложно",
+  "menu.play": "Играть",
+  "hud.ready": "Готов",
+  "hud.goldenPoint": "Золотое очко!",
+  "msg.point": "Очко!",
+  "reason.bounces": "Два отскока!",
+  "reason.touches": "Четыре касания!",
+  "msg.youWin": "Ты победил!",
+  "msg.youLose": "Ты проиграл",
+  "msg.playerWins": "Игрок {n} победил!",
+  "btn.rematch": "Реванш",
+  "btn.menu": "Меню",
+  "btn.pause": "Пауза",
+  "btn.resume": "Продолжить"
+}

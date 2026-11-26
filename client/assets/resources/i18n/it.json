@@ -1,0 +1,22 @@
+{
+  "app.title": "Tennis di Testa",
+  "menu.vsBot": "Contro il bot",
+  "menu.twoPlayers": "2 giocatori",
+  "menu.difficulty": "Difficoltà",
+  "diff.easy": "Facile",
+  "diff.normal": "Normale",
+  "diff.hard": "Difficile",
+  "menu.play": "Gioca",
+  "hud.ready": "Pronti",
+  "hud.goldenPoint": "Punto d'oro!",
+  "msg.point": "Punto!",
+  "reason.bounces": "Due rimbalzi!",
+  "reason.touches": "Quattro tocchi!",
+  "msg.youWin": "Hai vinto!",
+  "msg.youLose": "Hai perso",
+  "msg.playerWins": "Vince il giocatore {n}!",
+  "btn.rematch": "Rivincita",
+  "btn.menu": "Menu",
+  "btn.pause": "Pausa",
+  "btn.resume": "Riprendi"
+}

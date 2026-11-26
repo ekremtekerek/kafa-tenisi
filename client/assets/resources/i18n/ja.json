@@ -1,0 +1,22 @@
+{
+  "app.title": "ヘディングテニス",
+  "menu.vsBot": "ボットと対戦",
+  "menu.twoPlayers": "2人プレイ",
+  "menu.difficulty": "難易度",
+  "diff.easy": "かんたん",
+  "diff.normal": "ふつう",
+  "diff.hard": "むずかしい",
+  "menu.play": "プレイ",
+  "hud.ready": "準備",
+  "hud.goldenPoint": "ゴールデンポイント！",
+  "msg.point": "ポイント！",
+  "reason.bounces": "ツーバウンド！",
+  "reason.touches": "フォータッチ！",
+  "msg.youWin": "あなたの勝ち！",
+  "msg.youLose": "あなたの負け",
+  "msg.playerWins": "プレイヤー{n}の勝ち！",
+  "btn.rematch": "再戦",
+  "btn.menu": "メニュー",
+  "btn.pause": "一時停止",
+  "btn.resume": "再開"
+}

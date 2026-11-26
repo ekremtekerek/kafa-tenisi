@@ -1,0 +1,22 @@
+{
+  "app.title": "头球网球",
+  "menu.vsBot": "人机对战",
+  "menu.twoPlayers": "双人对战",
+  "menu.difficulty": "难度",
+  "diff.easy": "简单",
+  "diff.normal": "普通",
+  "diff.hard": "困难",
+  "menu.play": "开始",
+  "hud.ready": "准备",
+  "hud.goldenPoint": "黄金分！",
+  "msg.point": "得分！",
+  "reason.bounces": "两次落地！",
+  "reason.touches": "四次触球！",
+  "msg.youWin": "你赢了！",
+  "msg.youLose": "你输了",
+  "msg.playerWins": "玩家{n}获胜！",
+  "btn.rematch": "再来一局",
+  "btn.menu": "菜单",
+  "btn.pause": "暂停",
+  "btn.resume": "继续"
+}

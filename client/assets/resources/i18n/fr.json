@@ -1,0 +1,22 @@
+{
+  "app.title": "Tennis de Tête",
+  "menu.vsBot": "Contre le bot",
+  "menu.twoPlayers": "2 joueurs",
+  "menu.difficulty": "Difficulté",
+  "diff.easy": "Facile",
+  "diff.normal": "Normal",
+  "diff.hard": "Difficile",
+  "menu.play": "Jouer",
+  "hud.ready": "Prêt",
+  "hud.goldenPoint": "Point en or !",
+  "msg.point": "Point !",
+  "reason.bounces": "Deux rebonds !",
+  "reason.touches": "Quatre touches !",
+  "msg.youWin": "Tu gagnes !",
+  "msg.youLose": "Tu perds",
+  "msg.playerWins": "Le joueur {n} gagne !",
+  "btn.rematch": "Revanche",
+  "btn.menu": "Menu",
+  "btn.pause": "Pause",
+  "btn.resume": "Reprendre"
+}

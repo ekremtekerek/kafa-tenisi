@@ -1,0 +1,22 @@
+{
+  "app.title": "Tenis Kepala",
+  "menu.vsBot": "Lawan Bot",
+  "menu.twoPlayers": "2 Pemain",
+  "menu.difficulty": "Kesulitan",
+  "diff.easy": "Mudah",
+  "diff.normal": "Normal",
+  "diff.hard": "Sulit",
+  "menu.play": "Main",
+  "hud.ready": "Siap",
+  "hud.goldenPoint": "Poin emas!",
+  "msg.point": "Poin!",
+  "reason.bounces": "Dua pantulan!",
+  "reason.touches": "Empat sentuhan!",
+  "msg.youWin": "Kamu menang!",
+  "msg.youLose": "Kamu kalah",
+  "msg.playerWins": "Pemain {n} menang!",
+  "btn.rematch": "Main lagi",
+  "btn.menu": "Menu",
+  "btn.pause": "Jeda",
+  "btn.resume": "Lanjut"
+}

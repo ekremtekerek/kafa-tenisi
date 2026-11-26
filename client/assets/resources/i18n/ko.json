@@ -1,0 +1,22 @@
+{
+  "app.title": "헤딩 테니스",
+  "menu.vsBot": "봇과 대결",
+  "menu.twoPlayers": "2인 플레이",
+  "menu.difficulty": "난이도",
+  "diff.easy": "쉬움",
+  "diff.normal": "보통",
+  "diff.hard": "어려움",
+  "menu.play": "플레이",
+  "hud.ready": "준비",
+  "hud.goldenPoint": "골든 포인트!",
+  "msg.point": "득점!",
+  "reason.bounces": "투 바운드!",
+  "reason.touches": "포 터치!",
+  "msg.youWin": "승리!",
+  "msg.youLose": "패배",
+  "msg.playerWins": "플레이어 {n} 승리!",
+  "btn.rematch": "재대결",
+  "btn.menu": "메뉴",
+  "btn.pause": "일시정지",
+  "btn.resume": "계속"
+}

@@ -1,0 +1,22 @@
+{
+  "app.title": "تنس الرأس",
+  "menu.vsBot": "ضد الروبوت",
+  "menu.twoPlayers": "لاعبان",
+  "menu.difficulty": "الصعوبة",
+  "diff.easy": "سهل",
+  "diff.normal": "عادي",
+  "diff.hard": "صعب",
+  "menu.play": "العب",
+  "hud.ready": "استعد",
+  "hud.goldenPoint": "النقطة الذهبية!",
+  "msg.point": "نقطة!",
+  "reason.bounces": "ارتدادان!",
+  "reason.touches": "أربع لمسات!",
+  "msg.youWin": "لقد فزت!",
+  "msg.youLose": "لقد خسرت",
+  "msg.playerWins": "فاز اللاعب {n}!",
+  "btn.rematch": "إعادة المباراة",
+  "btn.menu": "القائمة",
+  "btn.pause": "إيقاف مؤقت",
+  "btn.resume": "متابعة"
+}

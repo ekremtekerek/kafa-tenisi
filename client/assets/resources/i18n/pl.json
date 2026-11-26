@@ -1,0 +1,22 @@
+{
+  "app.title": "Tenis Głową",
+  "menu.vsBot": "Z botem",
+  "menu.twoPlayers": "2 graczy",
+  "menu.difficulty": "Poziom",
+  "diff.easy": "Łatwy",
+  "diff.normal": "Normalny",
+  "diff.hard": "Trudny",
+  "menu.play": "Graj",
+  "hud.ready": "Gotowy",
+  "hud.goldenPoint": "Złoty punkt!",
+  "msg.point": "Punkt!",
+  "reason.bounces": "Dwa odbicia!",
+  "reason.touches": "Cztery dotknięcia!",
+  "msg.youWin": "Wygrałeś!",
+  "msg.youLose": "Przegrałeś",
+  "msg.playerWins": "Wygrywa gracz {n}!",
+  "btn.rematch": "Rewanż",
+  "btn.menu": "Menu",
+  "btn.pause": "Pauza",
+  "btn.resume": "Wznów"
+}

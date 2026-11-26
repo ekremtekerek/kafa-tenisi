@@ -1,0 +1,22 @@
+{
+  "app.title": "Теніс Головою",
+  "menu.vsBot": "Проти бота",
+  "menu.twoPlayers": "2 гравці",
+  "menu.difficulty": "Складність",
+  "diff.easy": "Легко",
+  "diff.normal": "Нормально",
+  "diff.hard": "Складно",
+  "menu.play": "Грати",
+  "hud.ready": "Готовий",
+  "hud.goldenPoint": "Золоте очко!",
+  "msg.point": "Очко!",
+  "reason.bounces": "Два відскоки!",
+  "reason.touches": "Чотири дотики!",
+  "msg.youWin": "Ти переміг!",
+  "msg.youLose": "Ти програв",
+  "msg.playerWins": "Гравець {n} переміг!",
+  "btn.rematch": "Реванш",
+  "btn.menu": "Меню",
+  "btn.pause": "Пауза",
+  "btn.resume": "Продовжити"
+}

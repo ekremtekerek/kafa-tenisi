@@ -1,0 +1,22 @@
+{
+  "app.title": "Koptennis",
+  "menu.vsBot": "Tegen bot",
+  "menu.twoPlayers": "2 spelers",
+  "menu.difficulty": "Moeilijkheid",
+  "diff.easy": "Makkelijk",
+  "diff.normal": "Normaal",
+  "diff.hard": "Moeilijk",
+  "menu.play": "Spelen",
+  "hud.ready": "Klaar",
+  "hud.goldenPoint": "Gouden punt!",
+  "msg.point": "Punt!",
+  "reason.bounces": "Twee stuiten!",
+  "reason.touches": "Vier aanrakingen!",
+  "msg.youWin": "Je wint!",
+  "msg.youLose": "Je verliest",
+  "msg.playerWins": "Speler {n} wint!",
+  "btn.rematch": "Revanche",
+  "btn.menu": "Menu",
+  "btn.pause": "Pauze",
+  "btn.resume": "Verder"
+}

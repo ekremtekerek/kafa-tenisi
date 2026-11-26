@@ -1,0 +1,22 @@
+{
+  "app.title": "เทนนิสโหม่ง",
+  "menu.vsBot": "เล่นกับบอท",
+  "menu.twoPlayers": "2 ผู้เล่น",
+  "menu.difficulty": "ความยาก",
+  "diff.easy": "ง่าย",
+  "diff.normal": "ปกติ",
+  "diff.hard": "ยาก",
+  "menu.play": "เล่น",
+  "hud.ready": "พร้อม",
+  "hud.goldenPoint": "แต้มทองคำ!",
+  "msg.point": "ได้แต้ม!",
+  "reason.bounces": "เด้งสองครั้ง!",
+  "reason.touches": "สัมผัสสี่ครั้ง!",
+  "msg.youWin": "คุณชนะ!",
+  "msg.youLose": "คุณแพ้",
+  "msg.playerWins": "ผู้เล่น {n} ชนะ!",
+  "btn.rematch": "แข่งใหม่",
+  "btn.menu": "เมนู",
+  "btn.pause": "หยุดชั่วคราว",
+  "btn.resume": "เล่นต่อ"
+}

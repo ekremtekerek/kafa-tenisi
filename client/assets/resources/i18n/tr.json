@@ -1,0 +1,22 @@
+{
+  "app.title": "Kafa Tenisi",
+  "menu.vsBot": "Bota Karşı",
+  "menu.twoPlayers": "2 Oyuncu",
+  "menu.difficulty": "Zorluk",
+  "diff.easy": "Kolay",
+  "diff.normal": "Normal",
+  "diff.hard": "Zor",
+  "menu.play": "Oyna",
+  "hud.ready": "Hazır",
+  "hud.goldenPoint": "Altın sayı!",
+  "msg.point": "Sayı!",
+  "reason.bounces": "İki sekme!",
+  "reason.touches": "Dört dokunuş!",
+  "msg.youWin": "Kazandın!",
+  "msg.youLose": "Kaybettin",
+  "msg.playerWins": "{n}. oyuncu kazandı!",
+  "btn.rematch": "Rövanş",
+  "btn.menu": "Menü",
+  "btn.pause": "Duraklat",
+  "btn.resume": "Devam"
+}

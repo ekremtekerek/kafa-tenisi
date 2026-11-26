@@ -1,0 +1,22 @@
+{
+  "app.title": "Head Tennis",
+  "menu.vsBot": "Vs Bot",
+  "menu.twoPlayers": "2 Players",
+  "menu.difficulty": "Difficulty",
+  "diff.easy": "Easy",
+  "diff.normal": "Normal",
+  "diff.hard": "Hard",
+  "menu.play": "Play",
+  "hud.ready": "Ready",
+  "hud.goldenPoint": "Golden point!",
+  "msg.point": "Point!",
+  "reason.bounces": "Two bounces!",
+  "reason.touches": "Four touches!",
+  "msg.youWin": "You win!",
+  "msg.youLose": "You lose",
+  "msg.playerWins": "Player {n} wins!",
+  "btn.rematch": "Rematch",
+  "btn.menu": "Menu",
+  "btn.pause": "Pause",
+  "btn.resume": "Resume"
+}

@@ -1,0 +1,22 @@
+{
+  "app.title": "Kopftennis",
+  "menu.vsBot": "Gegen Bot",
+  "menu.twoPlayers": "2 Spieler",
+  "menu.difficulty": "Schwierigkeit",
+  "diff.easy": "Leicht",
+  "diff.normal": "Normal",
+  "diff.hard": "Schwer",
+  "menu.play": "Spielen",
+  "hud.ready": "Bereit",
+  "hud.goldenPoint": "Goldener Punkt!",
+  "msg.point": "Punkt!",
+  "reason.bounces": "Zwei Aufpraller!",
+  "reason.touches": "Vier Berührungen!",
+  "msg.youWin": "Du gewinnst!",
+  "msg.youLose": "Du verlierst",
+  "msg.playerWins": "Spieler {n} gewinnt!",
+  "btn.rematch": "Revanche",
+  "btn.menu": "Menü",
+  "btn.pause": "Pause",
+  "btn.resume": "Weiter"
+}

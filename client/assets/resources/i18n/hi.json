@@ -1,0 +1,22 @@
+{
+  "app.title": "हेड टेनिस",
+  "menu.vsBot": "बॉट के खिलाफ",
+  "menu.twoPlayers": "2 खिलाड़ी",
+  "menu.difficulty": "कठिनाई",
+  "diff.easy": "आसान",
+  "diff.normal": "सामान्य",
+  "diff.hard": "कठिन",
+  "menu.play": "खेलें",
+  "hud.ready": "तैयार",
+  "hud.goldenPoint": "गोल्डन पॉइंट!",
+  "msg.point": "पॉइंट!",
+  "reason.bounces": "दो टप्पे!",
+  "reason.touches": "चार टच!",
+  "msg.youWin": "आप जीत गए!",
+  "msg.youLose": "आप हार गए",
+  "msg.playerWins": "खिलाड़ी {n} जीता!",
+  "btn.rematch": "फिर से खेलें",
+  "btn.menu": "मेनू",
+  "btn.pause": "रोकें",
+  "btn.resume": "जारी रखें"
+}
