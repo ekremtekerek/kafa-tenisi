@@ -42,5 +42,20 @@
   "result.win": "فوز!",
   "result.lose": "خسارة",
   "reward.title": "المكافآت",
-  "reward.levelUp": "ارتقيت مستوى!"
+  "reward.levelUp": "ارتقيت مستوى!",
+  "lobby.noAds": "إزالة الإعلانات",
+  "lobby.clubCard": "بطاقة النادي",
+  "lobby.daily": "مكافآت يومية",
+  "lobby.watch": "شاهد واربح",
+  "lobby.news": "الأخبار",
+  "lobby.social": "اجتماعي",
+  "tab.powers": "قوى خارقة",
+  "tab.quests": "المهام",
+  "tab.minigames": "ألعاب مصغرة",
+  "tab.coach": "المدرب",
+  "tab.team": "الفريق",
+  "tab.collection": "المجموعة",
+  "tab.career": "المسيرة",
+  "lobby.event": "حدث",
+  "lobby.season": "تذكرة الموسم"
 }

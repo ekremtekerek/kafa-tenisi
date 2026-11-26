@@ -42,5 +42,20 @@
   "result.win": "MENANG!",
   "result.lose": "KALAH",
   "reward.title": "Hadiah",
-  "reward.levelUp": "Naik level!"
+  "reward.levelUp": "Naik level!",
+  "lobby.noAds": "Hapus Iklan",
+  "lobby.clubCard": "Kartu Klub",
+  "lobby.daily": "Hadiah Harian",
+  "lobby.watch": "Tonton & Dapatkan",
+  "lobby.news": "Berita",
+  "lobby.social": "Sosial",
+  "tab.powers": "Kekuatan Super",
+  "tab.quests": "Misi",
+  "tab.minigames": "Mini Game",
+  "tab.coach": "Pelatih",
+  "tab.team": "Tim",
+  "tab.collection": "Koleksi",
+  "tab.career": "Karier",
+  "lobby.event": "Event",
+  "lobby.season": "Tiket Musim"
 }

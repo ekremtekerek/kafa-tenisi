@@ -42,5 +42,20 @@
   "result.win": "ПОБЕДА!",
   "result.lose": "ПОРАЖЕНИЕ",
   "reward.title": "Награды",
-  "reward.levelUp": "Новый уровень!"
+  "reward.levelUp": "Новый уровень!",
+  "lobby.noAds": "Убрать рекламу",
+  "lobby.clubCard": "Клубная карта",
+  "lobby.daily": "Ежедневные награды",
+  "lobby.watch": "Смотри и получай",
+  "lobby.news": "Новости",
+  "lobby.social": "Друзья",
+  "tab.powers": "Суперсилы",
+  "tab.quests": "Задания",
+  "tab.minigames": "Мини-игры",
+  "tab.coach": "Тренер",
+  "tab.team": "Команда",
+  "tab.collection": "Коллекция",
+  "tab.career": "Карьера",
+  "lobby.event": "Событие",
+  "lobby.season": "Сезонный пропуск"
 }

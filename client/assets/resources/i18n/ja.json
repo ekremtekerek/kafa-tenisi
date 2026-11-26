@@ -42,5 +42,20 @@
   "result.win": "勝利！",
   "result.lose": "敗北",
   "reward.title": "報酬",
-  "reward.levelUp": "レベルアップ！"
+  "reward.levelUp": "レベルアップ！",
+  "lobby.noAds": "広告を削除",
+  "lobby.clubCard": "クラブカード",
+  "lobby.daily": "デイリー報酬",
+  "lobby.watch": "見て獲得",
+  "lobby.news": "お知らせ",
+  "lobby.social": "ソーシャル",
+  "tab.powers": "スーパーパワー",
+  "tab.quests": "ミッション",
+  "tab.minigames": "ミニゲーム",
+  "tab.coach": "コーチ",
+  "tab.team": "チーム",
+  "tab.collection": "コレクション",
+  "tab.career": "キャリア",
+  "lobby.event": "イベント",
+  "lobby.season": "シーズンパス"
 }

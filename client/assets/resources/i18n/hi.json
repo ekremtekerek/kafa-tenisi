@@ -42,5 +42,20 @@
   "result.win": "जीत!",
   "result.lose": "हार",
   "reward.title": "इनाम",
-  "reward.levelUp": "स्तर बढ़ा!"
+  "reward.levelUp": "स्तर बढ़ा!",
+  "lobby.noAds": "विज्ञापन हटाएँ",
+  "lobby.clubCard": "क्लब कार्ड",
+  "lobby.daily": "दैनिक इनाम",
+  "lobby.watch": "देखें और जीतें",
+  "lobby.news": "समाचार",
+  "lobby.social": "सोशल",
+  "tab.powers": "सुपर पावर",
+  "tab.quests": "मिशन",
+  "tab.minigames": "मिनी गेम",
+  "tab.coach": "कोच",
+  "tab.team": "टीम",
+  "tab.collection": "कलेक्शन",
+  "tab.career": "करियर",
+  "lobby.event": "इवेंट",
+  "lobby.season": "सीज़न पास"
 }

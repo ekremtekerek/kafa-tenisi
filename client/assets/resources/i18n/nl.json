@@ -42,5 +42,20 @@
   "result.win": "GEWONNEN!",
   "result.lose": "VERLOREN",
   "reward.title": "Beloningen",
-  "reward.levelUp": "Level omhoog!"
+  "reward.levelUp": "Level omhoog!",
+  "lobby.noAds": "Advertenties weg",
+  "lobby.clubCard": "Clubkaart",
+  "lobby.daily": "Dagelijkse beloningen",
+  "lobby.watch": "Kijk & verdien",
+  "lobby.news": "Nieuws",
+  "lobby.social": "Sociaal",
+  "tab.powers": "Superkrachten",
+  "tab.quests": "Missies",
+  "tab.minigames": "Minigames",
+  "tab.coach": "Coach",
+  "tab.team": "Team",
+  "tab.collection": "Collectie",
+  "tab.career": "Carrière",
+  "lobby.event": "Evenement",
+  "lobby.season": "Seizoenspas"
 }

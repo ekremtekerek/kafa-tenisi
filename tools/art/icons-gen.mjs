@@ -1,0 +1,69 @@
+// Generates the UI icon set with one shared style recipe, so every icon reads
+// as part of one family (Kafa Topu 2 quality bar: glossy 3D-looking cartoon,
+// thick dark outline, light from top-left). Raw images go to D:/Temp/art/icons/.
+//   node --use-system-ca tools/art/icons-gen.mjs [id ...]      (no ids = all)
+// Then: node --use-system-ca tools/art/ingest.mjs <raw> icons/<id> 256
+import { existsSync } from 'node:fs';
+import { run, saveImages } from './fal.mjs';
+
+const MODEL = 'fal-ai/nano-banana-pro';
+const OUT = 'D:/Temp/art/icons';
+
+const STYLE =
+  'single mobile game UI icon, centered, isolated on a plain flat light grey background, ' +
+  'glossy 3D-rendered cartoon style like a premium casual sports game, chunky soft rounded shapes, ' +
+  'thick dark navy outline around the whole silhouette, strong specular highlight on the top-left, ' +
+  'soft ambient occlusion and darker bottom-right edge, vibrant saturated colors, ' +
+  'three-quarter view slightly from above, no text, no letters, no numbers, no logos, no shadow on the ground';
+
+/** id -> subject. Original designs only: no brands, no real products. */
+export const ICONS = {
+  coin: 'a thick shiny gold coin with a small embossed tennis ball symbol in the middle',
+  gem: 'a big faceted cyan-blue diamond gem with bright sparkles',
+  star: 'a plump purple five-pointed star with a soft glossy bevel',
+  trophy: 'a golden tennis trophy cup with two handles on a small dark base',
+  gear: 'a chunky silver-grey settings gear cog',
+  gift: 'a red gift box with a big golden ribbon bow',
+  medal: 'a gold medal with a blue ribbon and a star in the middle',
+  noads: 'a red prohibition sign circle with a slash over a small blue video play screen',
+  crown: 'a chunky glossy purple and gold royal crown with jewels',
+  shop: 'a red shopping basket overflowing with gems, gold coins and colorful card packs',
+  calendar: 'a red desk calendar with two metal rings at the top and a gold star on the page',
+  video: 'a bright blue rounded tv screen with a big white play triangle and a little sparkle',
+  news: 'a rolled light blue newspaper with visible headline lines and a small picture block, slightly unrolled, with a red megaphone peeking behind it',
+  friends: 'two cute cartoon friend heads side by side, a smiling girl with teal hair and a boy with a cap',
+  powers: 'a fan of three glowing magic cards, the front card shows a flaming tennis ball',
+  quests: 'a green clipboard with a checklist and a big green check mark',
+  wheel: 'a colorful prize wheel of fortune with a gold pointer on top',
+  coach: 'a silver sports whistle with a red lanyard',
+  team: 'a red and white team shield crest with a tennis ball in the center',
+  album: 'a blue sticker album book half open with colorful stickers',
+  career: 'a golden fist trophy statue on a small podium',
+  play: 'a big glossy red tennis racket with white strings diagonally, a yellow-green tennis ball flying beside it with motion speed lines',
+  chest: 'a wooden treasure chest with gold trims, lid slightly open with golden light',
+  lock: 'a chunky golden padlock',
+  energy: 'a bright yellow lightning bolt',
+  ball: 'a bright yellow-green tennis ball with white curved seams',
+  cards: 'a small stack of three colorful character cards fanned out',
+  shield: 'a blue and silver league shield badge with a small star',
+};
+
+const named = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const ids = named.length ? named : Object.keys(ICONS);
+let next = 0;
+await Promise.all(
+  Array.from({ length: 4 }, async () => {
+    while (next < ids.length) {
+      const id = ids[next++];
+      if (!ICONS[id]) throw new Error('unknown icon ' + id);
+      const force = process.argv.includes('--force');
+      if (!force && named.length === 0 && existsSync(`${OUT}/${id}.png`)) continue;
+      try {
+        const json = await run(MODEL, { prompt: `${ICONS[id]}. ${STYLE}`, aspect_ratio: '1:1', resolution: '1K', num_images: 1, output_format: 'png' });
+        console.log((await saveImages(json, `${OUT}/${id}`)).join(' '));
+      } catch (e) {
+        console.error(id, String(e).slice(0, 300));
+      }
+    }
+  }),
+);

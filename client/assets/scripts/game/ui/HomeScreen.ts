@@ -5,9 +5,9 @@ import { type CharacterNodes, Looks, makeCharacter, makeHead } from '../characte
 import { type IconName, backdrop, hex, icon, makeGraphics, makeNode, setShown } from '../draw';
 import { paintLobby } from '../lobby';
 import { type Profile, xpForLevel } from '../profile';
-import { type Frame, Screen, fit, popIn, pulse } from './screen';
-import { type ButtonStyle, Styles, Theme } from './theme';
-import { CHIP_ICON, type UiButton, button, chip, progressBar, text } from './widgets';
+import { type Frame, Screen, popIn, pulse } from './screen';
+import { Kit, Tones, block, caption, ctaButton, currencyPill, roundButton, slateButton, textButton } from './kit';
+import { type UiButton, progressBar } from './widgets';
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -17,42 +17,47 @@ export interface HomeActions {
   local(): void;
 }
 
-const BAR_H = 150;
-const CURRENCY_W = 200;
-const TROPHY_W = 160;
-const PLUS = 42;
-const TILE_W = 196;
-const PLAY_W = 320;
-const TILE_H = 124;
-const TILE_GAP = 18;
-/** Glassy steel tiles of the lobby action bar. */
-const TILE: ButtonStyle = { face: hex('#7F96C6'), depth: hex('#41557F'), text: Theme.yellow };
+// Sizes in design px (1080 high). Proportions follow the genre's lobby.
+const PILL_H = 52;
+const ROUND = 80;
+const SIDE_W = 196;
+const SIDE_H = 100;
+const BAR_W = 178;
+const BAR_H = 104;
+const CTA_W = 360;
+const CTA_H = 128;
+const CARD_W = 620;
+const CARD_H = 300;
+const SMALL_H = 132;
 
 /**
- * Lobby (genre-standard layout, our own look): front-facing stadium, the
- * player's character on a glass podium in the middle, two side podiums,
- * avatar + level + currencies on top, five big tiles at the bottom.
+ * Lobby in the genre layout (docs/GORSEL-DIL.md): blurred stadium, currencies
+ * on top, offers on the left, rewards on the right, hero on a pedestal in the
+ * middle, mode cards right of it, lime PLAY bottom-left and the systems bar.
+ * Systems that are not built yet answer "coming soon" (roadmap order).
  */
 export class HomeScreen extends Screen {
   private readonly bg: Graphics;
   private readonly painted: Node | null;
-  private readonly center: Node;
   private readonly hero: CharacterNodes;
+  private readonly center: Node;
   private readonly plateName: Label;
-  private readonly sideL: Node;
-  private readonly sideR: Node;
-  private readonly topBand: Graphics;
-  private readonly topBar: Node;
-  private readonly avatar: Node;
-  private readonly levelBox: Node;
+  private readonly top: Node;
+  private readonly levelNode: Node;
   private readonly levelNum: Label;
   private readonly xpBar: { node: Node; set: (t: number) => void };
   private readonly xpText: Label;
-  private readonly coins: { node: Node; value: Label };
-  private readonly gems: { node: Node; value: Label };
-  private readonly trophies: { node: Node; value: Label };
-  private readonly bar: Node;
-  private readonly tiles: UiButton[] = [];
+  private readonly coins: { node: Node; value: Label; width: number };
+  private readonly gems: { node: Node; value: Label; width: number };
+  private readonly trophies: { node: Node; value: Label; width: number };
+  private readonly rounds: UiButton[] = [];
+  private readonly leftCol: UiButton[] = [];
+  private readonly rightCol: UiButton[] = [];
+  private readonly bar: UiButton[] = [];
+  private readonly cta: UiButton;
+  private readonly streak: Node;
+  private readonly modeCard: UiButton;
+  private readonly smallCards: UiButton[] = [];
   private readonly diffBtn: UiButton;
   private readonly toast: Label;
   private difficulty: Difficulty = 'normal';
@@ -62,121 +67,122 @@ export class HomeScreen extends Screen {
     super('Home', parent);
     const soon = () => this.showToast(t('ui.soon'));
     this.bg = makeGraphics('Lobby', this.root);
-    this.painted = backdrop('lobby', this.root);
+    this.painted = backdrop('lobbyblur', this.root) ?? backdrop('lobby', this.root);
 
-    // Centre podium + character + name plate.
+    // Hero on a pedestal with a name plate.
     this.center = makeNode('Center', this.root);
-    podium(this.center, 230);
+    pedestal(this.center);
     this.hero = makeCharacter(this.center, Looks[0], 1, 'Hero');
-    this.hero.root.setScale(2.1, 2.1);
-    this.hero.root.setPosition(0, 26);
-    this.plateName = fit(text('Plate', this.center, '', 30), 300);
-    this.plateName.node.setPosition(0, -16);
+    this.hero.root.setScale(2.6, 2.6);
+    this.hero.root.setPosition(0, 70);
+    const plate = makeNode('Plate', this.center, 300, 64);
+    plate.setPosition(0, -36);
+    const pg = makeGraphics('Bg', plate);
+    pg.fillColor = hex('#9AA3B5');
+    pg.roundRect(-158, -36, 316, 72, 10);
+    pg.fill();
+    pg.fillColor = Kit.outline;
+    pg.roundRect(-148, -28, 296, 56, 7);
+    pg.fill();
+    this.plateName = caption(plate, '', 30, 280);
 
-    // Side podiums (characters / shop): honest "coming soon" for now.
-    this.sideL = this.side('cards', t('tab.characters'), soon);
-    this.sideR = this.side('chest', t('tab.shop'), soon);
+    // Top bar: level, currencies, round buttons.
+    this.top = makeNode('Top', this.root);
+    this.levelNode = makeNode('Level', this.top, 300, PILL_H);
+    this.xpBar = progressBar(this.levelNode, 230, PILL_H - 14, Kit.xp);
+    this.xpBar.node.setPosition(40, 0);
+    this.xpText = caption(this.levelNode, '', 24, 220);
+    this.xpText.node.setPosition(46, 0);
+    icon('star', this.levelNode, 96).setPosition(-92, 2);
+    this.levelNum = caption(this.levelNode, '1', 34, 70);
+    this.levelNum.node.setPosition(-92, -2);
+    this.coins = currencyPill(this.group, this.top, 'coin', Kit.coin, 300, PILL_H, soon);
+    this.gems = currencyPill(this.group, this.top, 'gem', Kit.gem, 250, PILL_H, soon);
+    this.trophies = currencyPill(this.group, this.top, 'trophy', hex('#FFFFFF'), 220, PILL_H, null);
+    for (const n of ['gift', 'medal', 'gear'] as const) this.rounds.push(roundButton(this.group, this.top, n, ROUND, soon));
 
-    // Top: dark band, avatar, level star + XP, currencies.
-    this.topBand = makeGraphics('TopBand', this.root);
-    this.topBar = makeNode('TopBar', this.root);
-    this.avatar = makeNode('Avatar', this.topBar, 96, 96);
-    const ring = makeGraphics('Ring', this.avatar);
-    ring.fillColor = Theme.ink;
-    ring.circle(0, 0, 48);
-    ring.fill();
-    ring.fillColor = Theme.play;
-    ring.circle(0, 0, 44);
-    ring.fill();
-    ring.fillColor = hex('#2A3A8C');
-    ring.circle(0, 0, 36);
-    ring.fill();
-    const head = makeNode('Head', this.avatar);
-    head.setScale(0.78, 0.78);
-    head.setPosition(0, -2);
-    makeHead(head, Looks[0], 1);
-    this.group.add({ node: this.avatar, face: head, label: this.plateName, w: 96, h: 96, enabled: true, onTap: soon });
+    // Left: offers. Right: rewards and social.
+    const side = (name: IconName, key: string) => slateButton(this.group, this.root, name, t(key), SIDE_W, SIDE_H, soon, 96, 26);
+    this.leftCol.push(side('noads', 'lobby.noAds'), side('crown', 'lobby.clubCard'), side('shop', 'tab.shop'));
+    this.rightCol.push(side('calendar', 'lobby.daily'), side('video', 'lobby.watch'), side('news', 'lobby.news'), side('friends', 'lobby.social'));
 
-    this.levelBox = makeNode('Level', this.topBar, 260, 64);
-    const lg = makeGraphics('Box', this.levelBox);
-    lg.fillColor = Theme.ink;
-    lg.roundRect(-96, -24, 230, 48, 24);
-    lg.fill();
-    lg.fillColor = hex('#000000', 120);
-    lg.roundRect(-92, -20, 222, 40, 20);
-    lg.fill();
-    this.xpBar = progressBar(this.levelBox, 170, 20, hex('#B388FF'));
-    this.xpBar.node.setPosition(34, 0);
-    this.xpText = text('Xp', this.levelBox, '', 20);
-    this.xpText.node.setPosition(34, 0);
-    icon('star', this.levelBox, 92).setPosition(-96, 2);
-    this.levelNum = text('Num', this.levelBox, '1', 30);
-    this.levelNum.node.setPosition(-96, -1);
-
-    this.coins = this.currency('coin');
-    this.gems = this.currency('gem');
-    this.trophies = chip(this.topBar, 'trophy', TROPHY_W);
-
-    // Bottom: five big tiles.
-    this.bar = makeNode('ActionBar', this.root);
-    const play = this.tile(PLAY_W, '', () => actions.online());
-    icon('ball', play.face, 100).setPosition(-92, 2);
-    const playText = fit(text('Play', play.face, t('tab.play'), 58, Theme.yellow), 170);
-    playText.node.setPosition(56, 12);
-    const sub = fit(text('Sub', play.face, t('menu.online'), 24), 170);
-    sub.node.setPosition(56, -34);
-    pulse(play.node, 0.03, 1.4);
-    this.tiles.push(play);
-
-    const bot = this.iconTile(t('menu.vsBot'), (g) => drawBot(g), () => actions.bot(this.difficulty));
-    this.tiles.push(bot);
-    this.tiles.push(this.iconTile(t('menu.twoPlayers'), (g) => drawTwo(g), () => actions.local()));
-    this.tiles.push(this.iconTile(t('tab.events'), 'trophy', soon, true));
-    this.tiles.push(this.iconTile(t('tab.club'), 'shield', soon, true));
-
-    this.diffBtn = button(this.group, bot.face, '', 112, 38, Styles.yellow, () => this.cycleDifficulty(), 20);
-    this.diffBtn.node.setPosition(46, 62);
-    fit(this.diffBtn.label, 100);
+    // Mode cards: practice vs bot (big), local 2P and event (small).
+    this.modeCard = this.makeModeCard(() => actions.bot(this.difficulty));
+    this.diffBtn = textButton(this.group, this.modeCard.face, '', 200, 58, Tones.amber, () => this.cycleDifficulty());
+    this.diffBtn.node.setPosition(CARD_W / 2 - 124, -CARD_H / 2 + 52);
     this.updateDifficulty();
+    this.smallCards.push(this.makeSmallCard('friends', t('menu.twoPlayers'), () => actions.local()));
+    this.smallCards.push(this.makeSmallCard('trophy', t('lobby.event'), soon));
 
-    this.toast = text('Toast', this.root, '', 36, Theme.yellow);
+    // Bottom-left: win streak strip + PLAY.
+    this.streak = makeNode('Streak', this.root);
+    streakStrip(this.streak);
+    this.group.add({ node: this.streak, face: this.streak, label: this.plateName, w: 330, h: 80, enabled: true, onTap: soon });
+    this.cta = ctaButton(this.group, this.root, 'play', t('tab.play'), CTA_W, CTA_H, () => actions.online());
+    pulse(this.cta.face, 0.025, 1.4);
+
+    // Systems bar.
+    const sys: [IconName, string][] = [
+      ['cards', 'tab.characters'],
+      ['powers', 'tab.powers'],
+      ['quests', 'tab.quests'],
+      ['wheel', 'tab.minigames'],
+      ['coach', 'tab.coach'],
+      ['team', 'tab.team'],
+      ['album', 'tab.collection'],
+      ['career', 'tab.career'],
+    ];
+    for (const [n, key] of sys) this.bar.push(slateButton(this.group, this.root, n, t(key), BAR_W, BAR_H, soon, 104, 26));
+
+    this.toast = caption(this.root, '', 40, 900, Kit.amber);
     setShown(this.toast.node, false);
   }
 
-  private side(iconName: IconName, caption: string, onTap: () => void): Node {
-    const n = makeNode('Side_' + iconName, this.root, 240, 240);
-    podium(n, 150);
-    icon(iconName, n, 170).setPosition(0, 70);
-    const l = fit(text('Label', n, caption, 30, Theme.yellow), 220);
-    l.node.setPosition(0, -14);
-    this.group.add({ node: n, face: n.getChildByName('Icon_' + iconName) ?? n, label: l, w: 260, h: 240, enabled: true, onTap });
-    return n;
-  }
-
-  private currency(iconName: IconName): { node: Node; value: Label } {
-    const c = chip(this.topBar, iconName, CURRENCY_W);
-    // Green "+" centred on the chip's right end (shop entry point; shop comes later).
-    const plus = button(this.group, c.node, '+', PLUS, PLUS, Styles.play, () => this.showToast(t('ui.soon')), 32);
-    plus.node.setPosition(CURRENCY_W / 2, 2);
-    return c;
-  }
-
-  private tile(w: number, caption: string, onTap: () => void): UiButton {
-    return button(this.group, this.bar, caption, w, TILE_H, TILE, onTap);
-  }
-
-  /** Square tile: big icon, yellow caption, optional lock badge. */
-  private iconTile(caption: string, art: IconName | ((g: Graphics) => void), onTap: () => void, locked = false): UiButton {
-    const b = this.tile(TILE_W, '', onTap);
-    if (typeof art === 'string') icon(art, b.face, 84).setPosition(0, 16);
-    else {
-      const g = makeGraphics('Icon', b.face);
-      g.node.setPosition(0, 18);
-      art(g);
+  private makeModeCard(onTap: () => void): UiButton {
+    const b = textButton(this.group, this.root, '', CARD_W, CARD_H, Tones.slate, onTap);
+    const art = makeGraphics('Art', b.face);
+    // Inner teal arena panel with light shafts.
+    const iw = CARD_W - 28;
+    const ih = CARD_H - 28;
+    art.fillColor = hex('#0F5E63');
+    art.roundRect(-iw / 2, -ih / 2, iw, ih, 12);
+    art.fill();
+    art.fillColor = hex('#17858A');
+    art.roundRect(-iw / 2, -ih / 2, iw, ih * 0.5, 12);
+    art.fill();
+    art.fillColor = hex('#FFFFFF', 22);
+    for (let i = 0; i < 6; i++) {
+      const x0 = -iw / 2 + 30 + i * 100;
+      art.moveTo(x0, ih / 2);
+      art.lineTo(x0 + 50, ih / 2);
+      art.lineTo(x0 - 10, -ih / 2);
+      art.lineTo(x0 - 60, -ih / 2);
+      art.close();
     }
-    const l = fit(text('Caption', b.face, caption, 26, Theme.yellow), TILE_W - 16);
-    l.node.setPosition(0, -40);
-    if (locked) icon('lock', b.face, 44).setPosition(TILE_W / 2 - 22, TILE_H / 2 - 18);
+    art.fill();
+    for (const [x, look, face] of [
+      [-200, Looks[0], 1],
+      [-20, Looks[1], -1],
+    ] as const) {
+      const h = makeNode('Head', b.face);
+      h.setPosition(x, 30);
+      h.setScale(2.3, 2.3);
+      makeHead(h, look, face);
+    }
+    const vs = caption(b.face, 'VS', 84, 160, Kit.amber);
+    vs.node.setPosition(-110, -40);
+    vs.node.angle = 8;
+    const title = caption(b.face, t('menu.vsBot').toLocaleUpperCase(), 50, 250);
+    title.node.setPosition(CARD_W / 2 - 150, 50);
+    return b;
+  }
+
+  private makeSmallCard(iconName: IconName, label: string, onTap: () => void): UiButton {
+    const w = (CARD_W - 20) / 2;
+    const b = textButton(this.group, this.root, '', w, SMALL_H, Tones.slate, onTap);
+    icon(iconName, b.face, SMALL_H * 1.05).setPosition(-w / 2 + 62, 8);
+    const c = caption(b.face, label.toLocaleUpperCase(), 34, w - 140);
+    c.node.setPosition(52, 0);
     return b;
   }
 
@@ -187,7 +193,7 @@ export class HomeScreen extends Screen {
   }
 
   private updateDifficulty(): void {
-    this.diffBtn.label.string = t(`diff.${this.difficulty}`);
+    this.diffBtn.label.string = t(`diff.${this.difficulty}`).toLocaleUpperCase();
   }
 
   private showToast(msg: string): void {
@@ -204,171 +210,144 @@ export class HomeScreen extends Screen {
     const need = xpForLevel(p.level);
     this.xpBar.set(p.xp / need);
     this.xpText.string = `${p.xp}/${need}`;
-    this.coins.value.string = String(p.coins);
-    this.gems.value.string = String(p.gems);
-    this.trophies.value.string = String(p.trophies);
+    this.coins.value.string = p.coins.toLocaleString();
+    this.gems.value.string = p.gems.toLocaleString();
+    this.trophies.value.string = p.trophies.toLocaleString();
   }
 
   show(): void {
     super.show();
-    popIn(this.bar, 0.05, 0.85);
-    popIn(this.center, 0, 0.9);
-    popIn(this.sideL, 0.08, 0.8);
-    popIn(this.sideR, 0.12, 0.8);
+    // Pop the faces, not the laid-out nodes (popIn resets scale to 1).
+    popIn(this.modeCard.face, 0.05, 0.85);
+    popIn(this.cta.face, 0.1, 0.85);
   }
 
-  /** Idle animation (render-only): breathing character, bobbing side items. */
+  /** Idle animation (render-only): breathing hero. */
   update(dt: number): void {
     this.time += dt;
     const k = Math.sin(this.time * 2.2);
-    this.hero.root.setScale(2.1 + k * 0.03, 2.1 - k * 0.03);
+    this.hero.root.setScale(2.6 + k * 0.03, 2.6 - k * 0.03);
     this.hero.head.setPosition(0, HEAD_OY / FP + Math.sin(this.time * 2.2 + 0.6) * 2.5);
-    this.hero.pupil.setPosition(Math.sin(this.time * 0.7) * 4, Math.cos(this.time * 0.9) * 2);
-    const bob = Math.sin(this.time * 1.8) * 5;
-    this.sideL.getChildByName('Icon_cards')?.setPosition(0, 70 + bob);
-    this.sideR.getChildByName('Icon_chest')?.setPosition(0, 70 - bob);
   }
 
   layout(f: Frame): void {
     const { w, h } = f;
     if (this.painted) {
-      // Cover the screen, keeping the court (lower half) in view.
       const s = Math.max(w / 2048, h / 1152);
       this.painted.getComponent(UITransform)!.setContentSize(2048 * s, 1152 * s);
-      this.painted.setPosition(0, (1152 * s - h) / 2 * 0.35);
+      this.painted.setPosition(0, 0);
       this.bg.clear();
     } else {
       paintLobby(this.bg, w, h);
     }
+    const sw = f.right - f.left;
+    // Everything scales with the safe width on narrow screens.
+    const k = Math.min(1, sw / 2150);
 
-    // Podiums on the court: hero in the middle, side items on the flanks.
-    const floorY = f.bottom + BAR_H + 70;
-    this.center.setPosition(0, floorY);
-    const side = Math.min(w * 0.31, 470);
-    this.sideL.setPosition(-side, floorY + 30);
-    this.sideR.setPosition(side, floorY + 30);
-
-    // Top band + bar.
-    const tb = this.topBand;
-    tb.clear();
-    const inset = h / 2 - f.top;
-    for (const [hh, a] of [
-      [100, 220],
-      [116, 140],
-      [132, 70],
-    ] as const) {
-      tb.fillColor = hex('#0B132B', a);
-      tb.rect(-w / 2, h / 2 - hh - inset, w, hh + inset);
-      tb.fill();
+    // Top row (positions in unscaled units inside the scaled row).
+    this.top.setPosition(0, f.top - 52 * k);
+    this.top.setScale(k, k);
+    const L = f.left / k;
+    const R = f.right / k;
+    this.levelNode.setPosition(L + 170, 0);
+    let x = L + 400;
+    for (const c of [this.coins, this.gems, this.trophies]) {
+      c.node.setPosition(x + c.width / 2 + 30, 0);
+      x += c.width + 70;
     }
-    this.topBar.setPosition(0, f.top - 50);
-    this.avatar.setPosition(f.left + 52, 0);
-    this.levelBox.setPosition(f.left + 216, 0);
+    this.rounds.forEach((b, i) => b.node.setPosition(R - ROUND / 2 - 10 - (this.rounds.length - 1 - i) * (ROUND + 22), 0));
 
-    // Currency chips right-to-left by their real extents, fixed gap.
-    const chips: [{ node: Node }, number, number][] = [
-      [this.trophies, TROPHY_W / 2 + CHIP_ICON / 2, TROPHY_W / 2 + 6],
-      [this.gems, CURRENCY_W / 2 + CHIP_ICON / 2, CURRENCY_W / 2 + PLUS / 2 + 8],
-      [this.coins, CURRENCY_W / 2 + CHIP_ICON / 2, CURRENCY_W / 2 + PLUS / 2 + 8],
-    ];
-    const GAP = 22;
-    const need = chips.reduce((sum, [, l, r]) => sum + l + r, 0) + GAP * (chips.length - 1);
-    const avail = f.right - (f.left + 380);
-    const k = Math.max(0.55, Math.min(1, avail / need));
-    let cx = f.right;
-    for (const [c, leftExt, rightExt] of chips) {
-      cx -= rightExt * k;
-      c.node.setScale(k, k);
-      c.node.setPosition(cx, 0);
-      cx -= (leftExt + GAP) * k;
-    }
-
-    // Bottom tiles, centred, scaled to the safe width.
-    this.bar.setPosition(0, f.bottom + BAR_H / 2 - 4);
-    const widths = [PLAY_W, TILE_W, TILE_W, TILE_W, TILE_W];
-    const total = widths.reduce((a, b) => a + b, 0) + TILE_GAP * (widths.length - 1);
-    const g = Math.min(1, (f.right - f.left - 40) / total);
-    let x = -total / 2;
-    this.tiles.forEach((tile, i) => {
-      tile.node.setScale(g, g);
-      tile.node.setPosition((x + widths[i] / 2) * g, 0);
-      x += widths[i] + TILE_GAP;
+    // Side columns.
+    const colTop = f.top - 190 * k;
+    const step = (SIDE_H + 46) * k;
+    this.leftCol.forEach((b, i) => {
+      b.node.setScale(k, k);
+      b.node.setPosition(f.left + (SIDE_W / 2 + 18) * k, colTop - i * step);
     });
+    this.rightCol.forEach((b, i) => {
+      b.node.setScale(k, k);
+      b.node.setPosition(f.right - (SIDE_W / 2 + 18) * k, colTop - i * step);
+    });
+
+    // Bottom: PLAY + systems bar.
+    const by = f.bottom + (BAR_H / 2 + 20) * k;
+    this.cta.node.setScale(k, k);
+    this.cta.node.setPosition(f.left + (CTA_W / 2 + 20) * k, f.bottom + (CTA_H / 2 + 22) * k);
+    this.streak.setScale(k, k);
+    this.streak.setPosition(f.left + (CTA_W / 2 + 20) * k, f.bottom + (CTA_H + 90) * k);
+    const barL = f.left + (CTA_W + 50) * k;
+    const avail = f.right - 14 * k - barL;
+    const n = this.bar.length;
+    const gap = 12 * k;
+    const bw = Math.min(BAR_W * k, (avail - gap * (n - 1)) / n);
+    const bs = bw / BAR_W;
+    this.bar.forEach((b, i) => {
+      b.node.setScale(bs, bs);
+      b.node.setPosition(barL + bw / 2 + i * (bw + gap), by);
+    });
+
+    // Middle band between the columns: hero left-centre, mode cards right.
+    const midL = f.left + (SIDE_W + 40) * k;
+    const midR = f.right - (SIDE_W + 40) * k;
+    const midW = midR - midL;
+    const cs = Math.min(k, (midW * 0.56) / CARD_W);
+    // Centre the card stack between the bars on tall screens (tablets).
+    const lo = by + (BAR_H / 2 + 40) * k;
+    const hi = f.top - 130 * k;
+    const stack = (SMALL_H + 50 + CARD_H) * cs;
+    const midY = lo + Math.max(0, (hi - lo - stack) / 2);
+    const cardX = midR - (CARD_W / 2) * cs;
+    const cardY = midY + (SMALL_H + 50 + CARD_H / 2) * cs;
+    this.modeCard.node.setScale(cs, cs);
+    this.modeCard.node.setPosition(cardX, cardY);
+    const sw2 = (CARD_W - 20) / 2;
+    this.smallCards.forEach((b, i) => {
+      b.node.setScale(cs, cs);
+      b.node.setPosition(cardX + (i === 0 ? -1 : 1) * (sw2 / 2 + 10) * cs, midY + (SMALL_H / 2 + 10) * cs);
+    });
+    const heroX = midL + (midW - CARD_W * cs) / 2;
+    this.center.setScale(k, k);
+    this.center.setPosition(heroX, midY + 110 * k);
     this.toast.node.setPosition(0, 40);
   }
 }
 
-/** Glass podium (top ellipse + front band) of the given half-width. */
-function podium(parent: Node, r: number): void {
-  const g = makeGraphics('Podium', parent);
-  g.fillColor = Theme.ink;
-  g.roundRect(-r - 6, -50, (r + 6) * 2, 72, 30);
+/** Grey stone-and-steel pedestal (top face + front band). */
+function pedestal(parent: Node): void {
+  const g = makeGraphics('Pedestal', parent);
+  const r = 190;
+  g.fillColor = Kit.outline;
+  g.roundRect(-r - 6, -60, (r + 6) * 2, 96, 26);
   g.fill();
-  g.fillColor = hex('#5D74B8');
-  g.roundRect(-r, -44, r * 2, 60, 26);
+  g.fillColor = hex('#5C6270');
+  g.roundRect(-r, -54, r * 2, 84, 22);
   g.fill();
-  g.fillColor = hex('#46598F');
-  g.roundRect(-r, -44, r * 2, 22, 11);
+  g.fillColor = hex('#777E8E');
+  g.roundRect(-r, -10, r * 2, 40, 18);
   g.fill();
-  g.fillColor = Theme.ink;
-  g.ellipse(0, 16, r + 6, r * 0.2 + 6);
+  g.fillColor = Kit.outline;
+  g.ellipse(0, 30, r + 6, 46);
   g.fill();
-  g.fillColor = hex('#C9D6F2');
-  g.ellipse(0, 16, r, r * 0.2);
+  g.fillColor = hex('#A9B0BF');
+  g.ellipse(0, 30, r, 40);
   g.fill();
-  g.fillColor = hex('#E8EEFC');
-  g.ellipse(0, 20, r * 0.78, r * 0.12);
-  g.fill();
-}
-
-// ---------------------------------------------------------------- icons
-
-export function drawBall(g: Graphics, r: number): void {
-  g.fillColor = Theme.ink;
-  g.circle(0, 0, r + 4);
-  g.fill();
-  g.fillColor = hex('#D8F04A');
-  g.circle(0, 0, r);
-  g.fill();
-  g.lineWidth = Math.max(3, r / 9);
-  g.strokeColor = Theme.white;
-  g.arc(-r * 1.25, 0, r * 0.95, -0.75, 0.75, true);
-  g.stroke();
-  g.arc(r * 1.25, 0, r * 0.95, Math.PI - 0.75, Math.PI + 0.75, true);
-  g.stroke();
-}
-
-function drawBot(g: Graphics): void {
-  g.fillColor = Theme.ink;
-  g.roundRect(-36, -28, 72, 60, 15);
-  g.fill();
-  g.fillColor = hex('#E1E7F7');
-  g.roundRect(-32, -24, 64, 52, 12);
-  g.fill();
-  g.fillColor = hex('#2EC4B6');
-  g.circle(-14, 4, 9);
-  g.circle(14, 4, 9);
-  g.fill();
-  g.fillColor = Theme.ink;
-  g.rect(-3, 28, 6, 12);
-  g.circle(0, 42, 7);
+  g.fillColor = hex('#C9CED9');
+  g.ellipse(0, 36, r * 0.8, 26);
   g.fill();
 }
 
-function drawTwo(g: Graphics): void {
-  for (const [x, c] of [
-    [-17, '#FF6B57'],
-    [17, '#2EC4B6'],
-  ] as const) {
-    g.fillColor = Theme.ink;
-    g.circle(x, 12, 20);
-    g.roundRect(x - 23, -30, 46, 28, 12);
-    g.fill();
-    g.fillColor = hex('#F5C6A5');
-    g.circle(x, 12, 16);
-    g.fill();
-    g.fillColor = hex(c);
-    g.roundRect(x - 19, -26, 38, 20, 9);
-    g.fill();
+/** Five daily-win reward cards on a progress rail; the last pays double. */
+function streakStrip(parent: Node): void {
+  const rail = makeGraphics('Rail', parent);
+  block(rail, 330, 26, { top: hex('#4A4F5C'), mid: hex('#3A3E49'), low: hex('#24262D') }, 8, 3);
+  rail.node.setPosition(0, -34);
+  for (let i = 0; i < 5; i++) {
+    const c = makeNode('Card', parent, 52, 68);
+    c.setPosition(-132 + i * 66, 6);
+    c.angle = (i - 2) * -1.5;
+    const g = makeGraphics('Bg', c);
+    block(g, 46, 62, { top: hex('#7FE04A'), mid: hex('#4DBA2A'), low: hex('#2D7F15') }, 6, 3);
+    const q = caption(c, i === 4 ? '2x' : '?', 32, 50, Kit.amber);
+    q.node.setPosition(0, 2);
   }
 }

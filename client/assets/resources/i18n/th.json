@@ -42,5 +42,20 @@
   "result.win": "ชนะ!",
   "result.lose": "แพ้",
   "reward.title": "รางวัล",
-  "reward.levelUp": "เลเวลอัป!"
+  "reward.levelUp": "เลเวลอัป!",
+  "lobby.noAds": "ลบโฆษณา",
+  "lobby.clubCard": "บัตรคลับ",
+  "lobby.daily": "รางวัลรายวัน",
+  "lobby.watch": "ดูแล้วรับ",
+  "lobby.news": "ข่าว",
+  "lobby.social": "โซเชียล",
+  "tab.powers": "พลังพิเศษ",
+  "tab.quests": "ภารกิจ",
+  "tab.minigames": "มินิเกม",
+  "tab.coach": "โค้ช",
+  "tab.team": "ทีม",
+  "tab.collection": "คอลเลกชัน",
+  "tab.career": "อาชีพ",
+  "lobby.event": "อีเวนต์",
+  "lobby.season": "ซีซันพาส"
 }

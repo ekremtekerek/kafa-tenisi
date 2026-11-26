@@ -42,5 +42,20 @@
   "result.win": "胜利！",
   "result.lose": "失败",
   "reward.title": "奖励",
-  "reward.levelUp": "升级了！"
+  "reward.levelUp": "升级了！",
+  "lobby.noAds": "移除广告",
+  "lobby.clubCard": "俱乐部卡",
+  "lobby.daily": "每日奖励",
+  "lobby.watch": "观看赚取",
+  "lobby.news": "公告",
+  "lobby.social": "社交",
+  "tab.powers": "超能力",
+  "tab.quests": "任务",
+  "tab.minigames": "小游戏",
+  "tab.coach": "教练",
+  "tab.team": "战队",
+  "tab.collection": "收藏",
+  "tab.career": "生涯",
+  "lobby.event": "活动",
+  "lobby.season": "赛季通行证"
 }

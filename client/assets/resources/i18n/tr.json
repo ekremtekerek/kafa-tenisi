@@ -42,5 +42,20 @@
   "result.win": "ZAFER!",
   "result.lose": "YENİLGİ",
   "reward.title": "Ödüller",
-  "reward.levelUp": "Seviye atladın!"
+  "reward.levelUp": "Seviye atladın!",
+  "lobby.noAds": "Reklamları Kaldır",
+  "lobby.clubCard": "Kulüp Kartı",
+  "lobby.daily": "Günlük Ödüller",
+  "lobby.watch": "İzle & Kazan",
+  "lobby.news": "Duyurular",
+  "lobby.social": "Sosyal",
+  "tab.powers": "Süper Güçler",
+  "tab.quests": "Görevler",
+  "tab.minigames": "Mini Oyunlar",
+  "tab.coach": "Antrenör",
+  "tab.team": "Takım",
+  "tab.collection": "Koleksiyon",
+  "tab.career": "Kariyer",
+  "lobby.event": "Etkinlik",
+  "lobby.season": "Sezon Bileti"
 }

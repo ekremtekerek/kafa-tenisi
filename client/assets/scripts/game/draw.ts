@@ -155,8 +155,9 @@ export function label(name: string, parent: Node, text: string, o: LabelOpts): L
 const frames: { disc: SpriteFrame | null; ring: SpriteFrame | null; white: SpriteFrame | null } = { disc: null, ring: null, white: null };
 
 /** Toon-shaded icons rendered by tools/blender/icons.py (resources/icons). */
-export type IconName = 'coin' | 'gem' | 'trophy' | 'star' | 'ball' | 'chest' | 'lock' | 'shield' | 'cards';
-const ICONS: IconName[] = ['coin', 'gem', 'trophy', 'star', 'ball', 'chest', 'lock', 'shield', 'cards'];
+/** Painted icon set (tools/art/icons-gen.mjs): one style family. */
+export const ICONS = ['coin', 'gem', 'trophy', 'star', 'ball', 'chest', 'lock', 'shield', 'cards', 'gear', 'gift', 'medal', 'noads', 'crown', 'shop', 'calendar', 'video', 'news', 'friends', 'powers', 'quests', 'wheel', 'coach', 'team', 'album', 'career', 'play', 'energy'] as const;
+export type IconName = (typeof ICONS)[number];
 const iconFrames = new Map<IconName, SpriteFrame>();
 
 /** Must be awaited once at boot, before any disc/ring/rect is created. */
@@ -193,11 +194,11 @@ export function loadUiFrames(): Promise<void> {
 }
 
 /** Painted backgrounds (AI art, JPG in resources/bg); null when missing. */
-export type BackdropName = 'lobby' | 'arena';
+export type BackdropName = 'lobby' | 'lobbyblur' | 'arena';
 const backdrops = new Map<BackdropName, SpriteFrame>();
 
 export function loadBackdrops(): Promise<void> {
-  const names: BackdropName[] = ['lobby', 'arena'];
+  const names: BackdropName[] = ['lobby', 'lobbyblur', 'arena'];
   return Promise.all(
     names.map(
       (n) =>

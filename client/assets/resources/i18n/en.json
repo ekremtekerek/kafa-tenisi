@@ -42,5 +42,20 @@
   "result.win": "VICTORY!",
   "result.lose": "DEFEAT",
   "reward.title": "Rewards",
-  "reward.levelUp": "Level up!"
+  "reward.levelUp": "Level up!",
+  "lobby.noAds": "Remove Ads",
+  "lobby.clubCard": "Club Card",
+  "lobby.daily": "Daily Rewards",
+  "lobby.watch": "Watch & Earn",
+  "lobby.news": "News",
+  "lobby.social": "Social",
+  "tab.powers": "Super Powers",
+  "tab.quests": "Quests",
+  "tab.minigames": "Mini Games",
+  "tab.coach": "Coach",
+  "tab.team": "Team",
+  "tab.collection": "Collection",
+  "tab.career": "Career",
+  "lobby.event": "Event",
+  "lobby.season": "Season Pass"
 }

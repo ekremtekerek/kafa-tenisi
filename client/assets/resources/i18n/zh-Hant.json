@@ -42,5 +42,20 @@
   "result.win": "勝利！",
   "result.lose": "失敗",
   "reward.title": "獎勵",
-  "reward.levelUp": "升級了！"
+  "reward.levelUp": "升級了！",
+  "lobby.noAds": "移除廣告",
+  "lobby.clubCard": "俱樂部卡",
+  "lobby.daily": "每日獎勵",
+  "lobby.watch": "觀看賺取",
+  "lobby.news": "公告",
+  "lobby.social": "社交",
+  "tab.powers": "超能力",
+  "tab.quests": "任務",
+  "tab.minigames": "小遊戲",
+  "tab.coach": "教練",
+  "tab.team": "戰隊",
+  "tab.collection": "收藏",
+  "tab.career": "生涯",
+  "lobby.event": "活動",
+  "lobby.season": "賽季通行證"
 }

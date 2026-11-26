@@ -42,5 +42,20 @@
   "result.win": "VITÓRIA!",
   "result.lose": "DERROTA",
   "reward.title": "Recompensas",
-  "reward.levelUp": "Subiu de nível!"
+  "reward.levelUp": "Subiu de nível!",
+  "lobby.noAds": "Remover anúncios",
+  "lobby.clubCard": "Cartão Clube",
+  "lobby.daily": "Prêmios diários",
+  "lobby.watch": "Assista e ganhe",
+  "lobby.news": "Notícias",
+  "lobby.social": "Social",
+  "tab.powers": "Superpoderes",
+  "tab.quests": "Missões",
+  "tab.minigames": "Minijogos",
+  "tab.coach": "Treinador",
+  "tab.team": "Equipe",
+  "tab.collection": "Coleção",
+  "tab.career": "Carreira",
+  "lobby.event": "Evento",
+  "lobby.season": "Passe de temporada"
 }

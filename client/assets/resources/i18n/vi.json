@@ -42,5 +42,20 @@
   "result.win": "CHIẾN THẮNG!",
   "result.lose": "THUA",
   "reward.title": "Phần thưởng",
-  "reward.levelUp": "Lên cấp!"
+  "reward.levelUp": "Lên cấp!",
+  "lobby.noAds": "Xóa quảng cáo",
+  "lobby.clubCard": "Thẻ CLB",
+  "lobby.daily": "Quà hằng ngày",
+  "lobby.watch": "Xem & nhận",
+  "lobby.news": "Tin tức",
+  "lobby.social": "Xã hội",
+  "tab.powers": "Siêu năng lực",
+  "tab.quests": "Nhiệm vụ",
+  "tab.minigames": "Trò chơi nhỏ",
+  "tab.coach": "HLV",
+  "tab.team": "Đội",
+  "tab.collection": "Bộ sưu tập",
+  "tab.career": "Sự nghiệp",
+  "lobby.event": "Sự kiện",
+  "lobby.season": "Vé mùa giải"
 }

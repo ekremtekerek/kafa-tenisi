@@ -42,5 +42,20 @@
   "result.win": "승리!",
   "result.lose": "패배",
   "reward.title": "보상",
-  "reward.levelUp": "레벨 업!"
+  "reward.levelUp": "레벨 업!",
+  "lobby.noAds": "광고 제거",
+  "lobby.clubCard": "클럽 카드",
+  "lobby.daily": "일일 보상",
+  "lobby.watch": "보고 받기",
+  "lobby.news": "소식",
+  "lobby.social": "소셜",
+  "tab.powers": "슈퍼 파워",
+  "tab.quests": "퀘스트",
+  "tab.minigames": "미니 게임",
+  "tab.coach": "코치",
+  "tab.team": "팀",
+  "tab.collection": "컬렉션",
+  "tab.career": "커리어",
+  "lobby.event": "이벤트",
+  "lobby.season": "시즌 패스"
 }

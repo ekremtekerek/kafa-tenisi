@@ -42,5 +42,20 @@
   "result.win": "¡VICTORIA!",
   "result.lose": "DERROTA",
   "reward.title": "Recompensas",
-  "reward.levelUp": "¡Subiste de nivel!"
+  "reward.levelUp": "¡Subiste de nivel!",
+  "lobby.noAds": "Quitar anuncios",
+  "lobby.clubCard": "Tarjeta Club",
+  "lobby.daily": "Premios diarios",
+  "lobby.watch": "Mira y gana",
+  "lobby.news": "Noticias",
+  "lobby.social": "Social",
+  "tab.powers": "Superpoderes",
+  "tab.quests": "Misiones",
+  "tab.minigames": "Minijuegos",
+  "tab.coach": "Entrenador",
+  "tab.team": "Equipo",
+  "tab.collection": "Colección",
+  "tab.career": "Carrera",
+  "lobby.event": "Evento",
+  "lobby.season": "Pase de temporada"
 }
