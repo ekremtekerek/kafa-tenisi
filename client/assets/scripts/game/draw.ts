@@ -155,8 +155,8 @@ export function label(name: string, parent: Node, text: string, o: LabelOpts): L
 const frames: { disc: SpriteFrame | null; ring: SpriteFrame | null; white: SpriteFrame | null } = { disc: null, ring: null, white: null };
 
 /** Toon-shaded icons rendered by tools/blender/icons.py (resources/icons). */
-export type IconName = 'coin' | 'gem' | 'trophy' | 'star' | 'ball';
-const ICONS: IconName[] = ['coin', 'gem', 'trophy', 'star', 'ball'];
+export type IconName = 'coin' | 'gem' | 'trophy' | 'star' | 'ball' | 'chest' | 'lock' | 'shield' | 'cards';
+const ICONS: IconName[] = ['coin', 'gem', 'trophy', 'star', 'ball', 'chest', 'lock', 'shield', 'cards'];
 const iconFrames = new Map<IconName, SpriteFrame>();
 
 /** Must be awaited once at boot, before any disc/ring/rect is created. */

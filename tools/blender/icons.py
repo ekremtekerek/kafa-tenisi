@@ -268,7 +268,75 @@ def make_ball():
     return group
 
 
+def box(name, size, loc, mat, bevel=0.06, outline=0.04):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = size
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    finish(o, mat, outline=outline, bevel=bevel, smooth=False)
+    return o
+
+
+def make_chest():
+    wood = toon("Wood", "#B5562B")
+    gold = toon("Band", "#FFC93C")
+    parts = [
+        box("Body", (1.7, 1.05, 0.85), (0, 0, -0.35), wood),
+        box("Lid", (1.75, 1.1, 0.5), (0, 0, 0.35), toon("Lid", "#C8642F")),
+    ]
+    for x in (-0.55, 0.55):
+        parts.append(box("BandV", (0.16, 1.14, 1.42), (x, 0, -0.05), gold, bevel=0.03, outline=0.025))
+    parts.append(box("Lock", (0.34, 1.2, 0.36), (0, 0, 0.08), gold, bevel=0.04, outline=0.025))
+    for o in parts:
+        o.rotation_euler = (math.radians(14), 0, math.radians(-26))
+    return parts
+
+
+def make_lock():
+    body = box("LockBody", (1.2, 0.6, 1.0), (0, 0, -0.35), toon("Steel", "#8D99AE"), bevel=0.12)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.4, minor_radius=0.13, location=(0, 0, 0.22), rotation=(math.radians(90), 0, 0))
+    sh = bpy.context.active_object
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+    finish(sh, toon("Shackle", "#C9D1F0"), outline=0.03)
+    hole = box("Hole", (0.16, 0.66, 0.34), (0, 0, -0.38), toon("Hole", "#0B132B"), bevel=0.04, outline=0.0)
+    parts = [body, sh, hole]
+    for o in parts:
+        o.rotation_euler = (0, 0, math.radians(-18))
+    return parts
+
+
+def make_shield():
+    pts = [(-0.95, 0.95), (0.95, 0.95), (0.9, 0.05), (0.55, -0.6), (0.0, -1.05), (-0.55, -0.6), (-0.9, 0.05)]
+    sh = prism("Shield", pts, 0.34)
+    finish(sh, toon("ShieldBlue", "#3A86FF"), bevel=0.09, smooth=False)
+    inner = prism("ShieldInner", [(x * 0.6, y * 0.6 + 0.04) for x, y in pts], 0.42)
+    finish(inner, toon("ShieldGold", "#FFC93C"), outline=0.025, bevel=0.05, smooth=False)
+    parts = [sh, inner]
+    for o in parts:
+        o.rotation_euler = (math.radians(8), 0, math.radians(-18))
+    return parts
+
+
+def make_cards():
+    colors = ["#FF5A5F", "#8B3DFF", "#FFB703"]
+    parts = []
+    for i, c in enumerate(colors):
+        card = box("Card%d" % i, (1.05, 0.08, 1.45), (0, -0.12 * i, 0), toon("Card%d" % i, c), bevel=0.08, outline=0.035)
+        card.rotation_euler = (0, math.radians(-22 + 22 * i), 0)
+        card.location = (-0.45 + 0.45 * i, -0.15 * i, -0.08 * abs(i - 1))
+        face = box("Face%d" % i, (0.7, 0.1, 1.05), card.location, toon("Face%d" % i, "#FFFFFF"), bevel=0.05, outline=0.0)
+        face.rotation_euler = card.rotation_euler
+        face.location = (card.location[0], card.location[1] - 0.03, card.location[2])
+        parts += [card, face]
+    return parts
+
+
 ICONS = {
+    "chest": make_chest,
+    "lock": make_lock,
+    "shield": make_shield,
+    "cards": make_cards,
     "coin": make_coin,
     "gem": make_gem,
     "trophy": make_trophy,

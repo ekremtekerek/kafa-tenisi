@@ -52,6 +52,8 @@ import { Scoreboard } from './ui/Scoreboard';
 import { type Frame, type Screen } from './ui/screen';
 import { SearchScreen } from './ui/SearchScreen';
 import { Theme } from './ui/theme';
+import { Confetti } from './fx';
+import { popIn } from './ui/screen';
 import { text } from './ui/widgets';
 
 const { ccclass } = _decorator;
@@ -95,6 +97,7 @@ export class GameRoot extends Component {
   private hud!: Node;
   private board!: Scoreboard;
   private message!: Label;
+  private confetti!: Confetti;
   private pauseBtn!: Node;
   private home!: HomeScreen;
   private search!: SearchScreen;
@@ -156,6 +159,7 @@ export class GameRoot extends Component {
     this.pauseBtn = makeNode('Pause', this.hud, 84, 84);
     text('Glyph', this.pauseBtn, 'II', 42);
     this.touch = new TouchControls(root);
+    this.confetti = new Confetti(this.hud);
 
     this.home = new HomeScreen(root, {
       online: () => this.startOnline(),
@@ -410,13 +414,17 @@ export class GameRoot extends Component {
       this.updateShake(dt);
       this.matchView.render(this.prev, this.cur, this.acc / STEP, dt);
     }
-    if (isShown(this.hud)) this.updateHud();
+    if (isShown(this.hud)) {
+      this.updateHud();
+      this.confetti.update(dt);
+    }
   }
 
   private onEvents(ev: number): void {
     if (ev & Ev.SMASH) this.kick(14, 0.22);
     else if (ev & Ev.KICK_HIT) this.kick(5, 0.12);
     else if (ev & Ev.POINT) this.kick(8, 0.18);
+    if (ev & Ev.POINT) this.confetti.burst(0, this.visH / 2 - 140);
     if (ev & Ev.END) {
       const w = this.cur[S_WINNER];
       const won = this.mode === 'online' && this.online ? w === this.online.seat : w === 0;
@@ -491,6 +499,7 @@ export class GameRoot extends Component {
         const r = s[S_POINT_REASON];
         this.message.string = r === Reason.BOUNCES ? t('reason.bounces') : r === Reason.TOUCHES ? t('reason.touches') : t('msg.point');
       } else this.message.string = '';
+      if (this.message.string) popIn(this.message.node, 0, 0.3);
     }
   }
 
