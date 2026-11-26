@@ -1,4 +1,4 @@
-import { Color, Node, Sprite, SpriteFrame, UITransform, resources } from 'cc';
+import { Color, JsonAsset, Node, Sprite, SpriteFrame, UITransform, resources } from 'cc';
 import { BODY_OY, BODY_R, FOOT_KICK_R, FP, HEAD_OY, HEAD_R } from '../sim/constants';
 import { circle, hex, makeGraphics, makeNode } from './draw';
 
@@ -31,6 +31,10 @@ interface Art {
   head: SpriteFrame;
   idle: SpriteFrame;
   kick: SpriteFrame;
+  /** Kick pose alignment (tools/art/char-meta.mjs): keeps the head still. */
+  kickScale: number;
+  kickDx: number;
+  kickDy: number;
 }
 const arts = new Map<string, Art>();
 
@@ -42,12 +46,24 @@ function loadFrame(path: string): Promise<SpriteFrame | null> {
 export async function loadCharacterArt(): Promise<void> {
   await Promise.all(
     Looks.map(async (l) => {
-      const [head, idle, kick] = await Promise.all([
+      const [head, idle, kick, meta] = await Promise.all([
         loadFrame(`chars/${l.id}/head`),
         loadFrame(`chars/${l.id}/idle`),
         loadFrame(`chars/${l.id}/kick`),
+        new Promise<{ kickScale?: number; kickDx?: number; kickDy?: number }>((resolve) =>
+          resources.load(`chars/${l.id}/meta`, JsonAsset, (err, j) => resolve(err || !j ? {} : (j.json as object))),
+        ),
       ]);
-      if (head && idle) arts.set(l.id, { head, idle, kick: kick ?? idle });
+      if (head && idle) {
+        arts.set(l.id, {
+          head,
+          idle,
+          kick: kick ?? idle,
+          kickScale: kick ? meta.kickScale ?? 1 : 1,
+          kickDx: kick ? meta.kickDx ?? 0 : 0,
+          kickDy: kick ? meta.kickDy ?? 0 : 0,
+        });
+      }
     }),
   );
 }
@@ -68,6 +84,7 @@ function sprite(name: string, parent: Node, frame: SpriteFrame, size: number): S
   const n = makeNode(name, parent, size, size);
   const sp = n.addComponent(Sprite);
   sp.sizeMode = Sprite.SizeMode.CUSTOM;
+  sp.trim = false; // keep the padded square: trimming would stretch the art
   sp.spriteFrame = frame;
   n.getComponent(UITransform)!.setContentSize(size, size);
   return sp;
@@ -98,6 +115,10 @@ export function makeCharacter(parent: Node, look: CharacterLook, facing: number,
         if (on === kick) return;
         kick = on;
         fig.spriteFrame = on ? art.kick : art.idle;
+        // Same head size and place in both poses (measured from the art).
+        const k = on ? art.kickScale : 1;
+        fig.node.setScale(facing * k, k);
+        fig.node.setPosition(on ? facing * art.kickDx * FIGURE_ART : 0, -HEAD_OY / FP + (on ? art.kickDy * FIGURE_ART : 0));
       },
     };
   }

@@ -38,7 +38,7 @@ export const BALL_GROUND_FRICTION_DIV = 8;
 // --- Player (offsets are relative to the feet point) --------------------------
 export const G_PLAYER = 150;
 export const MOVE_V = 1600;
-export const JUMP_V = 3000;
+export const JUMP_V = 3500;
 export const HEAD_OY = 108 * FP;
 export const HEAD_R = 40 * FP;
 export const BODY_OY = 48 * FP;
