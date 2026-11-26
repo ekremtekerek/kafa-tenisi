@@ -6,7 +6,9 @@
     "test": "node --import ./tools/ts-resolve.mjs --test test/*.test.ts",
     "bench": "node --import ./tools/ts-resolve.mjs test/bench.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "check": "pnpm typecheck && pnpm test"
+    "check": "pnpm typecheck && pnpm test",
+    "serve": "node tools/serve.mjs",
+    "build:web": "\"D:/Tools/CocosCreator-3.8.8/CocosCreator.exe\" --project client --build \"platform=web-mobile;debug=true;md5Cache=false\" || exit 0"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
