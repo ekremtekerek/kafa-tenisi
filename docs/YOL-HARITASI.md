@@ -191,7 +191,21 @@ kafa-tenisi/
 - **Faz 0 başladı (26 Kas):** `sim/` çekirdeği, bot, 20 dil, dokunmatik ve klavye kontrolleri, menü/duraklatma/maç sonu ekranları.
 - Ölçüm: botlar dahil simülasyon adımı ~2,3 µs (60 Hz için ~7.000× pay), 8 adımlık geri sarma ~3 µs.
 - Komutlar: `pnpm check` (tip denetimi + testler), `pnpm bench`, `node --import ./tools/ts-resolve.mjs tools/bot-stats.ts hard`.
-- Açık iş: rallilerin uzunluk/zorluk dengesi (zor-zor maçında sayı başına ~29 file geçişi; hedef 4-8), Android derlemesi ve uygulama adlarının üretilmesi.
+- Ralli dengesi tamam: sayı başına 5-9 file geçişi; botlar file önünde smaç vuruyor.
+- **26 Kas, öne çekildi: çevrimiçi 1v1.**
+  - `net/rollback.ts` (GGPO tarzı), `server/` (eşleştirme, girdi aktarımı, desync tespiti), menüde "Çevrimiçi".
+  - Testler: gerçek soket üzerinde iki bot 30 sn oynadı, desync olmadı. İki tarayıcıyla web testi yapıldı.
+  - Ölçüm: 50 ms RTT'ye kadar geri sarma yok, 200 ms'de ortalama 4 karelik geri sarma.
+- **Android:** `com.kafatenisi.app`, `pnpm build:android` APK üretiyor. Telefonda (Android 16, 120 Hz) çalıştı.
+  - Bu makinede `System32\cmd.exe` yok; `tools/build.mjs` bunu `D:\Tools\cmd-shim` ile aşıyor.
+  - Native'de bazı yarı saydam Graphics düğümleri çizilmiyor. Geçici çözüm `UIOpacity` ile uygulandı, cihazda doğrulanmayı bekliyor.
+- Kafa Topu 2'nin kaynaklı incelemesi: `docs/KAFA-TOPU-2-ANALIZ.md`.
+- **Sıradaki işler:**
+  - Sunucuyu internete açmak (wss + TLS).
+  - İki şut düğmesi: düz vuruş ve lob.
+  - Kopma kuralı: 5 sn yeniden bağlanma penceresi.
+  - Ping göstergesi.
+  - Gerçek karakter çizimleri ve animasyon (Faz 1).
 
 ## Kaynaklar
 - Head Ball 2 mağaza sayfası: https://apps.apple.com/app/1193933380

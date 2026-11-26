@@ -1,4 +1,4 @@
-import { Color, Graphics, Label, Layers, Node, UITransform } from 'cc';
+import { Color, Graphics, Label, Layers, Node, UIOpacity, UITransform } from 'cc';
 
 /**
  * Node factories. Every shape is drawn ONCE into a Graphics component and then
@@ -27,8 +27,29 @@ export function makeGraphics(name: string, parent: Node): Graphics {
   return makeNode(name, parent).addComponent(Graphics);
 }
 
-export function circle(name: string, parent: Node, r: number, fill: Color, stroke?: Color, lineWidth = 0): Node {
+/**
+ * A Graphics whose content is ONLY semi-transparent is not drawn on native
+ * (seen on Android, Cocos 3.8.8; web is fine). Workaround: draw with opaque
+ * colours and move the fill's alpha onto the node via UIOpacity.
+ * Returns the fill/stroke colours to use.
+ */
+function translucentShape(g: Graphics, fill: Color, stroke?: Color): [Color, Color | undefined] {
+  if (fill.a >= 255) return [fill, stroke];
+  const op = Math.max(1, fill.a);
+  g.node.addComponent(UIOpacity).opacity = op;
+  const f = fill.clone();
+  f.a = 255;
+  let s2: Color | undefined;
+  if (stroke) {
+    s2 = stroke.clone();
+    s2.a = Math.min(255, Math.round((stroke.a * 255) / op));
+  }
+  return [f, s2];
+}
+
+export function circle(name: string, parent: Node, r: number, fillIn: Color, strokeIn?: Color, lineWidth = 0): Node {
   const g = makeGraphics(name, parent);
+  const [fill, stroke] = translucentShape(g, fillIn, strokeIn);
   g.fillColor = fill;
   g.circle(0, 0, r);
   g.fill();
@@ -41,8 +62,9 @@ export function circle(name: string, parent: Node, r: number, fill: Color, strok
   return g.node;
 }
 
-export function roundRect(name: string, parent: Node, w: number, h: number, r: number, fill: Color, stroke?: Color, lineWidth = 0): Node {
+export function roundRect(name: string, parent: Node, w: number, h: number, r: number, fillIn: Color, strokeIn?: Color, lineWidth = 0): Node {
   const g = makeGraphics(name, parent);
+  const [fill, stroke] = translucentShape(g, fillIn, strokeIn);
   g.fillColor = fill;
   g.roundRect(-w / 2, -h / 2, w, h, r);
   g.fill();
