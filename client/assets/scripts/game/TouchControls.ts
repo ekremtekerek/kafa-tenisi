@@ -97,8 +97,8 @@ export class TouchControls {
       let y = 0;
       if (!twoPlayers) {
         // Thumbs rest well inside the edges (curved screens, phone cases):
-        // the clusters start ~10% of the width in, never closer than 160 px.
-        const inset = Math.max(160, visibleW * 0.1);
+        // the clusters start ~15% of the width in, never closer than 230 px.
+        const inset = Math.max(230, visibleW * 0.15);
         switch (b.bit) {
           case In.LEFT: x = left + inset; y = bottom + 110; break;
           case In.RIGHT: x = left + inset + 175; y = bottom + 110; break;
