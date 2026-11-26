@@ -2,10 +2,10 @@ import { Graphics, Label, Node, Vec3, tween } from 'cc';
 import { t } from '../../i18n/i18n';
 import type { PlayerCard } from '../../net/protocol';
 import { Looks, makeCharacter } from '../character';
-import { hex, makeGraphics, makeNode, setShown } from '../draw';
+import { hex, icon, makeGraphics, makeNode, setShown } from '../draw';
 import { type Frame, Screen, fit, popIn } from './screen';
 import { Styles, Theme } from './theme';
-import { button, chunkyBox, iconTrophy, text } from './widgets';
+import { button, chunkyBox, text } from './widgets';
 
 const CARD_W = 340;
 const CARD_H = 420;
@@ -71,9 +71,7 @@ export class SearchScreen extends Screen {
     name.node.setPosition(0, CARD_H / 2 - 41);
     const tr = makeNode('Trophies', card);
     tr.setPosition(0, -CARD_H / 2 + 50);
-    const ic = makeGraphics('Icon', tr);
-    ic.node.setPosition(-44, 0);
-    iconTrophy(ic, 16);
+    icon('trophy', tr, 52).setPosition(-44, 0);
     const v = text('Value', tr, '0', 32, Theme.trophy);
     v.node.setPosition(16, 0);
     return [name, v];

@@ -3,12 +3,12 @@ import { t } from '../../i18n/i18n';
 import { FP, HEAD_OY } from '../../sim/constants';
 import { paintArena } from '../arena';
 import { type CharacterNodes, Looks, makeCharacter } from '../character';
-import { hex, makeGraphics, makeNode, setShown } from '../draw';
+import { type IconName, hex, icon, makeGraphics, makeNode, setShown } from '../draw';
 import { GROUND_PAD, WORLD_H, WORLD_TOP, WORLD_W } from '../MatchView';
 import { type Profile, xpForLevel } from '../profile';
 import { type Frame, Screen, fit, popIn, pulse } from './screen';
 import { Styles, Theme } from './theme';
-import { type UiButton, button, chip, iconCoin, iconGem, iconTrophy, progressBar, text } from './widgets';
+import { type UiButton, button, chip, progressBar, text } from './widgets';
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -90,22 +90,18 @@ export class HomeScreen extends Screen {
     this.xpBar.node.setPosition(24, 0);
     this.xpText = text('Xp', this.levelBox, '', 20);
     this.xpText.node.setPosition(24, 0);
-    const star = makeGraphics('Star', this.levelBox);
-    star.node.setPosition(-112, 0);
-    drawStar(star, 44);
+    icon('star', this.levelBox, 104).setPosition(-112, 2);
     this.levelNum = text('Num', this.levelBox, '1', 32);
     this.levelNum.node.setPosition(-112, -2);
-    this.coins = this.currency((g) => iconCoin(g));
-    this.gems = this.currency((g) => iconGem(g));
-    this.trophies = chip(this.topBar, (g) => iconTrophy(g), 170);
+    this.coins = this.currency('coin');
+    this.gems = this.currency('gem');
+    this.trophies = chip(this.topBar, 'trophy', 170);
 
     // Bottom action bar.
     this.bar = makeNode('ActionBar', this.root);
     this.barBg = makeGraphics('Bg', this.bar);
     this.playBtn = button(this.group, this.bar, '', 400, 128, Styles.blue, () => actions.online());
-    const ball = makeGraphics('Ball', this.playBtn.face);
-    ball.node.setPosition(-128, 2);
-    drawBall(ball, 40);
+    icon('ball', this.playBtn.face, 104).setPosition(-128, 4);
     const playText = fit(text('Play', this.playBtn.face, t('tab.play'), 64, Theme.yellow), 230);
     playText.node.setPosition(54, 14);
     playText.node.angle = 4;
@@ -126,8 +122,8 @@ export class HomeScreen extends Screen {
     setShown(this.toast.node, false);
   }
 
-  private currency(icon: (g: Graphics) => void): { node: Node; value: Label } {
-    const c = chip(this.topBar, icon, 210);
+  private currency(iconName: IconName): { node: Node; value: Label } {
+    const c = chip(this.topBar, iconName, 210);
     // Green "+" (shop entry point; the shop itself comes later).
     const plus = button(this.group, c.node, '+', 40, 40, Styles.play, () => this.showToast(t('ui.soon')), 34);
     plus.node.setPosition(118, 2);
@@ -251,27 +247,6 @@ export function drawBall(g: Graphics, r: number): void {
   g.stroke();
   g.arc(r * 1.25, 0, r * 0.95, Math.PI - 0.75, Math.PI + 0.75, true);
   g.stroke();
-}
-
-function drawStar(g: Graphics, r: number): void {
-  const pts = (rad: number, inner: number) => {
-    for (let i = 0; i < 10; i++) {
-      const a = Math.PI / 2 + (i * Math.PI) / 5;
-      const rr = i % 2 === 0 ? rad : inner;
-      if (i === 0) g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
-      else g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
-    }
-    g.close();
-  };
-  g.fillColor = Theme.ink;
-  pts(r + 6, r * 0.55 + 4);
-  g.fill();
-  g.fillColor = hex('#7B2FF7');
-  pts(r, r * 0.55);
-  g.fill();
-  g.fillColor = hex('#A66BFF');
-  pts(r * 0.7, r * 0.38);
-  g.fill();
 }
 
 function drawBot(g: Graphics): void {

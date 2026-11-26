@@ -154,6 +154,11 @@ export function label(name: string, parent: Node, text: string, o: LabelOpts): L
  */
 const frames: { disc: SpriteFrame | null; ring: SpriteFrame | null; white: SpriteFrame | null } = { disc: null, ring: null, white: null };
 
+/** Toon-shaded icons rendered by tools/blender/icons.py (resources/icons). */
+export type IconName = 'coin' | 'gem' | 'trophy' | 'star' | 'ball';
+const ICONS: IconName[] = ['coin', 'gem', 'trophy', 'star', 'ball'];
+const iconFrames = new Map<IconName, SpriteFrame>();
+
 /** Must be awaited once at boot, before any disc/ring/rect is created. */
 export function loadUiFrames(): Promise<void> {
   const names = ['disc', 'ring', 'white'] as const;
@@ -170,7 +175,28 @@ export function loadUiFrames(): Promise<void> {
           });
         }),
     ),
-  ).then(() => undefined);
+  )
+    .then(() =>
+      Promise.all(
+        ICONS.map(
+          (n) =>
+            new Promise<void>((resolve) => {
+              resources.load(`icons/${n}/spriteFrame`, SpriteFrame, (err, sf) => {
+                if (!err && sf) iconFrames.set(n, sf);
+                resolve(); // a missing icon must never block the game
+              });
+            }),
+        ),
+      ),
+    )
+    .then(() => undefined);
+}
+
+/** Square icon sprite of the given size (px); empty node if the asset is missing. */
+export function icon(name: IconName, parent: Node, size: number): Node {
+  const f = iconFrames.get(name);
+  if (!f) return makeNode('Icon_' + name, parent, size, size);
+  return spriteNode('Icon_' + name, parent, size, size, f, Color.WHITE);
 }
 
 function frame(n: keyof typeof frames): SpriteFrame {

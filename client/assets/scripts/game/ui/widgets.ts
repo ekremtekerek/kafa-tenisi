@@ -1,5 +1,5 @@
 import { Color, Graphics, Label, Node, Vec3 } from 'cc';
-import { hex, isShown, label, makeGraphics, makeNode } from '../draw';
+import { type IconName, hex, icon, isShown, label, makeGraphics, makeNode } from '../draw';
 import { BORDER, DEPTH, RADIUS, Styles, Theme, type ButtonStyle } from './theme';
 
 /**
@@ -136,7 +136,7 @@ export function button(
 }
 
 /** Currency/stat chip: icon + value, e.g. coins in the top bar. */
-export function chip(parent: Node, icon: (g: Graphics) => void, w = 190, h = 52): { node: Node; value: Label } {
+export function chip(parent: Node, iconName: IconName, w = 190, h = 52): { node: Node; value: Label } {
   const node = makeNode('Chip', parent, w, h);
   const g = makeGraphics('Bg', node);
   g.fillColor = Theme.ink;
@@ -145,9 +145,8 @@ export function chip(parent: Node, icon: (g: Graphics) => void, w = 190, h = 52)
   g.fillColor = hex('#000000', 110);
   g.roundRect(-w / 2, -h / 2, w, h, h / 2);
   g.fill();
-  const ic = makeGraphics('Icon', node);
-  ic.node.setPosition(-w / 2 + h / 2 - 2, 0);
-  icon(ic);
+  const ic = icon(iconName, node, Math.round(h * 1.35));
+  ic.setPosition(-w / 2 + h / 2 - 4, 2);
   const value = text('Value', node, '0', Math.round(h * 0.5));
   value.node.setPosition(12, 0);
   return { node, value };

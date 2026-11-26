@@ -1,11 +1,11 @@
 import { Graphics, Label, Node, Vec3, tween } from 'cc';
 import { t } from '../../i18n/i18n';
 import { Looks, makeHead } from '../character';
-import { hex, makeGraphics, makeNode, setShown } from '../draw';
+import { hex, icon, makeGraphics, makeNode, setShown } from '../draw';
 import type { Reward } from '../profile';
 import { type Frame, Screen, fit, popIn } from './screen';
 import { Styles, Theme } from './theme';
-import { button, chunkyBox, iconCoin, iconTrophy, text } from './widgets';
+import { button, chunkyBox, text } from './widgets';
 
 export interface ResultInfo {
   won: boolean;
@@ -56,14 +56,10 @@ export class ResultScreen extends Screen {
     chunkyBox(makeGraphics('Box', this.rewards), 520, 110, Theme.panel, Theme.inkSoft, 22, 6);
     const head = fit(text('Head', this.rewards, t('reward.title'), 26, hex('#C9D1F0')), 480);
     head.node.setPosition(0, 34);
-    const ci = makeGraphics('Coin', this.rewards);
-    ci.node.setPosition(-170, -14);
-    iconCoin(ci, 20);
+    icon('coin', this.rewards, 60).setPosition(-170, -14);
     this.coinVal = text('Coins', this.rewards, '+0', 40, Theme.gold);
     this.coinVal.node.setPosition(-90, -14);
-    const ti = makeGraphics('Trophy', this.rewards);
-    ti.node.setPosition(70, -14);
-    iconTrophy(ti, 20);
+    icon('trophy', this.rewards, 60).setPosition(70, -14);
     this.trophyVal = text('Trophies', this.rewards, '+0', 40, Theme.trophy);
     this.trophyVal.node.setPosition(150, -14);
     this.levelUp = fit(text('LevelUp', this.root, t('reward.levelUp'), 34, Theme.gem), 500);
@@ -95,7 +91,7 @@ export class ResultScreen extends Screen {
     this.countFrom = { coins: 0, trophies: 0 };
     this.countTo = { coins: rw?.coins ?? 0, trophies: rw?.trophies ?? 0 };
     this.countT = 0;
-    setShown(this.trophyVal.node.parent!.getChildByName('Trophy')!, (rw?.trophies ?? 0) !== 0);
+    setShown(this.trophyVal.node.parent!.getChildByName('Icon_trophy') ?? this.trophyVal.node, (rw?.trophies ?? 0) !== 0);
     setShown(this.trophyVal.node, (rw?.trophies ?? 0) !== 0);
 
     this.show();
