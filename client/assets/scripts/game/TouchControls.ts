@@ -99,12 +99,16 @@ export class TouchControls {
         // Thumbs rest well inside the edges (curved screens, phone cases):
         // the clusters start ~15% of the width in, never closer than 230 px.
         const inset = Math.max(230, visibleW * 0.15);
+        // One row at the arrows' height. Right thumb, left to right:
+        // lob (from below) | drive/smash (from above) | jump.
+        const y0 = bottom + 110;
+        const gap = 172;
         switch (b.bit) {
-          case In.LEFT: x = left + inset; y = bottom + 110; break;
-          case In.RIGHT: x = left + inset + 175; y = bottom + 110; break;
-          case In.KICK: x = right - inset; y = bottom + 110; break;
-          case In.LOB: x = right - inset - 165; y = bottom + 92; break;
-          case In.JUMP: x = right - inset - 70; y = bottom + 268; break;
+          case In.LEFT: x = left + inset; y = y0; break;
+          case In.RIGHT: x = left + inset + gap; y = y0; break;
+          case In.LOB: x = right - inset - gap * 2; y = y0; break;
+          case In.KICK: x = right - inset - gap; y = y0; break;
+          case In.JUMP: x = right - inset; y = y0; break;
         }
       } else {
         const s = b.player === 0 ? 1 : -1;
@@ -210,50 +214,93 @@ export class TouchControls {
   }
 }
 
-/** Simple vector icons, drawn once. */
+/**
+ * Bold vector icons, drawn once: each shape is stroked twice (thick dark
+ * outline, then white) so it reads at a glance on any button colour.
+ */
 function drawIcon(g: Graphics, bit: number, r: number): void {
   const k = r / 70;
-  g.lineWidth = 8 * k;
-  g.strokeColor = ICON;
-  g.fillColor = ICON;
+  const INK_C = hex('#0B132B');
+  /** Draws `path` as a filled white shape with a dark outline. */
+  const solid = (path: () => void) => {
+    g.lineWidth = 9 * k;
+    g.strokeColor = INK_C;
+    path();
+    g.stroke();
+    g.fillColor = ICON;
+    path();
+    g.fill();
+  };
+  /** Draws `path` as a thick white line with a dark outline. */
+  const line = (path: () => void, w: number) => {
+    g.lineWidth = (w + 8) * k;
+    g.strokeColor = INK_C;
+    path();
+    g.stroke();
+    g.lineWidth = w * k;
+    g.strokeColor = ICON;
+    path();
+    g.stroke();
+  };
+  const ball = (x: number, y: number, rr: number) => {
+    g.fillColor = INK_C;
+    g.circle(x * k, y * k, (rr + 4) * k);
+    g.fill();
+    g.fillColor = hex('#D8F04A');
+    g.circle(x * k, y * k, rr * k);
+    g.fill();
+  };
   switch (bit) {
     case In.LEFT:
     case In.RIGHT: {
       const d = bit === In.LEFT ? -1 : 1;
-      g.moveTo(d * 22 * k, 0);
-      g.lineTo(-d * 14 * k, 24 * k);
-      g.lineTo(-d * 14 * k, -24 * k);
-      g.close();
-      g.fill();
+      solid(() => {
+        g.moveTo(d * 30 * k, 0);
+        g.lineTo(-d * 20 * k, 32 * k);
+        g.lineTo(-d * 20 * k, -32 * k);
+        g.close();
+      });
       break;
     }
     case In.JUMP:
-      // Double chevron up.
-      for (const oy of [-14, 8]) {
-        g.moveTo(-22 * k, oy * k);
-        g.lineTo(0, (oy + 20) * k);
-        g.lineTo(22 * k, oy * k);
-        g.stroke();
-      }
+      // Big up arrow.
+      solid(() => {
+        g.moveTo(0, 36 * k);
+        g.lineTo(30 * k, 4 * k);
+        g.lineTo(12 * k, 4 * k);
+        g.lineTo(12 * k, -32 * k);
+        g.lineTo(-12 * k, -32 * k);
+        g.lineTo(-12 * k, 4 * k);
+        g.lineTo(-30 * k, 4 * k);
+        g.close();
+      });
       break;
     case In.KICK:
-      // Ball with speed lines: a hard, flat shot.
-      g.circle(12 * k, 0, 15 * k);
-      g.fill();
-      for (const oy of [-10, 0, 10]) {
-        g.moveTo(-30 * k, oy * k);
-        g.lineTo(-10 * k, oy * k);
-      }
-      g.lineWidth = 5 * k;
-      g.stroke();
+      // From above: ball high, arrow driving down and forward (drive / smash).
+      ball(-16, 20, 13);
+      line(() => {
+        g.moveTo(-8 * k, 8 * k);
+        g.lineTo(18 * k, -16 * k);
+      }, 9);
+      solid(() => {
+        g.moveTo(30 * k, -28 * k);
+        g.lineTo(4 * k, -24 * k);
+        g.lineTo(24 * k, -4 * k);
+        g.close();
+      });
       break;
     case In.LOB:
-      // High arc ending in a ball: lob / drop.
-      g.lineWidth = 5 * k;
-      g.arc(0, -14 * k, 22 * k, Math.PI * 0.95, Math.PI * 0.05, false);
-      g.stroke();
-      g.circle(21 * k, -16 * k, 9 * k);
-      g.fill();
+      // From below: ball low, arrow arcing up and over.
+      ball(-20, -22, 13);
+      line(() => {
+        g.arc(4 * k, -10 * k, 24 * k, Math.PI * 1.05, Math.PI * 0.12, false);
+      }, 9);
+      solid(() => {
+        g.moveTo(34 * k, -16 * k);
+        g.lineTo(18 * k, 2 * k);
+        g.lineTo(38 * k, 8 * k);
+        g.close();
+      });
       break;
   }
 }

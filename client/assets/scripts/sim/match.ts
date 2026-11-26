@@ -10,6 +10,7 @@ import {
   FOOT_REST_OY,
   FOOT_REST_R,
   G_PLAYER,
+  G_PLAYER_HOLD,
   HEAD_BONUS_FWD,
   HEAD_BONUS_UP,
   HEAD_E_D,
@@ -182,7 +183,11 @@ function stepPlayer(s: Int32Array, p: number, input: number): void {
     s[o + P_VY] = idiv(s[o + P_VY] * JUMP_CUT_N, JUMP_CUT_D);
     s[o + P_JUMP_CUT] = 1;
   }
-  if (s[o + P_GROUNDED] === 0) s[o + P_VY] -= G_PLAYER;
+  if (s[o + P_GROUNDED] === 0) {
+    // Variable jump: holding the button while rising floats higher (tap = hop).
+    const holding = (input & In.JUMP) !== 0 && s[o + P_VY] > 0 && s[o + P_JUMP_CUT] === 0;
+    s[o + P_VY] -= holding ? G_PLAYER_HOLD : G_PLAYER;
+  }
 
   let x = s[o + P_X] + s[o + P_VX];
   let y = s[o + P_Y] + s[o + P_VY];

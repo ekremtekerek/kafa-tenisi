@@ -38,7 +38,9 @@ export const BALL_GROUND_FRICTION_DIV = 8;
 // --- Player (offsets are relative to the feet point) --------------------------
 export const G_PLAYER = 150;
 export const MOVE_V = 1600;
-export const JUMP_V = 3500;
+export const JUMP_V = 3400;
+/** Gravity while the jump button is HELD and the player still rises: hold = higher jump. */
+export const G_PLAYER_HOLD = 100;
 export const HEAD_OY = 108 * FP;
 export const HEAD_R = 40 * FP;
 export const BODY_OY = 48 * FP;
@@ -78,7 +80,7 @@ export const KICK_AIR_REACH = 8 * FP;
 export const JUMP_BUFFER_TICKS = 6;
 export const KICK_BUFFER_TICKS = 6;
 /** Releasing jump while rising keeps this share of the upward speed (short hop). */
-export const JUMP_CUT_N = 55;
+export const JUMP_CUT_N = 45;
 export const JUMP_CUT_D = 100;
 
 // --- Rules --------------------------------------------------------------------

@@ -91,8 +91,9 @@ export class Bot {
 
     const bx = s[S_BALL + B_X];
     const by = s[S_BALL + B_Y];
-    // Hold jump while rising: a full jump (releasing early makes a short hop).
-    if (s[o + P_GROUNDED] === 0 && s[o + P_VY] > 0) input |= In.JUMP;
+    // Variable jump: keep holding only while the ball is still above the head,
+    // so the bot rises just as high as it needs (no flying over the ball).
+    if (s[o + P_GROUNDED] === 0 && s[o + P_VY] > 0 && s[S_BALL + B_Y] > s[o + P_Y] + STRIKE_Y + 30 * FP) input |= In.JUMP;
 
     const myHalf = p === 0 ? bx < NET_X : bx >= NET_X;
     if (phase === Phase.POINT || !myHalf) return input;
