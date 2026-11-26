@@ -14,9 +14,12 @@ import {
   game,
   input,
   profiler,
+  sys,
   view,
 } from 'cc';
 import { currentIsRtl, initI18n, t } from '../i18n/i18n';
+import { serverUrl } from '../net/config';
+import { OnlineMatch, type OnlineStatus } from '../net/online';
 import { Bot, BotLevels } from '../sim/bot';
 import { TICK_RATE } from '../sim/constants';
 import { In } from '../sim/input';
@@ -49,13 +52,18 @@ const STEP = 1 / TICK_RATE;
 const MAX_STEPS_PER_FRAME = 5;
 
 type Difficulty = keyof typeof BotLevels;
-type Mode = 'bot' | 'local';
+type Mode = 'bot' | 'local' | 'online';
 
 @ccclass('GameRoot')
 export class GameRoot extends Component {
   // Simulation: current + previous state for render interpolation.
   private readonly state = createState();
   private readonly prev = createState();
+  /** The state being played/rendered: `state` offline, the rollback state online. */
+  private cur: Int32Array = this.state;
+  private online: OnlineMatch | null = null;
+  private onlineUi!: Overlay;
+  private onlineText!: Label;
   private acc = 0;
   private running = false;
   private paused = false;
@@ -143,19 +151,21 @@ export class GameRoot extends Component {
     this.buildMenu(root);
     this.buildPause(root);
     this.buildEnd(root);
+    this.buildOnline(root);
     this.relayout(true);
   }
 
   private buildMenu(root: Node): void {
     const m = new Overlay('Menu', root, 90);
-    m.text(t('app.title'), 0, 230, 92, hex('#FFD166'));
-    m.button(t('menu.vsBot'), 0, 70, 420, 96, () => this.startMatch('bot'), 40);
-    m.text(t('menu.difficulty'), 0, -20, 28);
+    m.text(t('app.title'), 0, 250, 92, hex('#FFD166'));
+    m.button(t('menu.online'), 0, 125, 460, 100, () => this.startOnline(), 44);
+    m.button(t('menu.vsBot'), 0, 10, 420, 86, () => this.startMatch('bot'), 38);
+    m.text(t('menu.difficulty'), 0, -62, 26);
     const levels: Difficulty[] = ['easy', 'normal', 'hard'];
     this.diffButtons = levels.map((d, i) =>
-      m.button(t(`diff.${d}`), (i - 1) * 190 * (currentIsRtl() ? -1 : 1), -90, 170, 70, () => this.setDifficulty(d), 28),
+      m.button(t(`diff.${d}`), (i - 1) * 190 * (currentIsRtl() ? -1 : 1), -122, 170, 64, () => this.setDifficulty(d), 28),
     );
-    m.button(t('menu.twoPlayers'), 0, -220, 420, 96, () => this.startMatch('local'), 40);
+    m.button(t('menu.twoPlayers'), 0, -240, 420, 86, () => this.startMatch('local'), 38);
     this.menu = m;
     this.setDifficulty(this.difficulty);
   }
@@ -174,6 +184,13 @@ export class GameRoot extends Component {
     e.button(t('btn.rematch'), 0, 0, 380, 92, () => this.startMatch(this.mode), 38);
     e.button(t('btn.menu'), 0, -120, 380, 92, () => this.showMenu(), 38);
     this.endUi = e;
+  }
+
+  private buildOnline(root: Node): void {
+    const o = new Overlay('OnlineMenu', root, 120);
+    this.onlineText = o.text('', 0, 80, 52);
+    o.button(t('btn.menu'), 0, -90, 380, 92, () => this.showMenu(), 38);
+    this.onlineUi = o;
   }
 
   private relayout(force = false): void {
@@ -204,6 +221,10 @@ export class GameRoot extends Component {
   }
 
   private showMenu(): void {
+    this.closeOnline();
+    this.cur = this.state;
+    this.matchView.setMarker(-1, '');
+    this.onlineUi.show(false);
     this.running = false;
     this.paused = false;
     this.menu.show(true);
@@ -219,6 +240,13 @@ export class GameRoot extends Component {
   }
 
   private startMatch(mode: Mode): void {
+    if (mode === 'online') {
+      this.startOnline();
+      return;
+    }
+    this.closeOnline();
+    this.cur = this.state;
+    this.matchView.setMarker(-1, '');
     this.mode = mode;
     this.demoA = null;
     this.demoB = null;
@@ -236,12 +264,90 @@ export class GameRoot extends Component {
     this.hud.active = true;
     this.touch.setVisible(true);
     this.touch.layout(this.visW, this.visH, mode === 'local');
+    this.pauseBtn.active = true;
     this.running = true;
     this.paused = false;
   }
 
+  // ---------------------------------------------------------------- online
+
+  private startOnline(): void {
+    this.closeOnline();
+    this.mode = 'online';
+    this.running = false;
+    this.menu.show(false);
+    this.endUi.show(false);
+    this.pauseUi.show(false);
+    this.onlineUi.show(true);
+    // The demo keeps playing behind the "searching" overlay.
+    const om = new OnlineMatch({
+      onStatus: (st) => this.onOnlineStatus(om, st),
+      onMatchStart: (seat) => this.onOnlineStart(om, seat),
+    });
+    this.online = om;
+    void om.connect(serverUrl(sys.isNative));
+  }
+
+  private onOnlineStart(om: OnlineMatch, seat: 0 | 1): void {
+    if (om !== this.online) return;
+    this.demoA = null;
+    this.demoB = null;
+    this.bot = null;
+    this.cur = om.state;
+    this.prev.set(this.cur);
+    this.acc = 0;
+    this.keys[0] = 0;
+    this.keys[1] = 0;
+    this.touch.reset();
+    this.shownScoreA = this.shownScoreB = this.shownSeconds = this.shownPhase = -1;
+    this.onlineUi.show(false);
+    this.hud.active = true;
+    this.pauseBtn.active = false; // a paused peer would freeze the opponent
+    this.touch.setVisible(true);
+    this.touch.layout(this.visW, this.visH, false);
+    this.matchView.setMarker(seat, t('online.you'));
+    this.running = true;
+    this.paused = false;
+  }
+
+  private onOnlineStatus(om: OnlineMatch, st: OnlineStatus): void {
+    if (om !== this.online) return;
+    const ended = this.endUi.visible;
+    switch (st) {
+      case 'connecting':
+        this.onlineText.string = t('online.connecting');
+        break;
+      case 'queued':
+        this.onlineText.string = t('online.searching');
+        break;
+      case 'opponentLeft':
+        if (this.running && !ended) {
+          this.running = false;
+          this.showEndTitle(t('online.youWinForfeit'));
+        }
+        break;
+      case 'desync':
+      case 'disconnected':
+      case 'failed':
+        if (ended) break;
+        this.running = false;
+        this.hud.active = false;
+        this.touch.setVisible(false);
+        this.onlineText.string = t(st === 'desync' ? 'online.desync' : st === 'failed' ? 'online.failed' : 'online.disconnected');
+        this.onlineUi.show(true);
+        break;
+    }
+  }
+
+  private closeOnline(): void {
+    if (this.online) {
+      this.online.close();
+      this.online = null;
+    }
+  }
+
   private setPaused(v: boolean): void {
-    if (!this.running) return;
+    if (!this.running || this.mode === 'online') return;
     this.paused = v;
     this.pauseUi.show(v);
     this.touch.reset();
@@ -262,7 +368,20 @@ export class GameRoot extends Component {
       this.acc += Math.min(dt, 0.25);
       let steps = 0;
       let events = 0;
+      const om = this.running && this.mode === 'online' ? this.online : null;
       while (this.acc >= STEP && steps < MAX_STEPS_PER_FRAME) {
+        if (om) {
+          this.prev.set(this.cur);
+          if (!om.advance(this.touch.input(0) | this.keys[0])) {
+            // Waiting for the peer: hold the frame instead of predicting further.
+            this.acc = 0;
+            break;
+          }
+          events |= this.cur[S_EVENTS];
+          this.acc -= STEP;
+          steps++;
+          continue;
+        }
         this.prev.set(this.state);
         let ia: number;
         let ib: number;
@@ -284,7 +403,7 @@ export class GameRoot extends Component {
     }
 
     this.updateShake(dt);
-    this.matchView.render(this.prev, this.state, this.acc / STEP, dt);
+    this.matchView.render(this.prev, this.cur, this.acc / STEP, dt);
     if (this.running) this.updateHud();
   }
 
@@ -314,7 +433,7 @@ export class GameRoot extends Component {
   }
 
   private updateHud(): void {
-    const s = this.state;
+    const s = this.cur;
     if (s[S_SCORE_A] !== this.shownScoreA) {
       this.shownScoreA = s[S_SCORE_A];
       this.scoreA.string = String(this.shownScoreA);
@@ -343,10 +462,15 @@ export class GameRoot extends Component {
   }
 
   private showEnd(): void {
-    const w = this.state[S_WINNER];
+    const w = this.cur[S_WINNER];
     let title: string;
     if (this.mode === 'bot') title = w === 0 ? t('msg.youWin') : t('msg.youLose');
+    else if (this.mode === 'online' && this.online) title = w === this.online.seat ? t('msg.youWin') : t('msg.youLose');
     else title = t('msg.playerWins', { n: w + 1 });
+    this.showEndTitle(title);
+  }
+
+  private showEndTitle(title: string): void {
     this.endTitle.string = title;
     this.message.string = '';
     this.touch.reset();
@@ -378,22 +502,22 @@ export class GameRoot extends Component {
     if (this.menu.tap(p.x, p.y) || this.endUi.tap(p.x, p.y) || this.pauseUi.tap(p.x, p.y)) return;
     if (this.running && !this.paused && this.hud.active) {
       const bp = this.pauseBtn.position;
-      if (Math.abs(p.x - bp.x) < 60 && Math.abs(p.y - bp.y) < 60) {
+      if (this.pauseBtn.active && Math.abs(p.x - bp.x) < 60 && Math.abs(p.y - bp.y) < 60) {
         this.setPaused(true);
         return;
       }
-      this.touch.onTouchStart(e.getID(), p.x, p.y);
+      this.touch.onTouchStart(e.getID() ?? 0, p.x, p.y);
     }
   }
 
   private onTouchMove(e: EventTouch): void {
     if (!this.running || this.paused) return;
     const p = this.toLocal(e);
-    this.touch.onTouchMove(e.getID(), p.x, p.y);
+    this.touch.onTouchMove(e.getID() ?? 0, p.x, p.y);
   }
 
   private onTouchEnd(e: EventTouch): void {
-    this.touch.onTouchEnd(e.getID());
+    this.touch.onTouchEnd(e.getID() ?? 0);
   }
 
   private onKeyDown(e: EventKeyboard): void {
@@ -428,8 +552,8 @@ export class GameRoot extends Component {
       case KeyCode.ENTER: p = 1; bit = In.KICK; break;
       default: return;
     }
-    // Against the bot, the arrows also drive player 1 so one keyboard hand is enough.
-    if (this.mode === 'bot') p = 0;
+    // Against the bot / online, the arrows also drive the local player.
+    if (this.mode !== 'local') p = 0;
     if (down) this.keys[p] |= bit;
     else this.keys[p] &= ~bit;
   }

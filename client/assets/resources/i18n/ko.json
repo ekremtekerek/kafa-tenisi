@@ -18,5 +18,14 @@
   "btn.rematch": "재대결",
   "btn.menu": "메뉴",
   "btn.pause": "일시정지",
-  "btn.resume": "계속"
+  "btn.resume": "계속",
+  "menu.online": "온라인",
+  "online.connecting": "연결 중…",
+  "online.searching": "상대를 찾는 중…",
+  "online.opponentLeft": "상대가 나갔습니다",
+  "online.disconnected": "연결이 끊어졌습니다",
+  "online.failed": "서버에 연결할 수 없습니다",
+  "online.desync": "경기 동기화 오류",
+  "online.you": "나",
+  "online.youWinForfeit": "상대가 나갔습니다. 승리!"
 }

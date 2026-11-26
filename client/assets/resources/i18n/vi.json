@@ -18,5 +18,14 @@
   "btn.rematch": "Đấu lại",
   "btn.menu": "Menu",
   "btn.pause": "Tạm dừng",
-  "btn.resume": "Tiếp tục"
+  "btn.resume": "Tiếp tục",
+  "menu.online": "Trực tuyến",
+  "online.connecting": "Đang kết nối…",
+  "online.searching": "Đang tìm đối thủ…",
+  "online.opponentLeft": "Đối thủ đã rời đi",
+  "online.disconnected": "Mất kết nối",
+  "online.failed": "Không thể kết nối máy chủ",
+  "online.desync": "Trận đấu mất đồng bộ",
+  "online.you": "Bạn",
+  "online.youWinForfeit": "Đối thủ rời đi. Bạn thắng!"
 }

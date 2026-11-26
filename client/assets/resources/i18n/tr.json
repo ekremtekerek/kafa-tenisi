@@ -18,5 +18,14 @@
   "btn.rematch": "Rövanş",
   "btn.menu": "Menü",
   "btn.pause": "Duraklat",
-  "btn.resume": "Devam"
+  "btn.resume": "Devam",
+  "menu.online": "Çevrimiçi",
+  "online.connecting": "Bağlanıyor…",
+  "online.searching": "Rakip aranıyor…",
+  "online.opponentLeft": "Rakibin ayrıldı",
+  "online.disconnected": "Bağlantı koptu",
+  "online.failed": "Sunucuya bağlanılamadı",
+  "online.desync": "Maç eşzamanı bozuldu",
+  "online.you": "Sen",
+  "online.youWinForfeit": "Rakip ayrıldı. Kazandın!"
 }

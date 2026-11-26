@@ -18,5 +18,14 @@
   "btn.rematch": "再戦",
   "btn.menu": "メニュー",
   "btn.pause": "一時停止",
-  "btn.resume": "再開"
+  "btn.resume": "再開",
+  "menu.online": "オンライン",
+  "online.connecting": "接続中…",
+  "online.searching": "対戦相手を探しています…",
+  "online.opponentLeft": "相手が退出しました",
+  "online.disconnected": "接続が切れました",
+  "online.failed": "サーバーに接続できません",
+  "online.desync": "同期エラー",
+  "online.you": "あなた",
+  "online.youWinForfeit": "相手が退出。あなたの勝ち！"
 }

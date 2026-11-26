@@ -131,7 +131,7 @@
             "_value": true
           },
           "websocket": {
-            "_value": false
+            "_value": true
           },
           "websocket-server": {
             "_value": false
@@ -202,7 +202,8 @@
           "mask",
           "profiler",
           "tween",
-          "ui"
+          "ui",
+          "websocket"
         ],
         "noDeprecatedFeatures": {
           "value": false,

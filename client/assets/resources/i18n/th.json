@@ -18,5 +18,14 @@
   "btn.rematch": "แข่งใหม่",
   "btn.menu": "เมนู",
   "btn.pause": "หยุดชั่วคราว",
-  "btn.resume": "เล่นต่อ"
+  "btn.resume": "เล่นต่อ",
+  "menu.online": "ออนไลน์",
+  "online.connecting": "กำลังเชื่อมต่อ…",
+  "online.searching": "กำลังหาคู่แข่ง…",
+  "online.opponentLeft": "คู่แข่งออกจากเกมแล้ว",
+  "online.disconnected": "การเชื่อมต่อขาดหาย",
+  "online.failed": "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้",
+  "online.desync": "การแข่งขันไม่ตรงกัน",
+  "online.you": "คุณ",
+  "online.youWinForfeit": "คู่แข่งออกไป คุณชนะ!"
 }

@@ -18,5 +18,14 @@
   "btn.rematch": "Реванш",
   "btn.menu": "Меню",
   "btn.pause": "Пауза",
-  "btn.resume": "Продолжить"
+  "btn.resume": "Продолжить",
+  "menu.online": "Онлайн",
+  "online.connecting": "Подключение…",
+  "online.searching": "Поиск соперника…",
+  "online.opponentLeft": "Соперник вышел",
+  "online.disconnected": "Соединение потеряно",
+  "online.failed": "Не удалось подключиться к серверу",
+  "online.desync": "Матч рассинхронизирован",
+  "online.you": "Ты",
+  "online.youWinForfeit": "Соперник вышел. Ты победил!"
 }

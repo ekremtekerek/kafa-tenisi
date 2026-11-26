@@ -18,5 +18,14 @@
   "btn.rematch": "फिर से खेलें",
   "btn.menu": "मेनू",
   "btn.pause": "रोकें",
-  "btn.resume": "जारी रखें"
+  "btn.resume": "जारी रखें",
+  "menu.online": "ऑनलाइन",
+  "online.connecting": "कनेक्ट हो रहा है…",
+  "online.searching": "प्रतिद्वंद्वी ढूंढ रहे हैं…",
+  "online.opponentLeft": "आपका प्रतिद्वंद्वी चला गया",
+  "online.disconnected": "कनेक्शन टूट गया",
+  "online.failed": "सर्वर से कनेक्ट नहीं हो सका",
+  "online.desync": "मैच सिंक से बाहर है",
+  "online.you": "आप",
+  "online.youWinForfeit": "प्रतिद्वंद्वी चला गया। आप जीत गए!"
 }

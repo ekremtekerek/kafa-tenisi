@@ -18,5 +18,14 @@
   "btn.rematch": "再來一局",
   "btn.menu": "選單",
   "btn.pause": "暫停",
-  "btn.resume": "繼續"
+  "btn.resume": "繼續",
+  "menu.online": "線上對戰",
+  "online.connecting": "連線中…",
+  "online.searching": "正在尋找對手…",
+  "online.opponentLeft": "對手已離開",
+  "online.disconnected": "連線已中斷",
+  "online.failed": "無法連線至伺服器",
+  "online.desync": "比賽不同步",
+  "online.you": "你",
+  "online.youWinForfeit": "對手離開，你贏了！"
 }

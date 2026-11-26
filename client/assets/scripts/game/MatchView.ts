@@ -1,4 +1,4 @@
-import { Graphics, Node } from 'cc';
+import { Graphics, Label, Node } from 'cc';
 import {
   BALL_R,
   BODY_OY,
@@ -20,7 +20,7 @@ import {
 } from '../sim/constants';
 import { kickFrame } from '../sim/match';
 import { B_X, B_Y, P_X, P_Y, S_BALL, facing, playerBase } from '../sim/state';
-import { circle, hex, makeGraphics, makeNode } from './draw';
+import { circle, hex, label, makeGraphics, makeNode } from './draw';
 
 /** World px below the ground line that are still drawn (grass/dirt). */
 export const GROUND_PAD = 70;
@@ -66,6 +66,9 @@ export class MatchView {
   private lastBallX = 0;
   private baseX = 0;
   private baseY = 0;
+  /** "You" marker above the local player online; -1 hides it. */
+  private markerSeat = -1;
+  private marker: Label | null = null;
 
   constructor(parent: Node) {
     this.root = makeNode('World', parent);
@@ -162,6 +165,19 @@ export class MatchView {
     return { root, head, pupil, foot };
   }
 
+  setMarker(seat: number, text: string): void {
+    this.markerSeat = seat;
+    if (seat < 0) {
+      if (this.marker) this.marker.node.active = false;
+      return;
+    }
+    if (!this.marker) {
+      this.marker = label('YouMarker', this.root, '', { size: 26, color: hex('#FFD166'), outline: hex('#0B132B'), outlineWidth: 4 });
+    }
+    this.marker.string = `▼ ${text}`;
+    this.marker.node.active = true;
+  }
+
   /** Places the field box inside the visible area (contain-fit) and returns the scale. */
   layout(visibleW: number, visibleH: number): number {
     const s = Math.min(visibleW / WORLD_W, visibleH / WORLD_H);
@@ -217,6 +233,7 @@ export class MatchView {
       const ey = by - (py + HEAD_OY / FP + 6);
       const len = Math.sqrt(ex * ex + ey * ey) || 1;
       v.pupil.setPosition((ex / len) * 4, (ey / len) * 4);
+      if (p === this.markerSeat && this.marker) this.marker.node.setPosition(px, py + (HEAD_OY + HEAD_R) / FP + 30);
     }
   }
 }

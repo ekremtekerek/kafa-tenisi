@@ -18,5 +18,14 @@
   "btn.rematch": "Main lagi",
   "btn.menu": "Menu",
   "btn.pause": "Jeda",
-  "btn.resume": "Lanjut"
+  "btn.resume": "Lanjut",
+  "menu.online": "Online",
+  "online.connecting": "Menghubungkan…",
+  "online.searching": "Mencari lawan…",
+  "online.opponentLeft": "Lawanmu keluar",
+  "online.disconnected": "Koneksi terputus",
+  "online.failed": "Tidak dapat terhubung ke server",
+  "online.desync": "Pertandingan tidak sinkron",
+  "online.you": "Kamu",
+  "online.youWinForfeit": "Lawan keluar. Kamu menang!"
 }

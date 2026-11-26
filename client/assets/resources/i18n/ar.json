@@ -18,5 +18,14 @@
   "btn.rematch": "إعادة المباراة",
   "btn.menu": "القائمة",
   "btn.pause": "إيقاف مؤقت",
-  "btn.resume": "متابعة"
+  "btn.resume": "متابعة",
+  "menu.online": "عبر الإنترنت",
+  "online.connecting": "جارٍ الاتصال…",
+  "online.searching": "جارٍ البحث عن منافس…",
+  "online.opponentLeft": "غادر منافسك",
+  "online.disconnected": "انقطع الاتصال",
+  "online.failed": "تعذّر الاتصال بالخادم",
+  "online.desync": "المباراة غير متزامنة",
+  "online.you": "أنت",
+  "online.youWinForfeit": "غادر المنافس. لقد فزت!"
 }

@@ -18,5 +18,14 @@
   "btn.rematch": "Revanche",
   "btn.menu": "Menu",
   "btn.pause": "Pauze",
-  "btn.resume": "Verder"
+  "btn.resume": "Verder",
+  "menu.online": "Online",
+  "online.connecting": "Verbinden…",
+  "online.searching": "Tegenstander zoeken…",
+  "online.opponentLeft": "Je tegenstander is weg",
+  "online.disconnected": "Verbinding verbroken",
+  "online.failed": "Kan geen verbinding maken met de server",
+  "online.desync": "Wedstrijd niet synchroon",
+  "online.you": "Jij",
+  "online.youWinForfeit": "Tegenstander weg. Je wint!"
 }

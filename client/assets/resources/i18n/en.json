@@ -18,5 +18,14 @@
   "btn.rematch": "Rematch",
   "btn.menu": "Menu",
   "btn.pause": "Pause",
-  "btn.resume": "Resume"
+  "btn.resume": "Resume",
+  "menu.online": "Online",
+  "online.connecting": "Connecting…",
+  "online.searching": "Finding an opponent…",
+  "online.opponentLeft": "Your opponent left",
+  "online.disconnected": "Connection lost",
+  "online.failed": "Could not connect to the server",
+  "online.desync": "Match out of sync",
+  "online.you": "You",
+  "online.youWinForfeit": "Opponent left. You win!"
 }
