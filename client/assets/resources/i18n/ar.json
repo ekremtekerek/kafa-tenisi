@@ -27,5 +27,20 @@
   "online.failed": "تعذّر الاتصال بالخادم",
   "online.desync": "المباراة غير متزامنة",
   "online.you": "أنت",
-  "online.youWinForfeit": "غادر المنافس. لقد فزت!"
+  "online.youWinForfeit": "غادر المنافس. لقد فزت!",
+  "tab.shop": "المتجر",
+  "tab.characters": "الشخصيات",
+  "tab.play": "العب",
+  "tab.club": "النادي",
+  "tab.events": "الفعاليات",
+  "ui.soon": "قريبًا",
+  "ui.level": "مستوى {n}",
+  "profile.defaultName": "لاعب{n}",
+  "vs.found": "تم العثور على منافس!",
+  "btn.cancel": "إلغاء",
+  "btn.continue": "متابعة",
+  "result.win": "فوز!",
+  "result.lose": "خسارة",
+  "reward.title": "المكافآت",
+  "reward.levelUp": "ارتقيت مستوى!"
 }

@@ -1,6 +1,6 @@
 import { Color, Graphics, Node } from 'cc';
 import { In } from '../sim/input';
-import { circle, hex, makeGraphics, makeNode } from './draw';
+import { disc, hex, makeGraphics, makeNode, ring } from './draw';
 
 interface Button {
   readonly player: number;
@@ -55,7 +55,8 @@ export class TouchControls {
 
   private add(player: number, bit: number, r: number): void {
     const node = makeNode(`Btn${player}_${bit}`, this.root, r * 2, r * 2);
-    circle('Face', node, r, ACCENT[bit] ?? FACE, RING, 4);
+    disc('Face', node, r, ACCENT[bit] ?? FACE);
+    ring('Ring', node, r, RING);
     drawIcon(makeGraphics('Icon', node), bit, r);
     this.buttons.push({ player, bit, node, x: 0, y: 0, r });
   }

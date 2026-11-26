@@ -27,5 +27,20 @@
   "online.failed": "Impossibile connettersi al server",
   "online.desync": "Partita non sincronizzata",
   "online.you": "Tu",
-  "online.youWinForfeit": "L’avversario è uscito. Hai vinto!"
+  "online.youWinForfeit": "L’avversario è uscito. Hai vinto!",
+  "tab.shop": "Negozio",
+  "tab.characters": "Personaggi",
+  "tab.play": "Gioca",
+  "tab.club": "Club",
+  "tab.events": "Eventi",
+  "ui.soon": "In arrivo",
+  "ui.level": "Liv. {n}",
+  "profile.defaultName": "Giocatore{n}",
+  "vs.found": "Avversario trovato!",
+  "btn.cancel": "Annulla",
+  "btn.continue": "Continua",
+  "result.win": "VITTORIA!",
+  "result.lose": "SCONFITTA",
+  "reward.title": "Ricompense",
+  "reward.levelUp": "Livello aumentato!"
 }

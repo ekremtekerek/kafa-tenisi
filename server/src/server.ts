@@ -8,6 +8,7 @@ import {
   PROTOCOL_VERSION,
   readU32,
   type ClientMsg,
+  type PlayerCard,
   type ServerMsg,
 } from '../../client/assets/scripts/net/protocol';
 
@@ -23,6 +24,7 @@ interface Player {
   readonly ws: WebSocket;
   match: Match | null;
   seat: 0 | 1;
+  card: PlayerCard;
   alive: boolean;
 }
 
@@ -82,8 +84,8 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}):
       b.seat = 1;
       stats.matches++;
       const seed = randomInt(0x7fffffff);
-      send(a, { t: 'start', seat: 0, seed, matchId: m.id });
-      send(b, { t: 'start', seat: 1, seed, matchId: m.id });
+      send(a, { t: 'start', seat: 0, seed, matchId: m.id, opponent: b.card });
+      send(b, { t: 'start', seat: 1, seed, matchId: m.id, opponent: a.card });
       log(`match ${m.id} started`);
       return;
     }
@@ -140,6 +142,7 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}):
         send(p, { t: 'welcome', v: PROTOCOL_VERSION });
         break;
       case 'queue':
+        p.card = sanitizeCard(msg);
         if (!p.match) tryPair(p);
         break;
       case 'leave':
@@ -156,7 +159,7 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}):
   };
 
   wss.on('connection', (ws) => {
-    const p: Player = { ws, match: null, seat: 0, alive: true };
+    const p: Player = { ws, match: null, seat: 0, alive: true, card: { name: 'Player', trophies: 0, look: 0 } };
     stats.connected++;
     players.add(p);
     ws.on('pong', () => (p.alive = true));
@@ -202,4 +205,13 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}):
       });
     });
   });
+}
+
+/** Never trust client text: trim, strip control characters, cap length. */
+function sanitizeCard(m: { name?: unknown; trophies?: unknown; look?: unknown }): PlayerCard {
+  const raw = typeof m.name === 'string' ? m.name : '';
+  const name = [...raw.replace(/[\p{Cc}\p{Cf}]/gu, '').trim()].slice(0, 16).join('') || 'Player';
+  const trophies = Number.isFinite(m.trophies) ? Math.max(0, Math.min(1_000_000, Math.floor(m.trophies as number))) : 0;
+  const look = Number.isInteger(m.look) ? Math.max(0, Math.min(255, m.look as number)) : 0;
+  return { name, trophies, look };
 }

@@ -27,5 +27,20 @@
   "online.failed": "सर्वर से कनेक्ट नहीं हो सका",
   "online.desync": "मैच सिंक से बाहर है",
   "online.you": "आप",
-  "online.youWinForfeit": "प्रतिद्वंद्वी चला गया। आप जीत गए!"
+  "online.youWinForfeit": "प्रतिद्वंद्वी चला गया। आप जीत गए!",
+  "tab.shop": "दुकान",
+  "tab.characters": "किरदार",
+  "tab.play": "खेलें",
+  "tab.club": "क्लब",
+  "tab.events": "इवेंट",
+  "ui.soon": "जल्द आ रहा है",
+  "ui.level": "स्तर {n}",
+  "profile.defaultName": "खिलाड़ी{n}",
+  "vs.found": "प्रतिद्वंद्वी मिल गया!",
+  "btn.cancel": "रद्द करें",
+  "btn.continue": "जारी रखें",
+  "result.win": "जीत!",
+  "result.lose": "हार",
+  "reward.title": "इनाम",
+  "reward.levelUp": "स्तर बढ़ा!"
 }

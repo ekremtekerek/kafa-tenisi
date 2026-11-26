@@ -27,5 +27,20 @@
   "online.failed": "Nie można połączyć z serwerem",
   "online.desync": "Mecz rozsynchronizowany",
   "online.you": "Ty",
-  "online.youWinForfeit": "Przeciwnik wyszedł. Wygrałeś!"
+  "online.youWinForfeit": "Przeciwnik wyszedł. Wygrałeś!",
+  "tab.shop": "Sklep",
+  "tab.characters": "Postacie",
+  "tab.play": "Graj",
+  "tab.club": "Klub",
+  "tab.events": "Wydarzenia",
+  "ui.soon": "Wkrótce",
+  "ui.level": "Poz. {n}",
+  "profile.defaultName": "Gracz{n}",
+  "vs.found": "Znaleziono rywala!",
+  "btn.cancel": "Anuluj",
+  "btn.continue": "Dalej",
+  "result.win": "ZWYCIĘSTWO!",
+  "result.lose": "PORAŻKA",
+  "reward.title": "Nagrody",
+  "reward.levelUp": "Nowy poziom!"
 }

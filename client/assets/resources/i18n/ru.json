@@ -27,5 +27,20 @@
   "online.failed": "Не удалось подключиться к серверу",
   "online.desync": "Матч рассинхронизирован",
   "online.you": "Ты",
-  "online.youWinForfeit": "Соперник вышел. Ты победил!"
+  "online.youWinForfeit": "Соперник вышел. Ты победил!",
+  "tab.shop": "Магазин",
+  "tab.characters": "Персонажи",
+  "tab.play": "Играть",
+  "tab.club": "Клуб",
+  "tab.events": "События",
+  "ui.soon": "Скоро",
+  "ui.level": "Ур. {n}",
+  "profile.defaultName": "Игрок{n}",
+  "vs.found": "Соперник найден!",
+  "btn.cancel": "Отмена",
+  "btn.continue": "Далее",
+  "result.win": "ПОБЕДА!",
+  "result.lose": "ПОРАЖЕНИЕ",
+  "reward.title": "Награды",
+  "reward.levelUp": "Новый уровень!"
 }

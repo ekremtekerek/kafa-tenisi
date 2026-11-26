@@ -1,7 +1,7 @@
 import { resetMatch } from '../sim/match';
 import { createState } from '../sim/state';
 import { NetClient } from './client';
-import { CHECKSUM_EVERY } from './protocol';
+import { CHECKSUM_EVERY, type PlayerCard } from './protocol';
 import { RollbackSession } from './rollback';
 
 export type OnlineStatus = 'connecting' | 'queued' | 'playing' | 'opponentLeft' | 'desync' | 'disconnected' | 'failed';
@@ -9,7 +9,7 @@ export type OnlineStatus = 'connecting' | 'queued' | 'playing' | 'opponentLeft' 
 export interface OnlineEvents {
   onStatus(status: OnlineStatus): void;
   /** A match was found: the renderer should switch to `state`. */
-  onMatchStart(seat: 0 | 1): void;
+  onMatchStart(seat: 0 | 1, opponent: PlayerCard): void;
 }
 
 /**
@@ -29,12 +29,14 @@ export class OnlineMatch {
     this.events = events;
   }
 
-  async connect(url: string): Promise<void> {
+  opponent: PlayerCard = { name: '', trophies: 0, look: 0 };
+
+  async connect(url: string, me?: PlayerCard): Promise<void> {
     this.set('connecting');
     try {
       await this.net.connect(url, {
         onQueued: () => this.set('queued'),
-        onStart: (seat) => this.begin(seat),
+        onStart: (seat, _seed, _id, opponent) => this.begin(seat, opponent),
         onRemoteInput: (t, i) => this.session?.receiveRemote(t, i),
         onOpponentLeft: () => this.set('opponentLeft'),
         onDesync: () => this.set('desync'),
@@ -42,7 +44,7 @@ export class OnlineMatch {
           if (this.status === 'playing' || this.status === 'queued' || this.status === 'connecting') this.set('disconnected');
         },
       });
-      this.net.queue();
+      this.net.queue(me);
     } catch {
       this.set('failed');
     }
@@ -69,8 +71,9 @@ export class OnlineMatch {
     this.session = null;
   }
 
-  private begin(seat: 0 | 1): void {
+  private begin(seat: 0 | 1, opponent: PlayerCard): void {
     this.seat = seat;
+    this.opponent = opponent;
     resetMatch(this.state);
     this.nextChecksum = CHECKSUM_EVERY;
     this.session = new RollbackSession(this.state, {
@@ -78,7 +81,7 @@ export class OnlineMatch {
       send: (t, i) => this.net.sendInput(t, i),
     });
     this.set('playing');
-    this.events.onMatchStart(seat);
+    this.events.onMatchStart(seat, opponent);
   }
 
   private set(s: OnlineStatus): void {

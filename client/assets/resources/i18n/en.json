@@ -27,5 +27,20 @@
   "online.failed": "Could not connect to the server",
   "online.desync": "Match out of sync",
   "online.you": "You",
-  "online.youWinForfeit": "Opponent left. You win!"
+  "online.youWinForfeit": "Opponent left. You win!",
+  "tab.shop": "Shop",
+  "tab.characters": "Characters",
+  "tab.play": "Play",
+  "tab.club": "Club",
+  "tab.events": "Events",
+  "ui.soon": "Coming soon",
+  "ui.level": "Lv. {n}",
+  "profile.defaultName": "Player{n}",
+  "vs.found": "Opponent found!",
+  "btn.cancel": "Cancel",
+  "btn.continue": "Continue",
+  "result.win": "VICTORY!",
+  "result.lose": "DEFEAT",
+  "reward.title": "Rewards",
+  "reward.levelUp": "Level up!"
 }

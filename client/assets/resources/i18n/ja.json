@@ -27,5 +27,20 @@
   "online.failed": "サーバーに接続できません",
   "online.desync": "同期エラー",
   "online.you": "あなた",
-  "online.youWinForfeit": "相手が退出。あなたの勝ち！"
+  "online.youWinForfeit": "相手が退出。あなたの勝ち！",
+  "tab.shop": "ショップ",
+  "tab.characters": "キャラクター",
+  "tab.play": "プレイ",
+  "tab.club": "クラブ",
+  "tab.events": "イベント",
+  "ui.soon": "近日公開",
+  "ui.level": "Lv.{n}",
+  "profile.defaultName": "プレイヤー{n}",
+  "vs.found": "対戦相手が見つかりました！",
+  "btn.cancel": "キャンセル",
+  "btn.continue": "次へ",
+  "result.win": "勝利！",
+  "result.lose": "敗北",
+  "reward.title": "報酬",
+  "reward.levelUp": "レベルアップ！"
 }

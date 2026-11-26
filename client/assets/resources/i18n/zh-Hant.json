@@ -27,5 +27,20 @@
   "online.failed": "無法連線至伺服器",
   "online.desync": "比賽不同步",
   "online.you": "你",
-  "online.youWinForfeit": "對手離開，你贏了！"
+  "online.youWinForfeit": "對手離開，你贏了！",
+  "tab.shop": "商店",
+  "tab.characters": "角色",
+  "tab.play": "開始",
+  "tab.club": "俱樂部",
+  "tab.events": "活動",
+  "ui.soon": "即將推出",
+  "ui.level": "等級 {n}",
+  "profile.defaultName": "玩家{n}",
+  "vs.found": "找到對手！",
+  "btn.cancel": "取消",
+  "btn.continue": "繼續",
+  "result.win": "勝利！",
+  "result.lose": "失敗",
+  "reward.title": "獎勵",
+  "reward.levelUp": "升級了！"
 }

@@ -19,10 +19,17 @@ export const CHECKSUM_BYTES = 9;
 /** Peers exchange a state hash every this many ticks to detect desyncs. */
 export const CHECKSUM_EVERY = 60;
 
+/** What a player shows to the opponent (VS screen, scoreboard). */
+export interface PlayerCard {
+  name: string;
+  trophies: number;
+  look: number;
+}
+
 /** Client -> server control messages. */
 export type ClientMsg =
   | { t: 'hello'; v: number }
-  | { t: 'queue' }
+  | { t: 'queue'; name?: string; trophies?: number; look?: number }
   | { t: 'leave' }
   | { t: 'ping'; c: number };
 
@@ -30,7 +37,7 @@ export type ClientMsg =
 export type ServerMsg =
   | { t: 'welcome'; v: number }
   | { t: 'queued' }
-  | { t: 'start'; seat: 0 | 1; seed: number; matchId: string }
+  | { t: 'start'; seat: 0 | 1; seed: number; matchId: string; opponent: PlayerCard }
   | { t: 'opponentLeft' }
   | { t: 'desync'; tick: number }
   | { t: 'pong'; c: number }

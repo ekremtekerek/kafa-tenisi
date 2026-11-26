@@ -7,12 +7,13 @@ import {
   encodeInput,
   readU32,
   type ClientMsg,
+  type PlayerCard,
   type ServerMsg,
 } from './protocol';
 
 export interface NetHandlers {
   onQueued?(): void;
-  onStart?(seat: 0 | 1, seed: number, matchId: string): void;
+  onStart?(seat: 0 | 1, seed: number, matchId: string, opponent: PlayerCard): void;
   onRemoteInput?(tick: number, input: number): void;
   onOpponentLeft?(): void;
   onDesync?(tick: number): void;
@@ -57,8 +58,8 @@ export class NetClient {
     });
   }
 
-  queue(): void {
-    this.sendJson({ t: 'queue' });
+  queue(card?: PlayerCard): void {
+    this.sendJson({ t: 'queue', ...card });
   }
 
   leave(): void {
@@ -108,7 +109,7 @@ export class NetClient {
         this.handlers.onQueued?.();
         break;
       case 'start':
-        this.handlers.onStart?.(m.seat, m.seed, m.matchId);
+        this.handlers.onStart?.(m.seat, m.seed, m.matchId, m.opponent ?? { name: '?', trophies: 0, look: 1 });
         break;
       case 'opponentLeft':
         this.handlers.onOpponentLeft?.();

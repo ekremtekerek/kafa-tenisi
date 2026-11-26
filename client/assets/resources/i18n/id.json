@@ -27,5 +27,20 @@
   "online.failed": "Tidak dapat terhubung ke server",
   "online.desync": "Pertandingan tidak sinkron",
   "online.you": "Kamu",
-  "online.youWinForfeit": "Lawan keluar. Kamu menang!"
+  "online.youWinForfeit": "Lawan keluar. Kamu menang!",
+  "tab.shop": "Toko",
+  "tab.characters": "Karakter",
+  "tab.play": "Main",
+  "tab.club": "Klub",
+  "tab.events": "Event",
+  "ui.soon": "Segera hadir",
+  "ui.level": "Lv. {n}",
+  "profile.defaultName": "Pemain{n}",
+  "vs.found": "Lawan ditemukan!",
+  "btn.cancel": "Batal",
+  "btn.continue": "Lanjut",
+  "result.win": "MENANG!",
+  "result.lose": "KALAH",
+  "reward.title": "Hadiah",
+  "reward.levelUp": "Naik level!"
 }

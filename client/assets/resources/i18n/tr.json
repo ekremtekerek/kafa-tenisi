@@ -27,5 +27,20 @@
   "online.failed": "Sunucuya bağlanılamadı",
   "online.desync": "Maç eşzamanı bozuldu",
   "online.you": "Sen",
-  "online.youWinForfeit": "Rakip ayrıldı. Kazandın!"
+  "online.youWinForfeit": "Rakip ayrıldı. Kazandın!",
+  "tab.shop": "Mağaza",
+  "tab.characters": "Karakterler",
+  "tab.play": "Oyna",
+  "tab.club": "Kulüp",
+  "tab.events": "Etkinlikler",
+  "ui.soon": "Yakında",
+  "ui.level": "Sv. {n}",
+  "profile.defaultName": "Oyuncu{n}",
+  "vs.found": "Rakip bulundu!",
+  "btn.cancel": "Vazgeç",
+  "btn.continue": "Devam",
+  "result.win": "ZAFER!",
+  "result.lose": "YENİLGİ",
+  "reward.title": "Ödüller",
+  "reward.levelUp": "Seviye atladın!"
 }

@@ -27,5 +27,20 @@
   "online.failed": "Kan geen verbinding maken met de server",
   "online.desync": "Wedstrijd niet synchroon",
   "online.you": "Jij",
-  "online.youWinForfeit": "Tegenstander weg. Je wint!"
+  "online.youWinForfeit": "Tegenstander weg. Je wint!",
+  "tab.shop": "Winkel",
+  "tab.characters": "Personages",
+  "tab.play": "Spelen",
+  "tab.club": "Club",
+  "tab.events": "Evenementen",
+  "ui.soon": "Binnenkort",
+  "ui.level": "Lv. {n}",
+  "profile.defaultName": "Speler{n}",
+  "vs.found": "Tegenstander gevonden!",
+  "btn.cancel": "Annuleren",
+  "btn.continue": "Verder",
+  "result.win": "GEWONNEN!",
+  "result.lose": "VERLOREN",
+  "reward.title": "Beloningen",
+  "reward.levelUp": "Level omhoog!"
 }

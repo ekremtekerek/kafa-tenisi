@@ -1,8 +1,7 @@
-import { Graphics, Label, Node } from 'cc';
+import { Graphics, Label, Node, UITransform } from 'cc';
 import {
   BALL_R,
   BODY_OY,
-  BODY_R,
   CEIL_Y,
   FIELD_W,
   FOOT_KICK_R,
@@ -17,8 +16,11 @@ import {
   NET_X,
 } from '../sim/constants';
 import { kickFrame, swingFootX, swingFootY } from '../sim/match';
-import { B_X, B_Y, P_X, P_Y, S_BALL, facing, playerBase } from '../sim/state';
-import { circle, hex, label, makeGraphics, makeNode } from './draw';
+import { B_X, B_Y, P_VX, P_VY, P_X, P_Y, S_BALL, facing, playerBase } from '../sim/state';
+import { type CharacterNodes, Looks, makeCharacter } from './character';
+import { circle, disc, hex, label, makeGraphics, makeNode } from './draw';
+
+const BODY_OY_PX = BODY_OY / FP;
 
 /** World px below the ground line that are still drawn (grass/dirt). */
 export const GROUND_PAD = 70;
@@ -37,29 +39,20 @@ const C = {
   shadow: hex('#000000', 60),
   ball: hex('#D8F04A'),
   ballSeam: hex('#FFFFFF'),
-  skinA: hex('#F5C6A5'),
-  skinB: hex('#9C6B4E'),
-  shirtA: hex('#FF6B57'),
-  shirtB: hex('#2EC4B6'),
-  shoe: hex('#22223B'),
-  eye: hex('#FFFFFF'),
-  pupil: hex('#1B1B1E'),
   outline: hex('#1B1B1E', 230),
 };
 
-interface PlayerNodes {
-  root: Node;
-  head: Node;
-  pupil: Node;
-  foot: Node;
-}
 
 /** Interpolated renderer for the simulation state. Owns only scene nodes. */
 export class MatchView {
   readonly root: Node;
   private readonly ball: Node;
   private readonly shadow: Node;
-  private readonly players: PlayerNodes[] = [];
+  private readonly players: CharacterNodes[] = [];
+  /** Render-only animation state per player (squash/stretch, run bob). */
+  private readonly landT = [0, 0];
+  private readonly lastY = [0, 0];
+  private time = 0;
   private ballAngle = 0;
   private lastBallX = 0;
   private baseX = 0;
@@ -117,11 +110,9 @@ export class MatchView {
   }
 
   private makeShadow(): Node {
-    const g = makeGraphics('BallShadow', this.root);
-    g.fillColor = C.shadow;
-    g.ellipse(0, 0, BALL_R / FP, 6);
-    g.fill();
-    return g.node;
+    const n = disc('BallShadow', this.root, BALL_R / FP, C.shadow);
+    n.getComponent(UITransform)!.setContentSize((BALL_R / FP) * 2, 12);
+    return n;
   }
 
   private makeBall(): Node {
@@ -137,30 +128,24 @@ export class MatchView {
     return n;
   }
 
-  private makePlayer(p: number): PlayerNodes {
-    const root = makeNode(`Player${p}`, this.root);
-    const shirt = p === 0 ? C.shirtA : C.shirtB;
-    const skin = p === 0 ? C.skinA : C.skinB;
-    const f = facing(p);
+  private makePlayer(p: number, look = p): CharacterNodes {
+    return makeCharacter(this.root, Looks[look % Looks.length], facing(p), 'Player' + p);
+  }
 
-    const foot = circle('Foot', root, FOOT_KICK_R / FP, C.shoe, C.outline, 2);
-    const body = circle('Body', root, BODY_R / FP, shirt, C.outline, 3);
-    body.setPosition(0, BODY_OY / FP);
-    const head = circle('Head', root, HEAD_R / FP, skin, C.outline, 3);
-    head.setPosition(0, HEAD_OY / FP);
+  private looks = [0, 1];
 
-    // Hair cap, drawn once (the "big head" read of the genre with our own look).
-    const hair = makeGraphics('Hair', head);
-    hair.fillColor = p === 0 ? hex('#3D2C2E') : hex('#F2C14E');
-    const hr = HEAD_R / FP;
-    hair.arc(0, 0, hr, Math.PI * 0.12, Math.PI * 0.88, true);
-    hair.close();
-    hair.fill();
-
-    const eye = circle('Eye', head, 11, C.eye, C.outline, 2);
-    eye.setPosition(f * 14, 6);
-    const pupil = circle('Pupil', eye, 5, C.pupil);
-    return { root, head, pupil, foot };
+  /** Shows the given character looks on the left (A) and right (B) side. */
+  setLooks(a: number, b: number): void {
+    [a, b].forEach((look, p) => {
+      if (this.looks[p] === look) return;
+      const old = this.players[p];
+      const idx = old.root.getSiblingIndex();
+      old.root.destroy();
+      const c = this.makePlayer(p, look);
+      c.root.setSiblingIndex(idx);
+      this.players[p] = c;
+      this.looks[p] = look;
+    });
   }
 
   setMarker(seat: number, text: string): void {
@@ -194,6 +179,7 @@ export class MatchView {
 
   /** Renders the state between prev and cur, alpha in [0, 1]. */
   render(prev: Int32Array, cur: Int32Array, alpha: number, dt: number): void {
+    this.time += dt;
     const bx = lerp(prev[S_BALL + B_X], cur[S_BALL + B_X], alpha) / FP;
     const by = lerp(prev[S_BALL + B_Y], cur[S_BALL + B_Y], alpha) / FP;
     this.ball.setPosition(bx, by);
@@ -217,6 +203,7 @@ export class MatchView {
 
       const f = facing(p);
       const kf = kickFrame(cur, p);
+      this.animate(p, v, cur, py, kf, f, dt);
       if (kf >= 0) {
         v.foot.setPosition((f * swingFootX(cur, p, kf)) / FP, swingFootY(cur, p, kf) / FP);
         v.foot.setScale(1, 1);
@@ -234,7 +221,47 @@ export class MatchView {
       if (p === this.markerSeat && this.marker) this.marker.node.setPosition(px, py + (HEAD_OY + HEAD_R) / FP + 30);
     }
   }
+
+  /**
+   * Procedural animation on top of the simulated position (render-only, never
+   * feeds back into the simulation): run bob, jump stretch, landing squash,
+   * lean into a swing. The same rules will drive the AI-made sprite parts.
+   */
+  private animate(p: number, v: CharacterNodes, cur: Int32Array, py: number, kf: number, f: number, dt: number): void {
+    const o = playerBase(p);
+    const grounded = cur[o + P_Y] === 0;
+    const vx = cur[o + P_VX];
+    const vy = cur[o + P_VY];
+
+    if (grounded && this.lastY[p] > 0.5) this.landT[p] = LAND_TIME;
+    this.lastY[p] = py;
+    if (this.landT[p] > 0) this.landT[p] = Math.max(0, this.landT[p] - dt);
+
+    let sx = 1;
+    let sy = 1;
+    if (this.landT[p] > 0) {
+      const k = this.landT[p] / LAND_TIME;
+      sx = 1 + 0.16 * k;
+      sy = 1 - 0.16 * k;
+    } else if (!grounded) {
+      const k = Math.min(1, Math.abs(vy) / 3000);
+      sx = 1 - 0.07 * k;
+      sy = 1 + 0.07 * k;
+    }
+    v.root.setScale(sx, sy);
+
+    // Run bob: the head lags the body a little, which reads as weight.
+    const running = grounded && vx !== 0;
+    const bob = running ? Math.abs(Math.sin(this.time * Math.PI * RUN_BOB_HZ)) * 5 : 0;
+    const lean = kf >= 0 ? f * Math.sin((kf / 16) * Math.PI) * 7 : running ? Math.sign(vx) * 2.5 : 0;
+    v.body.setPosition(lean * 0.4, BODY_OY_PX + bob * 0.6);
+    v.head.setPosition(lean, HEAD_OY / FP + bob);
+    v.head.angle = -lean * 1.4;
+  }
 }
+
+const RUN_BOB_HZ = 3.2;
+const LAND_TIME = 0.14;
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;

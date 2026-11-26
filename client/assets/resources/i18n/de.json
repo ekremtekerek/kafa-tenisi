@@ -27,5 +27,20 @@
   "online.failed": "Keine Verbindung zum Server",
   "online.desync": "Spiel nicht synchron",
   "online.you": "Du",
-  "online.youWinForfeit": "Gegner weg. Du gewinnst!"
+  "online.youWinForfeit": "Gegner weg. Du gewinnst!",
+  "tab.shop": "Shop",
+  "tab.characters": "Figuren",
+  "tab.play": "Spielen",
+  "tab.club": "Klub",
+  "tab.events": "Events",
+  "ui.soon": "Bald verfügbar",
+  "ui.level": "Lv. {n}",
+  "profile.defaultName": "Spieler{n}",
+  "vs.found": "Gegner gefunden!",
+  "btn.cancel": "Abbrechen",
+  "btn.continue": "Weiter",
+  "result.win": "SIEG!",
+  "result.lose": "NIEDERLAGE",
+  "reward.title": "Belohnungen",
+  "reward.levelUp": "Level aufgestiegen!"
 }

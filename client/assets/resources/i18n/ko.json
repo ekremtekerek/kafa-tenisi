@@ -27,5 +27,20 @@
   "online.failed": "서버에 연결할 수 없습니다",
   "online.desync": "경기 동기화 오류",
   "online.you": "나",
-  "online.youWinForfeit": "상대가 나갔습니다. 승리!"
+  "online.youWinForfeit": "상대가 나갔습니다. 승리!",
+  "tab.shop": "상점",
+  "tab.characters": "캐릭터",
+  "tab.play": "플레이",
+  "tab.club": "클럽",
+  "tab.events": "이벤트",
+  "ui.soon": "곧 출시",
+  "ui.level": "Lv.{n}",
+  "profile.defaultName": "플레이어{n}",
+  "vs.found": "상대를 찾았습니다!",
+  "btn.cancel": "취소",
+  "btn.continue": "계속",
+  "result.win": "승리!",
+  "result.lose": "패배",
+  "reward.title": "보상",
+  "reward.levelUp": "레벨 업!"
 }

@@ -27,5 +27,20 @@
   "online.failed": "Không thể kết nối máy chủ",
   "online.desync": "Trận đấu mất đồng bộ",
   "online.you": "Bạn",
-  "online.youWinForfeit": "Đối thủ rời đi. Bạn thắng!"
+  "online.youWinForfeit": "Đối thủ rời đi. Bạn thắng!",
+  "tab.shop": "Cửa hàng",
+  "tab.characters": "Nhân vật",
+  "tab.play": "Chơi",
+  "tab.club": "Câu lạc bộ",
+  "tab.events": "Sự kiện",
+  "ui.soon": "Sắp ra mắt",
+  "ui.level": "Cấp {n}",
+  "profile.defaultName": "NgườiChơi{n}",
+  "vs.found": "Đã tìm thấy đối thủ!",
+  "btn.cancel": "Hủy",
+  "btn.continue": "Tiếp tục",
+  "result.win": "CHIẾN THẮNG!",
+  "result.lose": "THUA",
+  "reward.title": "Phần thưởng",
+  "reward.levelUp": "Lên cấp!"
 }

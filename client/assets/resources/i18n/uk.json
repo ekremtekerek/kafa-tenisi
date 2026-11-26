@@ -27,5 +27,20 @@
   "online.failed": "Не вдалося підключитися до сервера",
   "online.desync": "Матч розсинхронізовано",
   "online.you": "Ти",
-  "online.youWinForfeit": "Суперник вийшов. Ти переміг!"
+  "online.youWinForfeit": "Суперник вийшов. Ти переміг!",
+  "tab.shop": "Крамниця",
+  "tab.characters": "Персонажі",
+  "tab.play": "Грати",
+  "tab.club": "Клуб",
+  "tab.events": "Події",
+  "ui.soon": "Незабаром",
+  "ui.level": "Рів. {n}",
+  "profile.defaultName": "Гравець{n}",
+  "vs.found": "Суперника знайдено!",
+  "btn.cancel": "Скасувати",
+  "btn.continue": "Далі",
+  "result.win": "ПЕРЕМОГА!",
+  "result.lose": "ПОРАЗКА",
+  "reward.title": "Нагороди",
+  "reward.levelUp": "Новий рівень!"
 }

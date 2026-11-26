@@ -27,5 +27,20 @@
   "online.failed": "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้",
   "online.desync": "การแข่งขันไม่ตรงกัน",
   "online.you": "คุณ",
-  "online.youWinForfeit": "คู่แข่งออกไป คุณชนะ!"
+  "online.youWinForfeit": "คู่แข่งออกไป คุณชนะ!",
+  "tab.shop": "ร้านค้า",
+  "tab.characters": "ตัวละคร",
+  "tab.play": "เล่น",
+  "tab.club": "คลับ",
+  "tab.events": "กิจกรรม",
+  "ui.soon": "เร็วๆ นี้",
+  "ui.level": "เลเวล {n}",
+  "profile.defaultName": "ผู้เล่น{n}",
+  "vs.found": "พบคู่แข่งแล้ว!",
+  "btn.cancel": "ยกเลิก",
+  "btn.continue": "ต่อไป",
+  "result.win": "ชนะ!",
+  "result.lose": "แพ้",
+  "reward.title": "รางวัล",
+  "reward.levelUp": "เลเวลอัป!"
 }
