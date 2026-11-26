@@ -34,6 +34,7 @@ export class HomeScreen extends Screen {
   private readonly hero: CharacterNodes;
   private readonly plateName: Label;
   private readonly topBar: Node;
+  private readonly topBand: Graphics;
   private readonly levelNum: Label;
   private readonly xpBar: { node: Node; set: (t: number) => void };
   private readonly xpText: Label;
@@ -79,7 +80,9 @@ export class HomeScreen extends Screen {
     this.plateName = fit(text('Plate', this.podium, '', 28, Theme.yellow), 260);
     this.plateName.node.setPosition(0, -14);
 
-    // Top bar: level star + XP, currencies with "+".
+    // Top bar: level star + XP, currencies with "+", on a dark band so it
+    // always separates from the arena behind it.
+    this.topBand = makeGraphics('TopBand', this.root);
     this.topBar = makeNode('TopBar', this.root);
     this.levelBox = makeNode('Level', this.topBar, 300, 64);
     const lg = makeGraphics('Box', this.levelBox);
@@ -199,7 +202,20 @@ export class HomeScreen extends Screen {
     const lift = Math.max(0, barTop + 70 - groundY) / s;
     this.podium.setPosition(WORLD_W / 2, lift);
 
-    // Top bar.
+    // Top bar on a fading dark band.
+    const tb = this.topBand;
+    tb.clear();
+    const bandTop = h / 2;
+    const steps: [number, number][] = [
+      [96, 230],
+      [112, 150],
+      [128, 80],
+    ];
+    for (const [hh, a] of steps) {
+      tb.fillColor = hex('#0B132B', a);
+      tb.rect(-w / 2, bandTop - hh - (h / 2 - f.top), w, hh + (h / 2 - f.top));
+      tb.fill();
+    }
     this.topBar.setPosition(0, f.top - 46);
     this.levelBox.setPosition(f.left + 150, 0);
     // Lay the chips out right-to-left by their real extents (icon overhang on
