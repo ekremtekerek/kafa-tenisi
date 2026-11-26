@@ -136,6 +136,9 @@ export function button(
 }
 
 /** Currency/stat chip: icon + value, e.g. coins in the top bar. */
+/** Icon size on currency chips; it overhangs the chip's left end by half. */
+export const CHIP_ICON = 64;
+
 export function chip(parent: Node, iconName: IconName, w = 190, h = 52): { node: Node; value: Label } {
   const node = makeNode('Chip', parent, w, h);
   const g = makeGraphics('Bg', node);
@@ -145,10 +148,11 @@ export function chip(parent: Node, iconName: IconName, w = 190, h = 52): { node:
   g.fillColor = hex('#000000', 110);
   g.roundRect(-w / 2, -h / 2, w, h, h / 2);
   g.fill();
-  const ic = icon(iconName, node, Math.round(h * 1.35));
-  ic.setPosition(-w / 2 + h / 2 - 4, 2);
+  // Icon sits centred on the chip's left end (genre look); the value fills the rest.
+  const ic = icon(iconName, node, CHIP_ICON);
+  ic.setPosition(-w / 2, 2);
   const value = text('Value', node, '0', Math.round(h * 0.5));
-  value.node.setPosition(12, 0);
+  value.node.setPosition(CHIP_ICON / 4, 0);
   return { node, value };
 }
 

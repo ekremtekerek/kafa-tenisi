@@ -8,7 +8,7 @@ import { GROUND_PAD, WORLD_H, WORLD_TOP, WORLD_W } from '../MatchView';
 import { type Profile, xpForLevel } from '../profile';
 import { type Frame, Screen, fit, popIn, pulse } from './screen';
 import { Styles, Theme } from './theme';
-import { type UiButton, button, chip, progressBar, text } from './widgets';
+import { CHIP_ICON, type UiButton, button, chip, progressBar, text } from './widgets';
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -19,6 +19,9 @@ export interface HomeActions {
 }
 
 const BAR_H = 150;
+const CURRENCY_W = 200;
+const TROPHY_W = 160;
+const PLUS = 42;
 
 /**
  * Home, laid out like the genre leader (its layout grammar, our own look):
@@ -95,7 +98,7 @@ export class HomeScreen extends Screen {
     this.levelNum.node.setPosition(-112, -2);
     this.coins = this.currency('coin');
     this.gems = this.currency('gem');
-    this.trophies = chip(this.topBar, 'trophy', 170);
+    this.trophies = chip(this.topBar, 'trophy', TROPHY_W);
 
     // Bottom action bar.
     this.bar = makeNode('ActionBar', this.root);
@@ -123,11 +126,10 @@ export class HomeScreen extends Screen {
   }
 
   private currency(iconName: IconName): { node: Node; value: Label } {
-    const c = chip(this.topBar, iconName, 210);
-    // Green "+" (shop entry point; the shop itself comes later).
-    const plus = button(this.group, c.node, '+', 40, 40, Styles.play, () => this.showToast(t('ui.soon')), 34);
-    plus.node.setPosition(118, 2);
-    c.value.node.setPosition(6, 0);
+    const c = chip(this.topBar, iconName, CURRENCY_W);
+    // Green "+" centred on the chip's right end (shop entry point; shop comes later).
+    const plus = button(this.group, c.node, '+', PLUS, PLUS, Styles.play, () => this.showToast(t('ui.soon')), 32);
+    plus.node.setPosition(CURRENCY_W / 2, 2);
     return c;
   }
 
@@ -200,12 +202,24 @@ export class HomeScreen extends Screen {
     // Top bar.
     this.topBar.setPosition(0, f.top - 46);
     this.levelBox.setPosition(f.left + 150, 0);
-    const avail = f.right - (f.left + 320);
-    const k = Math.max(0.6, Math.min(1, avail / 720));
-    [this.trophies, this.gems, this.coins].forEach((c, i) => {
+    // Lay the chips out right-to-left by their real extents (icon overhang on
+    // the left, "+" on the right) with a fixed gap: nothing ever overlaps.
+    const chips: [typeof this.coins, number, number][] = [
+      [this.trophies, TROPHY_W / 2 + CHIP_ICON / 2, TROPHY_W / 2 + 6],
+      [this.gems, CURRENCY_W / 2 + CHIP_ICON / 2, CURRENCY_W / 2 + PLUS / 2 + 8],
+      [this.coins, CURRENCY_W / 2 + CHIP_ICON / 2, CURRENCY_W / 2 + PLUS / 2 + 8],
+    ];
+    const GAP = 22;
+    const need = chips.reduce((sum, [, l, r]) => sum + l + r, 0) + GAP * (chips.length - 1);
+    const avail = f.right - (f.left + 330);
+    const k = Math.max(0.55, Math.min(1, avail / need));
+    let cx = f.right;
+    for (const [c, leftExt, rightExt] of chips) {
+      cx -= rightExt * k;
       c.node.setScale(k, k);
-      c.node.setPosition(f.right - 100 * k - i * 250 * k, 0);
-    });
+      c.node.setPosition(cx, 0);
+      cx -= (leftExt + GAP) * k;
+    }
 
     // Bottom action bar: PLAY first, tiles after it.
     this.bar.setPosition(0, f.bottom + BAR_H / 2 - 6);
@@ -218,7 +232,8 @@ export class HomeScreen extends Screen {
     this.barBg.fill();
     const span = f.right - f.left;
     const total = 400 + 3 * 190 + 3 * 22;
-    const g = Math.min(1, span / (total + 20));
+    // Keep a margin from both screen edges (curved displays, cases).
+    const g = Math.min(1, (span - 60) / total);
     let x = -total / 2;
     this.playBtn.node.setPosition((x + 200) * g, 0);
     this.playBtn.node.setScale(g, g);
