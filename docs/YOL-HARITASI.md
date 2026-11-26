@@ -200,6 +200,12 @@ kafa-tenisi/
   - Bu makinede `System32\cmd.exe` yok; `tools/build.mjs` bunu `D:\Tools\cmd-shim` ile aşıyor.
   - Native'de bazı yarı saydam Graphics düğümleri çizilmiyor. Geçici çözüm `UIOpacity` ile uygulandı, cihazda doğrulanmayı bekliyor.
 - Kafa Topu 2'nin kaynaklı incelemesi: `docs/KAFA-TOPU-2-ANALIZ.md`.
+- **26 Kas, oynanış ve arayüz:**
+  - İki vuruş düğmesi var: Sert vuruş (havada ve file üstünde smaç) ile Lob (fileye yakınken kısa top).
+  - Nişan yardımı: vuruşlar fileyi otomatik geçer; testlerle kanıtlandı.
+  - Zıplama tamponu ve değişken zıplama yüksekliği eklendi.
+  - Kafa Topu düzeninde ana ekran, VS ekranı, skor tablosu ve sonuç ekranı yapıldı; profil ve ödüller cihazda kalıcı.
+  - Çizim hattı: docs/AI-SANAT-HATTI.md.
 - **Sıradaki işler:**
   - Sunucuyu internete açmak (wss + TLS).
   - İki şut düğmesi: düz vuruş ve lob.
