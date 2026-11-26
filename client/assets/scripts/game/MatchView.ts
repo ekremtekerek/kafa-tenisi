@@ -204,14 +204,20 @@ export class MatchView {
       const f = facing(p);
       const kf = kickFrame(cur, p);
       this.animate(p, v, cur, py, kf, f, dt);
+      // Shoe: follows the swing path and tips up through the kick. Scale keeps
+      // the facing sign so painted shoes stay mirrored for the right player.
       if (kf >= 0) {
         v.foot.setPosition((f * swingFootX(cur, p, kf)) / FP, swingFootY(cur, p, kf) / FP);
-        v.foot.setScale(1, 1);
+        v.foot.setScale(f, 1);
+        v.foot.angle = f * Math.sin((kf / 16) * Math.PI) * 38;
       } else {
         v.foot.setPosition((f * FOOT_REST_OX) / FP, FOOT_REST_OY / FP);
-        const rs = FOOT_REST_R / FOOT_KICK_R;
-        v.foot.setScale(rs, rs);
+        const rs = Math.max(0.85, FOOT_REST_R / FOOT_KICK_R);
+        v.foot.setScale(f * rs, rs);
+        v.foot.angle = 0;
       }
+      // Effort face while swinging or rising in a jump.
+      v.setEffort(kf >= 0 || cur[playerBase(p) + P_VY] > 600);
 
       // Pupils follow the ball.
       const ex = bx - (px + f * 14);
