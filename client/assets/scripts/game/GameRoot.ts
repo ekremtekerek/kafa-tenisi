@@ -41,7 +41,7 @@ import {
   createState,
 } from '../sim/state';
 import { Looks, loadCharacterArt } from './character';
-import { isShown, label, loadGameFont, loadUiFrames, makeNode, setShown } from './draw';
+import { isShown, label, loadBackdrops, loadGameFont, loadUiFrames, makeNode, setShown } from './draw';
 import { MatchView, makeBackground, paintBackground } from './MatchView';
 import { type Profile, type ResultMode, applyReward, loadProfile, rewardFor } from './profile';
 import { TouchControls } from './TouchControls';
@@ -126,7 +126,7 @@ export class GameRoot extends Component {
     profiler.hideStats(); // F3 toggles it
 
     const locale = await initI18n();
-    await Promise.all([loadUiFrames(), loadGameFont(locale), loadCharacterArt()]);
+    await Promise.all([loadUiFrames(), loadGameFont(locale), loadCharacterArt(), loadBackdrops()]);
     this.profile = loadProfile((n) => t('profile.defaultName', { n }));
     this.build();
     this.bindInput();

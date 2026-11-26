@@ -1,8 +1,8 @@
-import { Graphics, Label, Node, tween } from 'cc';
+import { Graphics, Label, Node, UITransform, tween } from 'cc';
 import { t } from '../../i18n/i18n';
 import { FP, HEAD_OY } from '../../sim/constants';
 import { type CharacterNodes, Looks, makeCharacter, makeHead } from '../character';
-import { type IconName, hex, icon, makeGraphics, makeNode, setShown } from '../draw';
+import { type IconName, backdrop, hex, icon, makeGraphics, makeNode, setShown } from '../draw';
 import { paintLobby } from '../lobby';
 import { type Profile, xpForLevel } from '../profile';
 import { type Frame, Screen, fit, popIn, pulse } from './screen';
@@ -35,6 +35,7 @@ const TILE: ButtonStyle = { face: hex('#7F96C6'), depth: hex('#41557F'), text: T
  */
 export class HomeScreen extends Screen {
   private readonly bg: Graphics;
+  private readonly painted: Node | null;
   private readonly center: Node;
   private readonly hero: CharacterNodes;
   private readonly plateName: Label;
@@ -61,6 +62,7 @@ export class HomeScreen extends Screen {
     super('Home', parent);
     const soon = () => this.showToast(t('ui.soon'));
     this.bg = makeGraphics('Lobby', this.root);
+    this.painted = backdrop('lobby', this.root);
 
     // Centre podium + character + name plate.
     this.center = makeNode('Center', this.root);
@@ -229,7 +231,15 @@ export class HomeScreen extends Screen {
 
   layout(f: Frame): void {
     const { w, h } = f;
-    paintLobby(this.bg, w, h);
+    if (this.painted) {
+      // Cover the screen, keeping the court (lower half) in view.
+      const s = Math.max(w / 2048, h / 1152);
+      this.painted.getComponent(UITransform)!.setContentSize(2048 * s, 1152 * s);
+      this.painted.setPosition(0, (1152 * s - h) / 2 * 0.35);
+      this.bg.clear();
+    } else {
+      paintLobby(this.bg, w, h);
+    }
 
     // Podiums on the court: hero in the middle, side items on the flanks.
     const floorY = f.bottom + BAR_H + 70;

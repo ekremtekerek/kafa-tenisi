@@ -192,6 +192,32 @@ export function loadUiFrames(): Promise<void> {
     .then(() => undefined);
 }
 
+/** Painted backgrounds (AI art, JPG in resources/bg); null when missing. */
+export type BackdropName = 'lobby' | 'arena';
+const backdrops = new Map<BackdropName, SpriteFrame>();
+
+export function loadBackdrops(): Promise<void> {
+  const names: BackdropName[] = ['lobby', 'arena'];
+  return Promise.all(
+    names.map(
+      (n) =>
+        new Promise<void>((resolve) =>
+          resources.load(`bg/${n}/spriteFrame`, SpriteFrame, (err, sf) => {
+            if (!err && sf) backdrops.set(n, sf);
+            resolve();
+          }),
+        ),
+    ),
+  ).then(() => undefined);
+}
+
+/** A backdrop sprite node (size set by the caller), or null if not loaded. */
+export function backdrop(name: BackdropName, parent: Node): Node | null {
+  const f = backdrops.get(name);
+  if (!f) return null;
+  return spriteNode('Backdrop_' + name, parent, 16, 9, f, Color.WHITE);
+}
+
 /** Square icon sprite of the given size (px); empty node if the asset is missing. */
 export function icon(name: IconName, parent: Node, size: number): Node {
   const f = iconFrames.get(name);

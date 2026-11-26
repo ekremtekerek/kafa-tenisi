@@ -19,7 +19,7 @@ import { kickFrame, swingFootX, swingFootY } from '../sim/match';
 import { B_X, B_Y, P_VX, P_VY, P_X, P_Y, S_BALL, facing, playerBase } from '../sim/state';
 import { type CharacterNodes, Looks, makeCharacter } from './character';
 import { paintArena } from './arena';
-import { circle, disc, hex, label, makeGraphics, makeNode, setShown } from './draw';
+import { backdrop, circle, disc, hex, label, makeGraphics, makeNode, setShown } from './draw';
 
 const BODY_OY_PX = BODY_OY / FP;
 
@@ -74,6 +74,14 @@ export class MatchView {
   private drawField(): void {
     const g = makeGraphics('Arena', this.root);
     paintArena(g, { worldW: WORLD_W, bottom: -GROUND_PAD, top: WORLD_TOP });
+    const art = backdrop('arena', this.root);
+    if (art) {
+      // 16:9 art, wide enough for 21:9 phones; its court strip (bottom ~5%) sits on y = 0.
+      const bw = 1760;
+      const bh = (bw * 9) / 16;
+      art.getComponent(UITransform)!.setContentSize(bw, bh);
+      art.setPosition(WORLD_W / 2, bh / 2 - bh * 0.05);
+    }
     // Glass end walls (the ball bounces off them).
     g.fillColor = hex('#BFE9FF', 45);
     g.rect(-10, 0, 10, CEIL_Y / FP);
