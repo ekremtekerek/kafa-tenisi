@@ -41,6 +41,7 @@ import {
   createState,
 } from '../sim/state';
 import { Looks, loadCharacterArt } from './character';
+import { loadCrowd } from './crowd';
 import { isShown, label, loadBackdrops, loadGameFont, loadUiFrames, makeNode, setShown } from './draw';
 import { MatchView, makeBackground, paintBackground } from './MatchView';
 import { type Profile, type ResultMode, applyReward, loadProfile, rewardFor } from './profile';
@@ -126,7 +127,7 @@ export class GameRoot extends Component {
     profiler.hideStats(); // F3 toggles it
 
     const locale = await initI18n();
-    await Promise.all([loadUiFrames(), loadGameFont(locale), loadCharacterArt(), loadBackdrops()]);
+    await Promise.all([loadUiFrames(), loadGameFont(locale), loadCharacterArt(), loadBackdrops(), loadCrowd()]);
     this.profile = loadProfile((n) => t('profile.defaultName', { n }));
     this.build();
     this.bindInput();
@@ -424,7 +425,10 @@ export class GameRoot extends Component {
     if (ev & Ev.SMASH) this.kick(14, 0.22);
     else if (ev & Ev.KICK_HIT) this.kick(5, 0.12);
     else if (ev & Ev.POINT) this.kick(8, 0.18);
-    if (ev & Ev.POINT) this.confetti.burst(0, this.visH / 2 - 140);
+    if (ev & Ev.POINT) {
+      this.confetti.burst(0, this.visH / 2 - 140);
+      this.matchView.crowd?.celebrate();
+    }
     if (ev & Ev.END) {
       const w = this.cur[S_WINNER];
       const won = this.mode === 'online' && this.online ? w === this.online.seat : w === 0;

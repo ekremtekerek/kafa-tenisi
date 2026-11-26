@@ -19,9 +19,20 @@ import { kickFrame, swingFootX, swingFootY } from '../sim/match';
 import { B_X, B_Y, P_VX, P_VY, P_X, P_Y, S_BALL, facing, playerBase } from '../sim/state';
 import { type CharacterNodes, Looks, makeCharacter } from './character';
 import { paintArena } from './arena';
+import { Crowd } from './crowd';
 import { backdrop, circle, disc, hex, label, makeGraphics, makeNode, setShown } from './draw';
 
 const BODY_OY_PX = BODY_OY / FP;
+
+/** Painted arena placement: 2048x1152 art drawn ART_W wide; image row ART_GROUND on y = 0. */
+const ART_W = 1760;
+const ART_H = (ART_W * 1152) / 2048;
+const ART_PX = ART_W / 2048;
+const ART_GROUND = 1000;
+const artTop = () => ART_GROUND * ART_PX;
+/** Image pixel -> world coordinates (for placing things on the painted art). */
+const imgY = (y: number) => (ART_GROUND - y) * ART_PX;
+const imgX = (x: number) => WORLD_W / 2 - ART_W / 2 + x * ART_PX;
 
 /** World px below the ground line that are still drawn (grass/dirt). */
 export const GROUND_PAD = 130;
@@ -55,6 +66,7 @@ export class MatchView {
   private readonly lastY = [0, 0];
   private time = 0;
   private ballAngle = 0;
+  crowd: Crowd | null = null;
   private lastBallX = 0;
   private baseX = 0;
   private baseY = 0;
@@ -76,11 +88,29 @@ export class MatchView {
     paintArena(g, { worldW: WORLD_W, bottom: -GROUND_PAD, top: WORLD_TOP });
     const art = backdrop('arena', this.root);
     if (art) {
-      // 16:9 art, wide enough for 21:9 phones; its court strip (bottom ~5%) sits on y = 0.
-      const bw = 1760;
-      const bh = (bw * 9) / 16;
-      art.getComponent(UITransform)!.setContentSize(bw, bh);
-      art.setPosition(WORLD_W / 2, bh / 2 - bh * 0.05);
+      // 16:9 art, wide enough for 21:9 phones. Image row ART_GROUND (just under
+      // the boards) sits on the ground line y = 0.
+      art.getComponent(UITransform)!.setContentSize(ART_W, ART_H);
+      art.setPosition(WORLD_W / 2, artTop() - ART_H / 2);
+      // Animated crowd on the painted (empty) seat rows.
+      this.crowd = new Crowd(this.root, {
+        rows: [
+          { y: imgY(380), size: 40, shade: 150 },
+          { y: imgY(440), size: 42, shade: 165 },
+          { y: imgY(640), size: 48, shade: 185 },
+          { y: imgY(700), size: 50, shade: 200 },
+          { y: imgY(760), size: 52, shade: 215 },
+          { y: imgY(820), size: 54, shade: 230 },
+        ],
+        xFrom: imgX(60),
+        xTo: imgX(1990),
+        step: 36,
+        aisles: [
+          [imgX(520), imgX(625)],
+          [imgX(975), imgX(1065)],
+          [imgX(1435), imgX(1530)],
+        ],
+      });
     }
     // Glass end walls (the ball bounces off them).
     g.fillColor = hex('#BFE9FF', 45);
@@ -188,6 +218,7 @@ export class MatchView {
   /** Renders the state between prev and cur, alpha in [0, 1]. */
   render(prev: Int32Array, cur: Int32Array, alpha: number, dt: number): void {
     this.time += dt;
+    this.crowd?.update(dt);
     const bx = lerp(prev[S_BALL + B_X], cur[S_BALL + B_X], alpha) / FP;
     const by = lerp(prev[S_BALL + B_Y], cur[S_BALL + B_Y], alpha) / FP;
     this.ball.setPosition(bx, by);
@@ -224,8 +255,8 @@ export class MatchView {
         v.foot.setScale(f * rs, rs);
         v.foot.angle = 0;
       }
-      // Effort face while swinging or rising in a jump.
-      v.setEffort(kf >= 0 || cur[playerBase(p) + P_VY] > 600);
+      // Kick pose only while the swing is active.
+      v.setEffort(kf >= 0);
 
       // Pupils follow the ball.
       const ex = bx - (px + f * 14);

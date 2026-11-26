@@ -15,14 +15,21 @@ export function dataUri(path) {
 
 /** Runs a model synchronously and returns the parsed JSON response. */
 export async function run(model, input) {
-  const res = await fetch(`https://fal.run/${model}`, {
-    method: 'POST',
-    headers: { Authorization: `Key ${KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-  });
-  const text = await res.text();
-  if (!res.ok) throw new Error(`${model}: HTTP ${res.status} ${text.slice(0, 400)}`);
-  return JSON.parse(text);
+  // 429 = concurrency limit (10 per key): back off and retry.
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(`https://fal.run/${model}`, {
+      method: 'POST',
+      headers: { Authorization: `Key ${KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    const text = await res.text();
+    if (res.status === 429 && attempt < 8) {
+      await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+      continue;
+    }
+    if (!res.ok) throw new Error(`${model}: HTTP ${res.status} ${text.slice(0, 400)}`);
+    return JSON.parse(text);
+  }
 }
 
 /** Downloads every image in a fal response to outPrefix(-n).png. */

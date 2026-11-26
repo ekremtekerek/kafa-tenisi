@@ -1,7 +1,7 @@
 // Turns a generated image into a game-ready sprite:
 // background removal (fal Bria RMBG 2.0) -> trim to content -> square pad ->
 // downscale -> client/assets/resources/<dest>.png
-//   node --use-system-ca tools/art/ingest.mjs <in.png> <dest-without-ext> [maxSize=512] [--keep-bg]
+//   node --use-system-ca tools/art/ingest.mjs <in.png> <dest-without-ext> [maxSize=512] [--keep-bg] [--bottom]
 import { readFileSync, writeFileSync, mkdirSync, unlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +20,7 @@ export async function removeBackground(inPath) {
 }
 
 /** Crops to the non-transparent bounding box and pads to a centred square. */
-export function trimSquare(pngBuf, padRatio = 0.04) {
+export function trimSquare(pngBuf, padRatio = 0.04, bottom = false) {
   const src = PNG.sync.read(pngBuf);
   let minX = src.width, minY = src.height, maxX = -1, maxY = -1;
   for (let y = 0; y < src.height; y++) {
@@ -40,7 +40,8 @@ export function trimSquare(pngBuf, padRatio = 0.04) {
   const dst = new PNG({ width: side, height: side });
   dst.data.fill(0);
   const ox = Math.floor((side - w) / 2);
-  const oy = Math.floor((side - h) / 2);
+  // bottom: content sits on the square's bottom edge (feet on the ground).
+  const oy = bottom ? side - h : Math.floor((side - h) / 2);
   for (let y = 0; y < h; y++) {
     const s = ((minY + y) * src.width + minX) * 4;
     const d = ((oy + y) * side + ox) * 4;
@@ -49,9 +50,9 @@ export function trimSquare(pngBuf, padRatio = 0.04) {
   return PNG.sync.write(dst);
 }
 
-export async function ingest(inPath, dest, maxSize = 512, keepBg = false) {
+export async function ingest(inPath, dest, maxSize = 512, keepBg = false, bottom = false) {
   const cut = keepBg ? readFileSync(inPath) : await removeBackground(inPath);
-  const square = trimSquare(cut);
+  const square = trimSquare(cut, 0.04, bottom);
   const out = join(ROOT, 'client', 'assets', 'resources', `${dest}.png`);
   mkdirSync(dirname(out), { recursive: true });
   const tmp = `${out}.tmp.png`;
@@ -62,12 +63,12 @@ export async function ingest(inPath, dest, maxSize = 512, keepBg = false) {
 }
 
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {
-  const args = process.argv.slice(2).filter((a) => a !== '--keep-bg');
+  const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   const keepBg = process.argv.includes('--keep-bg');
   const [inPath, dest, max] = args;
   if (!inPath || !dest) {
     console.error('usage: ingest.mjs <in.png> <dest> [maxSize] [--keep-bg]');
     process.exit(2);
   }
-  console.log(await ingest(inPath, dest, Number(max ?? 512), keepBg));
+  console.log(await ingest(inPath, dest, Number(max ?? 512), keepBg, process.argv.includes('--bottom')));
 }
