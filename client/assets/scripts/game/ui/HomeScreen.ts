@@ -1,12 +1,14 @@
 import { Graphics, Label, Node, tween } from 'cc';
 import { t } from '../../i18n/i18n';
 import { FP, HEAD_OY } from '../../sim/constants';
-import { type CharacterNodes, Looks, makeCharacter, makeHead } from '../character';
+import { paintArena } from '../arena';
+import { type CharacterNodes, Looks, makeCharacter } from '../character';
 import { hex, makeGraphics, makeNode } from '../draw';
+import { GROUND_PAD, WORLD_H, WORLD_TOP, WORLD_W } from '../MatchView';
 import { type Profile, xpForLevel } from '../profile';
 import { type Frame, Screen, fit, popIn, pulse } from './screen';
 import { Styles, Theme } from './theme';
-import { type UiButton, button, chip, chunkyBox, iconCoin, iconGem, iconTrophy, progressBar, text } from './widgets';
+import { type UiButton, button, chip, iconCoin, iconGem, iconTrophy, progressBar, text } from './widgets';
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -16,128 +18,131 @@ export interface HomeActions {
   local(): void;
 }
 
-const TAB_H = 104;
-const TABS = ['shop', 'characters', 'play', 'club', 'events'] as const;
+const BAR_H = 150;
 
 /**
- * Home: profile + currencies on top, the character on a stage, the big PLAY
- * on the right, a five-tab bar at the bottom (genre-standard layout, our look).
+ * Home, laid out like the genre leader (its layout grammar, our own look):
+ * arena backdrop, the player's character on a podium with a name plate,
+ * level/XP + currencies on top, and a bottom action bar with a big PLAY.
  */
 export class HomeScreen extends Screen {
-  private readonly bg: Graphics;
+  private readonly world: Node;
+  private readonly podium: Node;
+  private readonly hero: CharacterNodes;
+  private readonly plateName: Label;
   private readonly topBar: Node;
-  private readonly avatarName: Label;
-  private readonly levelText: Label;
+  private readonly levelNum: Label;
   private readonly xpBar: { node: Node; set: (t: number) => void };
+  private readonly xpText: Label;
   private readonly coins: { node: Node; value: Label };
   private readonly gems: { node: Node; value: Label };
   private readonly trophies: { node: Node; value: Label };
-  private readonly stage: Node;
-  private readonly hero: CharacterNodes;
-  private readonly heroName: Label;
-  private readonly modes: Node;
+  private readonly levelBox: Node;
+  private readonly bar: Node;
+  private readonly barBg: Graphics;
   private readonly playBtn: UiButton;
+  private readonly tiles: UiButton[] = [];
   private readonly diffBtn: UiButton;
-  private readonly tabBar: Node;
-  private readonly tabBg: Graphics;
-  private readonly tabNodes: Node[] = [];
   private readonly toast: Label;
   private difficulty: Difficulty = 'normal';
   private time = 0;
 
   constructor(parent: Node, actions: HomeActions) {
     super('Home', parent);
-    this.bg = makeGraphics('Backdrop', this.root);
 
-    // Stage with the selected character.
-    this.stage = makeNode('Stage', this.root);
-    const podium = makeGraphics('Podium', this.stage);
-    podium.fillColor = Theme.ink;
-    podium.ellipse(0, 0, 190, 46);
-    podium.fill();
-    podium.fillColor = hex('#3A4A9A');
-    podium.ellipse(0, 6, 180, 38);
-    podium.fill();
-    podium.fillColor = hex('#5E6FD0');
-    podium.ellipse(0, 12, 150, 26);
-    podium.fill();
-    this.hero = makeCharacter(this.stage, Looks[0], 1, 'Hero');
-    this.hero.root.setScale(2.3, 2.3);
-    this.hero.root.setPosition(0, 10);
-    this.heroName = fit(text('HeroName', this.stage, '', 34, Theme.yellow), 360);
-    this.heroName.node.setPosition(0, -78);
+    // Arena in world space (same transform as the match view).
+    this.world = makeNode('World', this.root);
+    paintArena(makeGraphics('Arena', this.world), { worldW: WORLD_W, bottom: -GROUND_PAD, top: WORLD_TOP });
 
-    // Top bar: profile card + currencies.
+    // Podium + character + name plate at centre court.
+    this.podium = makeNode('Podium', this.world);
+    this.podium.setPosition(WORLD_W / 2, 0);
+    const pg = makeGraphics('Base', this.podium);
+    pg.fillColor = Theme.ink;
+    pg.roundRect(-150, -46, 300, 70, 26);
+    pg.fill();
+    pg.fillColor = hex('#2A3A8C');
+    pg.roundRect(-144, -40, 288, 58, 22);
+    pg.fill();
+    pg.fillColor = hex('#4C63D2');
+    pg.ellipse(0, 18, 144, 26);
+    pg.fill();
+    pg.fillColor = hex('#7F95FF');
+    pg.ellipse(0, 22, 120, 16);
+    pg.fill();
+    this.hero = makeCharacter(this.podium, Looks[0], 1, 'Hero');
+    this.hero.root.setScale(1.9, 1.9);
+    this.hero.root.setPosition(0, 22);
+    this.plateName = fit(text('Plate', this.podium, '', 28, Theme.yellow), 260);
+    this.plateName.node.setPosition(0, -14);
+
+    // Top bar: level star + XP, currencies with "+".
     this.topBar = makeNode('TopBar', this.root);
-    const card = makeNode('Profile', this.topBar, 360, 84);
-    chunkyBox(makeGraphics('Box', card), 360, 84, Theme.panel, Theme.inkSoft, 20, 6);
-    const av = makeNode('Avatar', card);
-    av.setPosition(-136, 2);
-    av.setScale(0.78, 0.78);
-    makeHead(av, Looks[0], 1);
-    this.avatarName = fit(text('Name', card, '', 28), 210);
-    this.avatarName.horizontalAlign = Label.HorizontalAlign.LEFT;
-    this.avatarName.node.setPosition(10, 16);
-    this.xpBar = progressBar(card, 150, 18, Theme.gem);
-    this.xpBar.node.setPosition(-20, -20);
-    this.levelText = fit(text('Level', card, '', 22, Theme.yellow), 96);
-    this.levelText.node.setPosition(110, -20);
-    card.setPosition(0, 0);
-    this.coins = chip(this.topBar, (g) => iconCoin(g));
-    this.gems = chip(this.topBar, (g) => iconGem(g));
-    this.trophies = chip(this.topBar, (g) => iconTrophy(g));
+    this.levelBox = makeNode('Level', this.topBar, 300, 64);
+    const lg = makeGraphics('Box', this.levelBox);
+    lg.fillColor = Theme.ink;
+    lg.roundRect(-110, -26, 260, 52, 26);
+    lg.fill();
+    lg.fillColor = hex('#000000', 120);
+    lg.roundRect(-106, -22, 252, 44, 22);
+    lg.fill();
+    this.xpBar = progressBar(this.levelBox, 200, 22, hex('#B388FF'));
+    this.xpBar.node.setPosition(24, 0);
+    this.xpText = text('Xp', this.levelBox, '', 20);
+    this.xpText.node.setPosition(24, 0);
+    const star = makeGraphics('Star', this.levelBox);
+    star.node.setPosition(-112, 0);
+    drawStar(star, 44);
+    this.levelNum = text('Num', this.levelBox, '1', 32);
+    this.levelNum.node.setPosition(-112, -2);
+    this.coins = this.currency((g) => iconCoin(g));
+    this.gems = this.currency((g) => iconGem(g));
+    this.trophies = chip(this.topBar, (g) => iconTrophy(g), 170);
 
-    // Modes: one big PLAY (online), then vs bot (+difficulty) and 2 players.
-    this.modes = makeNode('Modes', this.root);
-    this.playBtn = button(this.group, this.modes, '', 400, 132, Styles.play, () => actions.online());
-    const playIcon = makeGraphics('PlayIcon', this.playBtn.face);
-    playIcon.node.setPosition(-140, 4);
-    drawBall(playIcon, 34);
-    const playText = fit(text('PlayText', this.playBtn.face, t('menu.online'), 50), 250);
-    playText.node.setPosition(36, 4);
-    pulse(this.playBtn.node, 0.035, 1.3);
+    // Bottom action bar.
+    this.bar = makeNode('ActionBar', this.root);
+    this.barBg = makeGraphics('Bg', this.bar);
+    this.playBtn = button(this.group, this.bar, '', 400, 128, Styles.blue, () => actions.online());
+    const ball = makeGraphics('Ball', this.playBtn.face);
+    ball.node.setPosition(-128, 2);
+    drawBall(ball, 40);
+    const playText = fit(text('Play', this.playBtn.face, t('tab.play'), 64, Theme.yellow), 230);
+    playText.node.setPosition(54, 14);
+    playText.node.angle = 4;
+    const sub = fit(text('Sub', this.playBtn.face, t('menu.online'), 26), 230);
+    sub.node.setPosition(54, -34);
+    pulse(this.playBtn.node, 0.03, 1.4);
 
-    const botBtn = button(this.group, this.modes, t('menu.vsBot'), 250, 84, Styles.blue, () => actions.bot(this.difficulty), 32);
-    botBtn.node.setPosition(-75, -134);
-    fit(botBtn.label, 220);
-    this.diffBtn = button(this.group, this.modes, '', 130, 84, Styles.yellow, () => this.cycleDifficulty(), 26);
-    this.diffBtn.node.setPosition(135, -134);
-    fit(this.diffBtn.label, 112);
-    const localBtn = button(this.group, this.modes, t('menu.twoPlayers'), 400, 76, Styles.grey, () => actions.local(), 30);
-    localBtn.node.setPosition(0, -246);
-    fit(localBtn.label, 360);
+    this.tiles.push(this.tile(t('menu.vsBot'), drawBot, () => actions.bot(this.difficulty)));
+    this.tiles.push(this.tile(t('menu.twoPlayers'), drawTwo, () => actions.local()));
+    this.tiles.push(this.tile(t('tab.characters'), drawShirt, () => this.showToast(t('ui.soon'))));
+    // Difficulty badge on the tile corner (tap cycles easy / normal / hard).
+    this.diffBtn = button(this.group, this.tiles[0].face, '', 112, 38, Styles.yellow, () => this.cycleDifficulty(), 20);
+    this.diffBtn.node.setPosition(52, 62);
+    fit(this.diffBtn.label, 100);
     this.updateDifficulty();
 
-    // Bottom tab bar.
-    this.tabBar = makeNode('TabBar', this.root);
-    this.tabBg = makeGraphics('Bg', this.tabBar);
-    for (const id of TABS) this.tabNodes.push(this.makeTab(id));
-
-    this.toast = text('Toast', this.root, '', 34, Theme.yellow);
+    this.toast = text('Toast', this.root, '', 36, Theme.yellow);
     this.toast.node.active = false;
   }
 
-  private makeTab(id: (typeof TABS)[number]): Node {
-    const n = makeNode(`Tab_${id}`, this.tabBar, 150, TAB_H);
-    const active = id === 'play';
-    const g = makeGraphics('Icon', n);
-    g.node.setPosition(0, 14);
-    drawTabIcon(g, id, active);
-    const l = fit(text('Label', n, t(`tab.${id}`), active ? 24 : 21, active ? Theme.yellow : hex('#C9D1F0')), 140);
-    l.node.setPosition(0, -30);
-    // The PLAY tab is the current screen; the others are honest "coming soon".
-    this.group.add({
-      node: n,
-      face: g.node,
-      label: l,
-      w: 150,
-      h: TAB_H,
-      enabled: true,
-      onTap: () => {
-        if (!active) this.showToast(t('ui.soon'));
-      },
-    });
-    return n;
+  private currency(icon: (g: Graphics) => void): { node: Node; value: Label } {
+    const c = chip(this.topBar, icon, 210);
+    // Green "+" (shop entry point; the shop itself comes later).
+    const plus = button(this.group, c.node, '+', 40, 40, Styles.play, () => this.showToast(t('ui.soon')), 34);
+    plus.node.setPosition(118, 2);
+    c.value.node.setPosition(6, 0);
+    return c;
+  }
+
+  private tile(caption: string, icon: (g: Graphics) => void, onTap: () => void): UiButton {
+    const b = button(this.group, this.bar, '', 190, 128, { face: hex('#5A6AA8'), depth: hex('#33407A'), text: Theme.yellow }, onTap);
+    const g = makeGraphics('Icon', b.face);
+    g.node.setPosition(0, 18);
+    icon(g);
+    const l = fit(text('Caption', b.face, caption, 26, Theme.yellow), 176);
+    l.node.setPosition(0, -40);
+    return b;
   }
 
   private cycleDifficulty(): void {
@@ -159,108 +164,88 @@ export class HomeScreen extends Screen {
   }
 
   setProfile(p: Profile): void {
-    this.avatarName.string = p.name;
-    this.levelText.string = t('ui.level', { n: p.level });
-    this.xpBar.set(p.xp / xpForLevel(p.level));
+    this.plateName.string = p.name;
+    this.levelNum.string = String(p.level);
+    const need = xpForLevel(p.level);
+    this.xpBar.set(p.xp / need);
+    this.xpText.string = `${p.xp}/${need}`;
     this.coins.value.string = String(p.coins);
     this.gems.value.string = String(p.gems);
     this.trophies.value.string = String(p.trophies);
-    this.heroName.string = p.name;
   }
 
   show(): void {
     super.show();
-    popIn(this.modes, 0.05, 0.85);
-    popIn(this.stage, 0, 0.9);
+    popIn(this.bar, 0.05, 0.85);
+    popIn(this.podium, 0, 0.9);
   }
 
   /** Idle animation of the showcased character (render-only). */
   update(dt: number): void {
     this.time += dt;
     const k = Math.sin(this.time * 2.2);
-    this.hero.root.setScale(2.3 + k * 0.03, 2.3 - k * 0.03);
+    this.hero.root.setScale(1.9 + k * 0.025, 1.9 - k * 0.025);
     this.hero.head.setPosition(0, HEAD_OY / FP + Math.sin(this.time * 2.2 + 0.6) * 2.5);
     this.hero.pupil.setPosition(Math.sin(this.time * 0.7) * 4, Math.cos(this.time * 0.9) * 2);
   }
 
   layout(f: Frame): void {
     const { w, h } = f;
-    paintBackdrop(this.bg, w, h);
+    // Same contain-fit as the match view, so home and match share one arena look.
+    const s = Math.min(w / WORLD_W, h / WORLD_H);
+    const groundY = -h / 2 + (h - WORLD_H * s) / 2 + GROUND_PAD * s;
+    this.world.setScale(s, s);
+    this.world.setPosition((-WORLD_W * s) / 2, groundY);
+    // Lift the podium so the action bar never covers the character.
+    const barTop = f.bottom + BAR_H;
+    const lift = Math.max(0, barTop + 70 - groundY) / s;
+    this.podium.setPosition(WORLD_W / 2, lift);
 
-    const top = f.top;
-    this.topBar.setPosition(0, top - 58);
-    this.topBar.getChildByName('Profile')!.setPosition(f.left + 196, 0);
-    // Currency chips shrink on narrow screens so they never cover the profile card.
-    const avail = f.right - (f.left + 400);
-    const k = Math.max(0.6, Math.min(1, avail / 640));
-    const chipX = f.right - 100 * k;
+    // Top bar.
+    this.topBar.setPosition(0, f.top - 46);
+    this.levelBox.setPosition(f.left + 150, 0);
+    const avail = f.right - (f.left + 320);
+    const k = Math.max(0.6, Math.min(1, avail / 720));
     [this.trophies, this.gems, this.coins].forEach((c, i) => {
       c.node.setScale(k, k);
-      c.node.setPosition(chipX - i * 210 * k, 0);
+      c.node.setPosition(f.right - 100 * k - i * 250 * k, 0);
     });
 
-    const midY = (top - 110 + (f.bottom + TAB_H)) / 2;
-    this.stage.setPosition(f.left + (w > 1100 ? w * 0.27 : w * 0.25), midY - 100);
-    this.modes.setPosition(f.right - 250, midY + 90);
-
-    // Tab bar spans the full width; tabs spread inside the safe area.
-    this.tabBar.setPosition(0, -h / 2 + TAB_H / 2);
-    this.tabBg.clear();
-    this.tabBg.fillColor = Theme.ink;
-    this.tabBg.rect(-w / 2, -TAB_H / 2, w, TAB_H + 6);
-    this.tabBg.fill();
-    this.tabBg.fillColor = Theme.inkSoft;
-    this.tabBg.rect(-w / 2, -TAB_H / 2, w, TAB_H);
-    this.tabBg.fill();
+    // Bottom action bar: PLAY first, tiles after it.
+    this.bar.setPosition(0, f.bottom + BAR_H / 2 - 6);
+    this.barBg.clear();
+    this.barBg.fillColor = Theme.ink;
+    this.barBg.rect(-w / 2, -BAR_H / 2 - 400, w, BAR_H + 400 - 4);
+    this.barBg.fill();
+    this.barBg.fillColor = hex('#1B2A6B');
+    this.barBg.rect(-w / 2, -BAR_H / 2 - 400, w, BAR_H + 400 - 10);
+    this.barBg.fill();
     const span = f.right - f.left;
-    const step = span / TABS.length;
-    this.tabNodes.forEach((n, i) => {
-      n.setPosition(f.left + step * (i + 0.5), 0);
-      if (TABS[i] === 'play') {
-        // Raised active tab.
-        this.tabBg.fillColor = Theme.panelLight;
-        this.tabBg.roundRect(f.left + step * i + 8, -TAB_H / 2 + 6, step - 16, TAB_H + 10, 18);
-        this.tabBg.fill();
-      }
-    });
-    this.toast.node.setPosition(0, 40);
+    const total = 400 + 3 * 190 + 3 * 22;
+    const g = Math.min(1, span / (total + 20));
+    let x = -total / 2;
+    this.playBtn.node.setPosition((x + 200) * g, 0);
+    this.playBtn.node.setScale(g, g);
+    x += 400 + 22;
+    for (const tile of this.tiles) {
+      tile.node.setPosition((x + 95) * g, 0);
+      tile.node.setScale(g, g);
+      x += 190 + 22;
+    }
+    this.toast.node.setPosition(0, 60);
   }
 }
 
-function paintBackdrop(g: Graphics, w: number, h: number): void {
-  g.clear();
-  g.fillColor = hex('#1B2A6B');
-  g.rect(-w / 2, -h / 2, w, h);
-  g.fill();
-  // Soft concentric light behind the stage (no textures needed).
-  const cx = -w * 0.22;
-  const cy = -h * 0.05;
-  const rings = ['#22348A', '#2A3FA0', '#3349B4', '#3D55C6'];
-  rings.forEach((c, i) => {
-    g.fillColor = hex(c);
-    g.circle(cx, cy, h * (0.62 - i * 0.12));
-    g.fill();
-  });
-  // Diagonal stripes for depth.
-  g.fillColor = hex('#FFFFFF', 14);
-  for (let x = -w; x < w; x += 140) {
-    g.moveTo(x, -h / 2);
-    g.lineTo(x + 70, -h / 2);
-    g.lineTo(x + 70 + h * 0.5, h / 2);
-    g.lineTo(x + h * 0.5, h / 2);
-    g.close();
-  }
-  g.fill();
-}
+// ---------------------------------------------------------------- icons
 
-function drawBall(g: Graphics, r: number): void {
+export function drawBall(g: Graphics, r: number): void {
   g.fillColor = Theme.ink;
   g.circle(0, 0, r + 4);
   g.fill();
   g.fillColor = hex('#D8F04A');
   g.circle(0, 0, r);
   g.fill();
-  g.lineWidth = 4;
+  g.lineWidth = Math.max(3, r / 9);
   g.strokeColor = Theme.white;
   g.arc(-r * 1.25, 0, r * 0.95, -0.75, 0.75, true);
   g.stroke();
@@ -268,48 +253,86 @@ function drawBall(g: Graphics, r: number): void {
   g.stroke();
 }
 
-function drawTabIcon(g: Graphics, id: (typeof TABS)[number], active: boolean): void {
-  const c = active ? Theme.yellow : hex('#C9D1F0');
-  g.fillColor = c;
-  g.strokeColor = c;
-  g.lineWidth = 5;
-  switch (id) {
-    case 'shop':
-      g.roundRect(-20, -18, 40, 30, 6);
-      g.fill();
-      g.arc(0, 12, 11, 0, Math.PI, true);
-      g.stroke();
-      break;
-    case 'characters':
-      g.circle(0, 8, 13);
-      g.fill();
-      g.roundRect(-18, -22, 36, 18, 9);
-      g.fill();
-      break;
-    case 'play':
-      drawBall(g, 22);
-      break;
-    case 'club':
-      g.moveTo(-20, 18);
-      g.lineTo(20, 18);
-      g.lineTo(18, -6);
-      g.lineTo(0, -24);
-      g.lineTo(-18, -6);
-      g.close();
-      g.fill();
-      break;
-    case 'events':
-      for (let i = 0; i < 5; i++) {
-        const a = Math.PI / 2 + (i * 2 * Math.PI) / 5;
-        const b = a + Math.PI / 5;
-        if (i === 0) g.moveTo(Math.cos(a) * 22, Math.sin(a) * 22);
-        else g.lineTo(Math.cos(a) * 22, Math.sin(a) * 22);
-        g.lineTo(Math.cos(b) * 9, Math.sin(b) * 9);
-      }
-      g.close();
-      g.fill();
-      break;
+function drawStar(g: Graphics, r: number): void {
+  const pts = (rad: number, inner: number) => {
+    for (let i = 0; i < 10; i++) {
+      const a = Math.PI / 2 + (i * Math.PI) / 5;
+      const rr = i % 2 === 0 ? rad : inner;
+      if (i === 0) g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      else g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    g.close();
+  };
+  g.fillColor = Theme.ink;
+  pts(r + 6, r * 0.55 + 4);
+  g.fill();
+  g.fillColor = hex('#7B2FF7');
+  pts(r, r * 0.55);
+  g.fill();
+  g.fillColor = hex('#A66BFF');
+  pts(r * 0.7, r * 0.38);
+  g.fill();
+}
+
+function drawBot(g: Graphics): void {
+  g.fillColor = Theme.ink;
+  g.roundRect(-34, -26, 68, 56, 14);
+  g.fill();
+  g.fillColor = hex('#C9D1F0');
+  g.roundRect(-30, -22, 60, 48, 11);
+  g.fill();
+  g.fillColor = hex('#2EC4B6');
+  g.circle(-13, 4, 8);
+  g.circle(13, 4, 8);
+  g.fill();
+  g.fillColor = Theme.ink;
+  g.rect(-3, 26, 6, 12);
+  g.circle(0, 40, 6);
+  g.fill();
+}
+
+function drawTwo(g: Graphics): void {
+  for (const [x, c] of [
+    [-16, '#FF6B57'],
+    [16, '#2EC4B6'],
+  ] as const) {
+    g.fillColor = Theme.ink;
+    g.circle(x, 10, 19);
+    g.roundRect(x - 22, -30, 44, 26, 12);
+    g.fill();
+    g.fillColor = hex('#F5C6A5');
+    g.circle(x, 10, 15);
+    g.fill();
+    g.fillColor = hex(c);
+    g.roundRect(x - 18, -26, 36, 18, 9);
+    g.fill();
   }
 }
 
-export { drawBall };
+function drawShirt(g: Graphics): void {
+  g.fillColor = Theme.ink;
+  g.moveTo(-36, 14);
+  g.lineTo(-18, 30);
+  g.lineTo(18, 30);
+  g.lineTo(36, 14);
+  g.lineTo(26, 0);
+  g.lineTo(22, -30);
+  g.lineTo(-22, -30);
+  g.lineTo(-26, 0);
+  g.close();
+  g.fill();
+  g.fillColor = hex('#FF6B57');
+  g.moveTo(-31, 13);
+  g.lineTo(-16, 26);
+  g.lineTo(16, 26);
+  g.lineTo(31, 13);
+  g.lineTo(22, 2);
+  g.lineTo(18, -26);
+  g.lineTo(-18, -26);
+  g.lineTo(-22, 2);
+  g.close();
+  g.fill();
+  g.fillColor = Theme.white;
+  g.rect(-4, -26, 8, 52);
+  g.fill();
+}

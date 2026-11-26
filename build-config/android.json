@@ -18,7 +18,8 @@
       },
       "apiLevel": 36,
       "appABIs": [
-        "arm64-v8a"
+        "arm64-v8a",
+        "x86_64"
       ],
       "useDebugKeystore": true,
       "keystorePath": "",

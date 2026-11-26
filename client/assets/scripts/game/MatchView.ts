@@ -18,12 +18,13 @@ import {
 import { kickFrame, swingFootX, swingFootY } from '../sim/match';
 import { B_X, B_Y, P_VX, P_VY, P_X, P_Y, S_BALL, facing, playerBase } from '../sim/state';
 import { type CharacterNodes, Looks, makeCharacter } from './character';
+import { paintArena } from './arena';
 import { circle, disc, hex, label, makeGraphics, makeNode } from './draw';
 
 const BODY_OY_PX = BODY_OY / FP;
 
 /** World px below the ground line that are still drawn (grass/dirt). */
-export const GROUND_PAD = 70;
+export const GROUND_PAD = 130;
 /** Visible world box in px: x [0, FIELD_W], y [-GROUND_PAD, WORLD_TOP]. */
 export const WORLD_W = FIELD_W / FP;
 export const WORLD_TOP = 545;
@@ -34,8 +35,8 @@ const C = {
   grass: hex('#7BC950'),
   grassDark: hex('#5FA83A'),
   line: hex('#FFFFFF', 220),
-  netPost: hex('#33415C'),
-  netMesh: hex('#FFFFFF', 150),
+  netPost: hex('#E9ECF5'),
+  netMesh: hex('#FFFFFF', 210),
   shadow: hex('#000000', 60),
   ball: hex('#D8F04A'),
   ballSeam: hex('#FFFFFF'),
@@ -71,21 +72,12 @@ export class MatchView {
   }
 
   private drawField(): void {
-    const g = makeGraphics('Field', this.root);
-    // Grass extends far left/right so wide screens never show an edge.
-    g.fillColor = C.grassDark;
-    g.rect(-2000, -2000, WORLD_W + 4000, 2000 - 14);
-    g.fill();
-    g.fillColor = C.grass;
-    g.rect(-2000, -14, WORLD_W + 4000, 14);
-    g.fill();
-    g.fillColor = C.line;
-    g.rect(0, -4, WORLD_W, 4);
-    g.fill();
-    // Back walls (the ball bounces off them).
-    g.fillColor = hex('#FFFFFF', 40);
-    g.rect(-12, 0, 12, CEIL_Y / FP);
-    g.rect(WORLD_W, 0, 12, CEIL_Y / FP);
+    const g = makeGraphics('Arena', this.root);
+    paintArena(g, { worldW: WORLD_W, bottom: -GROUND_PAD, top: WORLD_TOP });
+    // Glass end walls (the ball bounces off them).
+    g.fillColor = hex('#BFE9FF', 45);
+    g.rect(-10, 0, 10, CEIL_Y / FP);
+    g.rect(WORLD_W, 0, 10, CEIL_Y / FP);
     g.fill();
   }
 
@@ -94,18 +86,26 @@ export class MatchView {
     const x = NET_X / FP;
     const h = NET_H / FP;
     const half = NET_HALF / FP;
+    // Dark outline first so the net reads against the crowd behind it.
+    g.fillColor = hex('#0B132B');
+    g.roundRect(x - half - 4, -2, half * 2 + 8, h + 8, 5);
+    g.fill();
+    g.fillColor = hex('#1C2C52');
+    g.rect(x - half, 0, half * 2, h - 4);
+    g.fill();
     g.lineWidth = 2;
     g.strokeColor = C.netMesh;
-    for (let y = 8; y < h; y += 14) {
+    for (let y = 8; y < h; y += 12) {
       g.moveTo(x - half, y);
       g.lineTo(x + half, y);
     }
     g.stroke();
     g.fillColor = C.netPost;
-    g.roundRect(x - 3, 0, 6, h, 3);
+    g.roundRect(x - 2, 0, 4, h, 2);
     g.fill();
+    // White top tape.
     g.fillColor = hex('#FFFFFF');
-    g.roundRect(x - half - 1, h - 6, half * 2 + 2, 8, 3);
+    g.roundRect(x - half - 3, h - 8, half * 2 + 6, 10, 4);
     g.fill();
   }
 
@@ -273,26 +273,9 @@ export function makeBackground(parent: Node): Graphics {
 }
 
 export function paintBackground(g: Graphics, w: number, h: number): void {
+  // Letterbox colour around the arena (matches its sky / bottom strip).
   g.clear();
-  g.fillColor = C.skyTop;
+  g.fillColor = hex('#0B1438');
   g.rect(-w / 2, -h / 2, w, h);
   g.fill();
-  // Soft sun + clouds, drawn on resize only.
-  g.fillColor = hex('#FFFFFF', 40);
-  g.circle(w * 0.32, h * 0.3, h * 0.16);
-  g.fill();
-  g.fillColor = hex('#FFFFFF', 200);
-  for (const [cx, cy, s] of [
-    [-0.3, 0.32, 1],
-    [0.05, 0.38, 0.7],
-    [0.38, 0.22, 0.85],
-  ]) {
-    const x = cx * w;
-    const y = cy * h;
-    const r = 28 * s;
-    g.circle(x, y, r);
-    g.circle(x + r * 1.1, y + r * 0.3, r * 1.25);
-    g.circle(x + r * 2.3, y, r);
-    g.fill();
-  }
 }

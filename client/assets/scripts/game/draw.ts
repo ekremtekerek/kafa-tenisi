@@ -1,4 +1,4 @@
-import { Color, Graphics, Label, Layers, Node, Sprite, SpriteFrame, Texture2D, UITransform } from 'cc';
+import { Color, Graphics, Label, Layers, Node, Sprite, SpriteFrame, UITransform, resources } from 'cc';
 
 /**
  * Node factories. Every shape is drawn ONCE into a Graphics component and then
@@ -94,53 +94,35 @@ export function label(name: string, parent: Node, text: string, o: LabelOpts): L
 // ---------------------------------------------------------------- sprites
 
 /**
- * Translucent shapes are sprites over tiny runtime-generated textures: alpha
- * blending of sprites is the engine's standard path on every platform, and
- * sprites sharing a texture batch into one draw call.
+ * Translucent shapes are sprites tinted from three tiny white PNG assets
+ * (resources/ui, made by tools/gen-ui-textures.mjs). Sprites with alpha are
+ * the engine's standard path on every platform, and they batch.
  */
-const frames: { disc?: SpriteFrame; ring?: SpriteFrame; white?: SpriteFrame } = {};
+const frames: { disc: SpriteFrame | null; ring: SpriteFrame | null; white: SpriteFrame | null } = { disc: null, ring: null, white: null };
 
-function makeFrame(size: number, alphaAt: (x: number, y: number) => number): SpriteFrame {
-  const data = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const i = (y * size + x) * 4;
-      data[i] = 255;
-      data[i + 1] = 255;
-      data[i + 2] = 255;
-      data[i + 3] = alphaAt(x, y);
-    }
-  }
-  const tex = new Texture2D();
-  tex.reset({ width: size, height: size, format: Texture2D.PixelFormat.RGBA8888 });
-  tex.uploadData(data);
-  tex.setFilters(Texture2D.Filter.LINEAR, Texture2D.Filter.LINEAR);
-  const sf = new SpriteFrame();
-  sf.texture = tex;
-  return sf;
+/** Must be awaited once at boot, before any disc/ring/rect is created. */
+export function loadUiFrames(): Promise<void> {
+  const names = ['disc', 'ring', 'white'] as const;
+  return Promise.all(
+    names.map(
+      (n) =>
+        new Promise<void>((resolve, reject) => {
+          resources.load(`ui/${n}/spriteFrame`, SpriteFrame, (err, sf) => {
+            if (err || !sf) reject(err ?? new Error(n));
+            else {
+              frames[n] = sf;
+              resolve();
+            }
+          });
+        }),
+    ),
+  ).then(() => undefined);
 }
 
-const TEX = 128;
-
-/** Anti-aliased coverage of a disc / ring sampled at a pixel centre. */
-function discAlpha(x: number, y: number, inner: number): number {
-  const c = TEX / 2;
-  const d = Math.sqrt((x + 0.5 - c) ** 2 + (y + 0.5 - c) ** 2);
-  const outer = c - 1;
-  const a = Math.min(1, Math.max(0, outer - d + 0.5)) * (inner > 0 ? Math.min(1, Math.max(0, d - inner + 0.5)) : 1);
-  return Math.round(a * 255);
-}
-
-function discFrame(): SpriteFrame {
-  return (frames.disc ??= makeFrame(TEX, (x, y) => discAlpha(x, y, 0)));
-}
-
-function ringFrame(): SpriteFrame {
-  return (frames.ring ??= makeFrame(TEX, (x, y) => discAlpha(x, y, TEX / 2 - 1 - 6)));
-}
-
-function whiteFrame(): SpriteFrame {
-  return (frames.white ??= makeFrame(4, () => 255));
+function frame(n: keyof typeof frames): SpriteFrame {
+  const f = frames[n];
+  if (!f) throw new Error(`UI frame '${n}' not loaded: call loadUiFrames() first`);
+  return f;
 }
 
 function spriteNode(name: string, parent: Node, w: number, h: number, frame: SpriteFrame, color: Color): Node {
@@ -155,15 +137,15 @@ function spriteNode(name: string, parent: Node, w: number, h: number, frame: Spr
 
 /** Translucent-safe filled disc of radius r. */
 export function disc(name: string, parent: Node, r: number, color: Color): Node {
-  return spriteNode(name, parent, r * 2, r * 2, discFrame(), color);
+  return spriteNode(name, parent, r * 2, r * 2, frame('disc'), color);
 }
 
 /** Translucent-safe ring (outline ~5% of the radius). */
 export function ring(name: string, parent: Node, r: number, color: Color): Node {
-  return spriteNode(name, parent, r * 2, r * 2, ringFrame(), color);
+  return spriteNode(name, parent, r * 2, r * 2, frame('ring'), color);
 }
 
 /** Translucent-safe rectangle centred on the node. */
 export function rect(name: string, parent: Node, w: number, h: number, color: Color): Node {
-  return spriteNode(name, parent, w, h, whiteFrame(), color);
+  return spriteNode(name, parent, w, h, frame('white'), color);
 }

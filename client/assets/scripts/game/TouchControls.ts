@@ -1,11 +1,12 @@
 import { Color, Graphics, Node } from 'cc';
 import { In } from '../sim/input';
-import { disc, hex, makeGraphics, makeNode, ring } from './draw';
+import { hex, makeGraphics, makeNode } from './draw';
 
 interface Button {
   readonly player: number;
   readonly bit: number;
   readonly node: Node;
+  readonly face: Node;
   x: number;
   y: number;
   r: number;
@@ -20,14 +21,17 @@ const R_LOB = 58;
 /** Touch slop: fingers are bigger than the drawn button. */
 const HIT_SCALE = 1.3;
 
-const FACE = hex('#FFFFFF', 64);
-const RING = hex('#FFFFFF', 150);
-const ICON = hex('#FFFFFF', 235);
-const ACCENT: Record<number, Color> = {
-  [In.JUMP]: hex('#4CC9F0', 110),
-  [In.KICK]: hex('#FF6B57', 120),
-  [In.LOB]: hex('#FFD166', 110),
+const INK = hex('#0B132B');
+const ICON = hex('#FFFFFF');
+/** Opaque glossy buttons (face, depth): readable over any background, no alpha tricks. */
+const COLORS: Record<number, [Color, Color]> = {
+  [In.LEFT]: [hex('#3A86FF'), hex('#2253B8')],
+  [In.RIGHT]: [hex('#3A86FF'), hex('#2253B8')],
+  [In.JUMP]: [hex('#2EC4B6'), hex('#1B8077')],
+  [In.KICK]: [hex('#FF6B57'), hex('#B8323A')],
+  [In.LOB]: [hex('#FFB703'), hex('#B87F00')],
 };
+const DEPTH = 7;
 
 /**
  * Multi-touch virtual pad with drawn icons (language-independent).
@@ -55,10 +59,27 @@ export class TouchControls {
 
   private add(player: number, bit: number, r: number): void {
     const node = makeNode(`Btn${player}_${bit}`, this.root, r * 2, r * 2);
-    disc('Face', node, r, ACCENT[bit] ?? FACE);
-    ring('Ring', node, r, RING);
-    drawIcon(makeGraphics('Icon', node), bit, r);
-    this.buttons.push({ player, bit, node, x: 0, y: 0, r });
+    const [face, depth] = COLORS[bit];
+    const base = makeGraphics('Base', node);
+    base.fillColor = INK;
+    base.circle(0, -DEPTH, r + 5);
+    base.fill();
+    base.fillColor = depth;
+    base.circle(0, -DEPTH, r);
+    base.fill();
+    const faceNode = makeNode('Face', node);
+    const f = makeGraphics('Disc', faceNode);
+    f.fillColor = INK;
+    f.circle(0, 0, r + 5);
+    f.fill();
+    f.fillColor = face;
+    f.circle(0, 0, r);
+    f.fill();
+    f.fillColor = hex('#FFFFFF', 70);
+    f.ellipse(0, r * 0.38, r * 0.72, r * 0.42);
+    f.fill();
+    drawIcon(makeGraphics('Icon', faceNode), bit, r);
+    this.buttons.push({ player, bit, node, face: faceNode, x: 0, y: 0, r });
   }
 
   /**
@@ -180,8 +201,8 @@ export class TouchControls {
       }
     }
     for (const b of this.buttons) {
-      const s = (this.bits[b.player] & b.bit) !== 0 ? 0.88 : 1;
-      b.node.setScale(s, s);
+      // Pressed: the face sinks into its depth, like a physical button.
+      b.face.setPosition(0, (this.bits[b.player] & b.bit) !== 0 ? -DEPTH + 1 : 0);
     }
   }
 }
@@ -189,7 +210,7 @@ export class TouchControls {
 /** Simple vector icons, drawn once. */
 function drawIcon(g: Graphics, bit: number, r: number): void {
   const k = r / 70;
-  g.lineWidth = 7 * k;
+  g.lineWidth = 8 * k;
   g.strokeColor = ICON;
   g.fillColor = ICON;
   switch (bit) {
