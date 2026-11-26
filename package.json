@@ -8,7 +8,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "check": "pnpm typecheck && pnpm test",
     "serve": "node tools/serve.mjs",
-    "build:web": "\"D:/Tools/CocosCreator-3.8.8/CocosCreator.exe\" --project client --build \"platform=web-mobile;debug=true;md5Cache=false\" || exit 0"
+    "build:web": "node tools/build.mjs web-mobile"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
