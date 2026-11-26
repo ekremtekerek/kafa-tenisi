@@ -16,19 +16,17 @@ import {
   HEAD_E_N,
   HEAD_OY,
   HEAD_R,
+  JUMP_BUFFER_TICKS,
+  JUMP_CUT_D,
+  JUMP_CUT_N,
   JUMP_V,
+  KICK_AIR_LIFT,
+  KICK_AIR_REACH,
+  KICK_BUFFER_TICKS,
   KICK_ACTIVE_FROM,
   KICK_ACTIVE_TO,
-  KICK_DRIVE_X,
-  KICK_DRIVE_Y,
-  KICK_LOB_BELOW_Y,
-  KICK_LOB_X,
-  KICK_LOB_Y,
   KICK_PATH_X,
   KICK_PATH_Y,
-  KICK_SMASH_ABOVE_Y,
-  KICK_SMASH_X,
-  KICK_SMASH_Y,
   KICK_TOTAL,
   MATCH_TICKS,
   MAX_BOUNCES,
@@ -45,9 +43,9 @@ import {
   START_X_A,
   START_X_B,
   TOUCH_GAP_TICKS,
-  BALL_R,
 } from './constants';
 import { clamp, idiv } from './fixed';
+import { Shot, applyShot } from './shots';
 import { In } from './input';
 import {
   B_GROUNDED,
@@ -57,9 +55,15 @@ import {
   B_Y,
   Ev,
   P_GROUNDED,
+  P_JUMP_BUF,
+  P_JUMP_CUT,
+  P_KICK_BUF,
+  P_KICK_BUF_KIND,
   P_KICK_HIT,
   P_KICK_TIMER,
   P_PREV_INPUT,
+  P_SWING_AIR,
+  P_SWING_KIND,
   P_TOUCH_GAP,
   P_VX,
   P_VY,
@@ -160,15 +164,23 @@ export function step(s: Int32Array, inputA: number, inputB: number): void {
 function stepPlayer(s: Int32Array, p: number, input: number): void {
   const o = playerBase(p);
   const prev = s[o + P_PREV_INPUT];
+  const pressed = input & ~prev;
   const dir = (input & In.RIGHT ? 1 : 0) - (input & In.LEFT ? 1 : 0);
   s[o + P_VX] = dir * MOVE_V;
 
-  if (s[o + P_GROUNDED] === 1) {
-    if (input & In.JUMP) {
-      s[o + P_VY] = JUMP_V;
-      s[o + P_GROUNDED] = 0;
-      s[S_EVENTS] |= Ev.JUMP;
-    }
+  // Jump: a press is remembered for a few ticks (jump buffer), so pressing
+  // just before landing still jumps. Releasing while rising cuts the jump short.
+  if (pressed & In.JUMP) s[o + P_JUMP_BUF] = JUMP_BUFFER_TICKS;
+  else if (s[o + P_JUMP_BUF] > 0) s[o + P_JUMP_BUF]--;
+  if (s[o + P_GROUNDED] === 1 && s[o + P_JUMP_BUF] > 0) {
+    s[o + P_VY] = JUMP_V;
+    s[o + P_GROUNDED] = 0;
+    s[o + P_JUMP_BUF] = 0;
+    s[o + P_JUMP_CUT] = 0;
+    s[S_EVENTS] |= Ev.JUMP;
+  } else if (s[o + P_GROUNDED] === 0 && !(input & In.JUMP) && s[o + P_VY] > 0 && s[o + P_JUMP_CUT] === 0) {
+    s[o + P_VY] = idiv(s[o + P_VY] * JUMP_CUT_N, JUMP_CUT_D);
+    s[o + P_JUMP_CUT] = 1;
   }
   if (s[o + P_GROUNDED] === 0) s[o + P_VY] -= G_PLAYER;
 
@@ -183,13 +195,32 @@ function stepPlayer(s: Int32Array, p: number, input: number): void {
   s[o + P_X] = x;
   s[o + P_Y] = y;
 
+  // Shots: a press during the previous swing is buffered and fires as soon as it ends.
   if (s[o + P_KICK_TIMER] > 0) s[o + P_KICK_TIMER]--;
-  if (input & In.KICK && !(prev & In.KICK) && s[o + P_KICK_TIMER] === 0) {
+  if (pressed & (In.KICK | In.LOB)) {
+    s[o + P_KICK_BUF] = KICK_BUFFER_TICKS;
+    s[o + P_KICK_BUF_KIND] = pressed & In.LOB ? Shot.LOB : Shot.DRIVE;
+  } else if (s[o + P_KICK_BUF] > 0) {
+    s[o + P_KICK_BUF]--;
+  }
+  if (s[o + P_KICK_BUF] > 0 && s[o + P_KICK_TIMER] === 0) {
     s[o + P_KICK_TIMER] = KICK_TOTAL;
     s[o + P_KICK_HIT] = 0;
+    s[o + P_SWING_KIND] = s[o + P_KICK_BUF_KIND];
+    s[o + P_SWING_AIR] = s[o + P_GROUNDED] === 1 ? 0 : 1;
+    s[o + P_KICK_BUF] = 0;
     s[S_EVENTS] |= Ev.KICK_SWING;
   }
   s[o + P_PREV_INPUT] = input;
+}
+
+/** Foot offset (x for a player facing +x, y) of the current swing frame k. */
+export function swingFootX(s: Int32Array, p: number, k: number): number {
+  return KICK_PATH_X[k] + (s[playerBase(p) + P_SWING_AIR] ? KICK_AIR_REACH : 0);
+}
+
+export function swingFootY(s: Int32Array, p: number, k: number): number {
+  return KICK_PATH_Y[k] + (s[playerBase(p) + P_SWING_AIR] ? KICK_AIR_LIFT : 0);
 }
 
 /** Index into KICK_PATH_* for the current swing, or -1 when not kicking. */
@@ -209,11 +240,11 @@ function interact(s: Int32Array, p: number): void {
 
   const k = kickFrame(s, p);
   if (k >= 0) {
-    const fx = px + f * KICK_PATH_X[k];
-    const fy = py + KICK_PATH_Y[k];
+    const fx = px + f * swingFootX(s, p, k);
+    const fy = py + swingFootY(s, p, k);
     if (k >= KICK_ACTIVE_FROM && k <= KICK_ACTIVE_TO && s[o + P_KICK_HIT] === 0) {
       if (collideBallCircle(s, S_BALL, fx, fy, FOOT_KICK_R, pvx, pvy, BODY_E_N, BODY_E_D)) {
-        applyKick(s, p, f, pvx);
+        applyShot(s, s[o + P_SWING_KIND], f, s[o + P_GROUNDED] === 0, pvx);
         s[o + P_KICK_HIT] = 1;
         contact = true;
       }
@@ -245,27 +276,6 @@ function interact(s: Int32Array, p: number): void {
   } else if (s[o + P_TOUCH_GAP] < TOUCH_GAP_MAX) {
     s[o + P_TOUCH_GAP]++;
   }
-}
-
-function applyKick(s: Int32Array, p: number, f: number, pvx: number): void {
-  const o = playerBase(p);
-  const by = s[S_BALL + B_Y];
-  let vx: number;
-  let vy: number;
-  if (s[o + P_GROUNDED] === 0 && by > KICK_SMASH_ABOVE_Y) {
-    vx = KICK_SMASH_X;
-    vy = KICK_SMASH_Y;
-    s[S_EVENTS] |= Ev.SMASH;
-  } else if (by < KICK_LOB_BELOW_Y + BALL_R) {
-    vx = KICK_LOB_X;
-    vy = KICK_LOB_Y;
-  } else {
-    vx = KICK_DRIVE_X;
-    vy = KICK_DRIVE_Y;
-  }
-  s[S_BALL + B_VX] = f * vx + idiv(pvx, 2);
-  s[S_BALL + B_VY] = vy;
-  s[S_EVENTS] |= Ev.KICK_HIT;
 }
 
 function registerTouch(s: Int32Array, p: number): void {

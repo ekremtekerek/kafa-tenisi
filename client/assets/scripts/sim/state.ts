@@ -63,7 +63,7 @@ export const BALL_SIZE = 5;
 
 // --- Player blocks ---------------------------------------------------------------
 export const S_PLAYERS = 24;
-export const PLAYER_SIZE = 12;
+export const PLAYER_SIZE = 16;
 export const P_X = 0;
 export const P_Y = 1;
 export const P_VX = 2;
@@ -73,6 +73,17 @@ export const P_KICK_TIMER = 5;
 export const P_KICK_HIT = 6;
 export const P_PREV_INPUT = 7;
 export const P_TOUCH_GAP = 8;
+/** Ticks left in which a jump press is still honoured on landing. */
+export const P_JUMP_BUF = 9;
+/** 1 once the current jump was shortened by releasing the button. */
+export const P_JUMP_CUT = 10;
+/** Shot kind of the current swing (Shot.DRIVE / Shot.LOB). */
+export const P_SWING_KIND = 11;
+/** Ticks left in which an early shot press starts a swing once the previous ends. */
+export const P_KICK_BUF = 12;
+export const P_KICK_BUF_KIND = 13;
+/** 1 when the current swing started in the air (volley path). */
+export const P_SWING_AIR = 14;
 
 export const STATE_SIZE = S_PLAYERS + PLAYER_SIZE * 2;
 

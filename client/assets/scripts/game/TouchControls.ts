@@ -1,6 +1,6 @@
-import { Node } from 'cc';
+import { Color, Graphics, Node } from 'cc';
 import { In } from '../sim/input';
-import { circle, hex, label, makeNode } from './draw';
+import { circle, hex, makeGraphics, makeNode } from './draw';
 
 interface Button {
   readonly player: number;
@@ -12,18 +12,31 @@ interface Button {
 }
 
 const MAX_TOUCHES = 10;
-const BTN_R = 64;
+/** Radii in design px; the action buttons are bigger, like in the genre's best games. */
+const R_MOVE = 70;
+const R_JUMP = 78;
+const R_SHOT = 70;
+const R_LOB = 58;
 /** Touch slop: fingers are bigger than the drawn button. */
-const HIT_SCALE = 1.35;
+const HIT_SCALE = 1.3;
+
+const FACE = hex('#FFFFFF', 64);
+const RING = hex('#FFFFFF', 150);
+const ICON = hex('#FFFFFF', 235);
+const ACCENT: Record<number, Color> = {
+  [In.JUMP]: hex('#4CC9F0', 110),
+  [In.KICK]: hex('#FF6B57', 120),
+  [In.LOB]: hex('#FFD166', 110),
+};
 
 /**
- * Multi-touch virtual pad. Fingers may slide between buttons (left -> right)
- * without lifting. Allocation-free per event.
+ * Multi-touch virtual pad with drawn icons (language-independent).
+ * Fingers may slide between buttons without lifting. Allocation-free per event.
  */
 export class TouchControls {
   readonly root: Node;
   private readonly buttons: Button[] = [];
-  /** touch id -> button index, -1 when free. Touch ids are small integers. */
+  /** touch id -> slot; slot -> button index (-1 when free). */
   private readonly touchIds = new Int32Array(MAX_TOUCHES).fill(-1);
   private readonly touchBtn = new Int32Array(MAX_TOUCHES).fill(-1);
   private twoPlayers = false;
@@ -32,49 +45,52 @@ export class TouchControls {
   constructor(parent: Node) {
     this.root = makeNode('TouchControls', parent);
     for (let p = 0; p < 2; p++) {
-      this.add(p, In.LEFT, '◀');
-      this.add(p, In.RIGHT, '▶');
-      this.add(p, In.JUMP, '▲');
-      this.add(p, In.KICK, '●');
+      this.add(p, In.LEFT, R_MOVE);
+      this.add(p, In.RIGHT, R_MOVE);
+      this.add(p, In.JUMP, R_JUMP);
+      this.add(p, In.KICK, R_SHOT);
+      this.add(p, In.LOB, R_LOB);
     }
   }
 
-  private add(player: number, bit: number, glyph: string): void {
-    const node = makeNode(`Btn${player}_${bit}`, this.root, BTN_R * 2, BTN_R * 2);
-    circle('Bg', node, BTN_R, hex('#FFFFFF', 70), hex('#FFFFFF', 160), 3);
-    label('Glyph', node, glyph, { size: 46, color: hex('#FFFFFF', 230) });
-    this.buttons.push({ player, bit, node, x: 0, y: 0, r: BTN_R });
+  private add(player: number, bit: number, r: number): void {
+    const node = makeNode(`Btn${player}_${bit}`, this.root, r * 2, r * 2);
+    circle('Face', node, r, ACCENT[bit] ?? FACE, RING, 4);
+    drawIcon(makeGraphics('Icon', node), bit, r);
+    this.buttons.push({ player, bit, node, x: 0, y: 0, r });
   }
 
-  /** Single player: move on the left thumb, jump/kick on the right. Two players: one cluster per side. */
+  /**
+   * One player: move on the left thumb; jump / shot / lob fanned around the
+   * right thumb. Two players on one phone: a compact cluster per side.
+   */
   layout(visibleW: number, visibleH: number, twoPlayers: boolean): void {
     this.twoPlayers = twoPlayers;
     const left = -visibleW / 2;
     const right = visibleW / 2;
     const bottom = -visibleH / 2;
-    const m = BTN_R + 22;
-    const gap = BTN_R * 2 + 26;
     for (const b of this.buttons) {
       b.node.active = b.player === 0 || twoPlayers;
       let x = 0;
-      let y = bottom + m;
+      let y = 0;
       if (!twoPlayers) {
-        if (b.bit === In.LEFT) x = left + m;
-        else if (b.bit === In.RIGHT) x = left + m + gap;
-        else if (b.bit === In.KICK) x = right - m;
-        else {
-          x = right - m - gap * 0.85;
-          y = bottom + m + gap * 0.55;
+        switch (b.bit) {
+          case In.LEFT: x = left + 100; y = bottom + 96; break;
+          case In.RIGHT: x = left + 262; y = bottom + 96; break;
+          case In.KICK: x = right - 100; y = bottom + 96; break;
+          case In.LOB: x = right - 250; y = bottom + 80; break;
+          case In.JUMP: x = right - 150; y = bottom + 250; break;
         }
       } else {
-        // Cluster: [◀][▶] bottom row, [▲][●] top row, mirrored for player 1.
         const s = b.player === 0 ? 1 : -1;
-        const edge = b.player === 0 ? left + m : right - m;
-        const col = b.bit === In.LEFT || b.bit === In.JUMP ? 0 : 1;
-        const row = b.bit === In.JUMP || b.bit === In.KICK ? 1 : 0;
-        const c = b.player === 0 ? col : 1 - col;
-        x = edge + s * c * gap;
-        y = bottom + m + row * gap * 0.92;
+        const edge = b.player === 0 ? left : right;
+        switch (b.bit) {
+          case In.LEFT: x = edge + s * (b.player === 0 ? 86 : 230); y = bottom + 86; break;
+          case In.RIGHT: x = edge + s * (b.player === 0 ? 230 : 86); y = bottom + 86; break;
+          case In.JUMP: x = edge + s * 86; y = bottom + 236; break;
+          case In.KICK: x = edge + s * 230; y = bottom + 236; break;
+          case In.LOB: x = edge + s * 360; y = bottom + 160; break;
+        }
       }
       b.x = x;
       b.y = y;
@@ -133,6 +149,7 @@ export class TouchControls {
     return -1;
   }
 
+  /** Nearest button whose (enlarged) circle contains the point. */
   private hit(x: number, y: number): number {
     let best = -1;
     let bestD = Infinity;
@@ -161,11 +178,57 @@ export class TouchControls {
         this.bits[b.player] |= b.bit;
       }
     }
-    for (let i = 0; i < this.buttons.length; i++) {
-      const b = this.buttons[i];
-      const pressed = (this.bits[b.player] & b.bit) !== 0;
-      const s = pressed ? 0.9 : 1;
+    for (const b of this.buttons) {
+      const s = (this.bits[b.player] & b.bit) !== 0 ? 0.88 : 1;
       b.node.setScale(s, s);
     }
+  }
+}
+
+/** Simple vector icons, drawn once. */
+function drawIcon(g: Graphics, bit: number, r: number): void {
+  const k = r / 70;
+  g.lineWidth = 7 * k;
+  g.strokeColor = ICON;
+  g.fillColor = ICON;
+  switch (bit) {
+    case In.LEFT:
+    case In.RIGHT: {
+      const d = bit === In.LEFT ? -1 : 1;
+      g.moveTo(d * 22 * k, 0);
+      g.lineTo(-d * 14 * k, 24 * k);
+      g.lineTo(-d * 14 * k, -24 * k);
+      g.close();
+      g.fill();
+      break;
+    }
+    case In.JUMP:
+      // Double chevron up.
+      for (const oy of [-14, 8]) {
+        g.moveTo(-22 * k, oy * k);
+        g.lineTo(0, (oy + 20) * k);
+        g.lineTo(22 * k, oy * k);
+        g.stroke();
+      }
+      break;
+    case In.KICK:
+      // Ball with speed lines: a hard, flat shot.
+      g.circle(12 * k, 0, 15 * k);
+      g.fill();
+      for (const oy of [-10, 0, 10]) {
+        g.moveTo(-30 * k, oy * k);
+        g.lineTo(-10 * k, oy * k);
+      }
+      g.lineWidth = 5 * k;
+      g.stroke();
+      break;
+    case In.LOB:
+      // High arc ending in a ball: lob / drop.
+      g.lineWidth = 5 * k;
+      g.arc(0, -14 * k, 22 * k, Math.PI * 0.95, Math.PI * 0.05, false);
+      g.stroke();
+      g.circle(21 * k, -16 * k, 9 * k);
+      g.fill();
+      break;
   }
 }

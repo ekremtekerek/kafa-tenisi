@@ -46,7 +46,7 @@ export const BODY_R = 26 * FP;
 export const FOOT_REST_OX = 10 * FP;
 export const FOOT_REST_OY = 12 * FP;
 export const FOOT_REST_R = 14 * FP;
-export const FOOT_KICK_R = 18 * FP;
+export const FOOT_KICK_R = 22 * FP;
 /** Player feet x limits: left player [PLAYER_MIN_X, PLAYER_MAX_X]; right player mirrored. */
 export const PLAYER_MIN_X = HEAD_R;
 export const PLAYER_MAX_X = NET_X - NET_HALF - HEAD_R;
@@ -70,14 +70,16 @@ export const KICK_ACTIVE_TO = 9;
 /** Foot path during the swing in px, for a player facing +x. Indexed by swing tick. */
 export const KICK_PATH_X: readonly number[] = [-6, -2, 6, 16, 26, 34, 40, 42, 40, 34, 26, 18, 12, 8, 6, 6].map((v) => v * FP);
 export const KICK_PATH_Y: readonly number[] = [10, 12, 16, 22, 30, 38, 44, 46, 44, 38, 30, 24, 18, 14, 12, 10].map((v) => v * FP);
-export const KICK_DRIVE_X = 4200;
-export const KICK_DRIVE_Y = 3000;
-export const KICK_LOB_X = 2900;
-export const KICK_LOB_Y = 4300;
-export const KICK_LOB_BELOW_Y = 60 * FP;
-export const KICK_SMASH_X = 5200;
-export const KICK_SMASH_Y = -1500;
-export const KICK_SMASH_ABOVE_Y = NET_H + 30 * FP;
+
+/** Volley path: the swing is lifted this much when it starts in the air. */
+export const KICK_AIR_LIFT = 26 * FP;
+export const KICK_AIR_REACH = 8 * FP;
+/** Input forgiveness (ticks). */
+export const JUMP_BUFFER_TICKS = 6;
+export const KICK_BUFFER_TICKS = 6;
+/** Releasing jump while rising keeps this share of the upward speed (short hop). */
+export const JUMP_CUT_N = 55;
+export const JUMP_CUT_D = 100;
 
 // --- Rules --------------------------------------------------------------------
 export const POINTS_TO_WIN = 7;

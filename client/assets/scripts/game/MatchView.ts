@@ -12,13 +12,11 @@ import {
   FP,
   HEAD_OY,
   HEAD_R,
-  KICK_PATH_X,
-  KICK_PATH_Y,
   NET_H,
   NET_HALF,
   NET_X,
 } from '../sim/constants';
-import { kickFrame } from '../sim/match';
+import { kickFrame, swingFootX, swingFootY } from '../sim/match';
 import { B_X, B_Y, P_X, P_Y, S_BALL, facing, playerBase } from '../sim/state';
 import { circle, hex, label, makeGraphics, makeNode } from './draw';
 
@@ -220,7 +218,7 @@ export class MatchView {
       const f = facing(p);
       const kf = kickFrame(cur, p);
       if (kf >= 0) {
-        v.foot.setPosition((f * KICK_PATH_X[kf]) / FP, KICK_PATH_Y[kf] / FP);
+        v.foot.setPosition((f * swingFootX(cur, p, kf)) / FP, swingFootY(cur, p, kf) / FP);
         v.foot.setScale(1, 1);
       } else {
         v.foot.setPosition((f * FOOT_REST_OX) / FP, FOOT_REST_OY / FP);

@@ -7,6 +7,7 @@ import {
   B_X,
   B_Y,
   P_GROUNDED,
+  P_VY,
   P_KICK_TIMER,
   P_X,
   P_Y,
@@ -90,6 +91,9 @@ export class Bot {
 
     const bx = s[S_BALL + B_X];
     const by = s[S_BALL + B_Y];
+    // Hold jump while rising: a full jump (releasing early makes a short hop).
+    if (s[o + P_GROUNDED] === 0 && s[o + P_VY] > 0) input |= In.JUMP;
+
     const myHalf = p === 0 ? bx < NET_X : bx >= NET_X;
     if (phase === Phase.POINT || !myHalf) return input;
 
@@ -115,9 +119,20 @@ export class Bot {
       by < reachLow + 90 * FP &&
       this.roll() < this.level.kickChance
     ) {
-      input |= In.KICK;
+      input |= this.chooseShot(s);
     }
     return input;
+  }
+
+  /** Lob over an opponent who crowds the net, drop short on one who stays back. */
+  private chooseShot(s: Int32Array): number {
+    if (this.level.smashChance === 0) return this.roll() < 200 ? In.LOB : In.KICK;
+    const opp = playerBase(1 - this.player);
+    const oppToNet = Math.abs(s[opp + P_X] - NET_X);
+    const meToNet = Math.abs(s[playerBase(this.player) + P_X] - NET_X);
+    if (oppToNet < 200 * FP && this.roll() < 700) return In.LOB;
+    if (meToNet < 220 * FP && oppToNet > 420 * FP && this.roll() < 500) return In.LOB; // drop shot
+    return this.roll() < 120 ? In.LOB : In.KICK;
   }
 
   private plan(s: Int32Array): void {

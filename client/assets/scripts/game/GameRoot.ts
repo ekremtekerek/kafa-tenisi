@@ -535,7 +535,7 @@ export class GameRoot extends Component {
     this.setKey(e.keyCode, false);
   }
 
-  /** P1: A/D move, W jump, S or Space kick. P2: arrows move, Up jump, Down or Enter kick. */
+  /** P1: A/D move, W jump, S/Space shot, E lob. P2: arrows move, Up jump, Down/Enter shot, L lob. */
   private setKey(code: KeyCode, down: boolean): void {
     let p = -1;
     let bit = 0;
@@ -545,6 +545,8 @@ export class GameRoot extends Component {
       case KeyCode.KEY_W: p = 0; bit = In.JUMP; break;
       case KeyCode.KEY_S:
       case KeyCode.SPACE: p = 0; bit = In.KICK; break;
+      case KeyCode.KEY_E: p = 0; bit = In.LOB; break;
+      case KeyCode.KEY_L: p = 1; bit = In.LOB; break;
       case KeyCode.ARROW_LEFT: p = 1; bit = In.LEFT; break;
       case KeyCode.ARROW_RIGHT: p = 1; bit = In.RIGHT; break;
       case KeyCode.ARROW_UP: p = 1; bit = In.JUMP; break;
