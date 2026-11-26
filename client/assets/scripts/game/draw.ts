@@ -1,4 +1,4 @@
-import { Color, Graphics, Label, Layers, Node, Sprite, SpriteFrame, UITransform, resources } from 'cc';
+import { Color, Graphics, Label, Layers, Node, Sprite, SpriteFrame, TTFFont, UITransform, resources } from 'cc';
 
 /**
  * Node factories. Every shape is drawn ONCE into a Graphics component and then
@@ -88,6 +88,25 @@ export function roundRect(name: string, parent: Node, w: number, h: number, r: n
   return g.node;
 }
 
+/**
+ * Game font (Luckiest Guy, Apache-2.0) for locales whose every letter it has.
+ * Checked glyph by glyph (tools: docs/ekran/font-karsilastirma.png): it covers
+ * Turkish and Polish; other scripts (Cyrillic, Arabic, CJK, Thai, Devanagari,
+ * Vietnamese) stay on the system font so no word is ever drawn half-and-half.
+ */
+const GAME_FONT_LOCALES = new Set(['tr', 'en', 'de', 'fr', 'es', 'pt', 'it', 'pl', 'nl', 'id']);
+let gameFont: TTFFont | null = null;
+
+export function loadGameFont(locale: string): Promise<void> {
+  if (!GAME_FONT_LOCALES.has(locale)) return Promise.resolve();
+  return new Promise((resolve) => {
+    resources.load('fonts/LuckiestGuy', TTFFont, (err, f) => {
+      if (!err && f) gameFont = f;
+      resolve(); // the system font is a safe fallback
+    });
+  });
+}
+
 export interface LabelOpts {
   size: number;
   color?: Color;
@@ -101,11 +120,18 @@ export interface LabelOpts {
 export function label(name: string, parent: Node, text: string, o: LabelOpts): Label {
   const n = makeNode(name, parent);
   const l = n.addComponent(Label);
-  l.useSystemFont = true; // renders every script on the device (CJK, Arabic, Thai, Devanagari…)
-  l.fontSize = o.size;
-  l.lineHeight = Math.round(o.size * 1.2);
+  if (gameFont) {
+    l.useSystemFont = false;
+    l.font = gameFont;
+  } else {
+    l.useSystemFont = true; // renders every script on the device (CJK, Arabic, Thai, Devanagari…)
+  }
+  // Luckiest Guy draws smaller than the system font at the same size: compensate.
+  const size = gameFont ? Math.round(o.size * 1.18) : o.size;
+  l.fontSize = size;
+  l.lineHeight = Math.round(size * 1.2);
   l.color = o.color ?? Color.WHITE;
-  l.isBold = o.bold ?? true;
+  l.isBold = gameFont ? false : (o.bold ?? true);
   l.horizontalAlign = Label.HorizontalAlign.CENTER;
   l.verticalAlign = Label.VerticalAlign.CENTER;
   l.overflow = Label.Overflow.NONE;
