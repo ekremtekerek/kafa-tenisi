@@ -41,7 +41,7 @@ import {
   createState,
 } from '../sim/state';
 import { Looks } from './character';
-import { label, loadUiFrames, makeNode } from './draw';
+import { isShown, label, loadUiFrames, makeNode, setShown } from './draw';
 import { MatchView, makeBackground, paintBackground } from './MatchView';
 import { type Profile, type ResultMode, applyReward, loadProfile, rewardFor } from './profile';
 import { TouchControls } from './TouchControls';
@@ -217,18 +217,18 @@ export class GameRoot extends Component {
     this.bot = null;
     this.cur = this.state;
     this.hideAll();
-    this.hud.active = false;
+    setShown(this.hud, false);
     this.touch.setVisible(false);
     this.matchView.setMarker(-1, '');
     // The home screen is opaque: the world is not rendered underneath (saves battery).
-    this.matchView.root.active = false;
+    setShown(this.matchView.root, false);
     this.home.setProfile(this.profile);
     this.home.show();
   }
 
   private showWorld(): void {
-    this.matchView.root.active = true;
-    this.hud.active = true;
+    setShown(this.matchView.root, true);
+    setShown(this.hud, true);
     this.touch.setVisible(true);
     this.touch.reset();
     this.shownScoreA = this.shownScoreB = this.shownSeconds = this.shownPhase = -1;
@@ -247,7 +247,7 @@ export class GameRoot extends Component {
     this.prev.set(this.state);
     this.showWorld();
     this.touch.layout(this.visW, this.visH, mode === 'local');
-    this.pauseBtn.active = true;
+    setShown(this.pauseBtn, true);
     this.matchView.setMarker(-1, '');
     const p = this.profile;
     const other = (p.look + 1) % Looks.length;
@@ -267,9 +267,9 @@ export class GameRoot extends Component {
     this.mode = 'online';
     this.running = false;
     this.hideAll();
-    this.hud.active = false;
+    setShown(this.hud, false);
     this.touch.setVisible(false);
-    this.matchView.root.active = false;
+    setShown(this.matchView.root, false);
     this.search.begin(this.myCard());
     const om = new OnlineMatch({
       onStatus: (st) => this.onOnlineStatus(om, st),
@@ -304,7 +304,7 @@ export class GameRoot extends Component {
     this.prev.set(this.cur);
     this.showWorld();
     this.touch.layout(this.visW, this.visH, false);
-    this.pauseBtn.active = false; // a paused peer would freeze the opponent
+    setShown(this.pauseBtn, false); // a paused peer would freeze the opponent
     this.matchView.setMarker(om.seat, t('online.you'));
     this.running = true;
     this.paused = false;
@@ -328,9 +328,9 @@ export class GameRoot extends Component {
         if (this.result.visible) break;
         const msg = t(st === 'desync' ? 'online.desync' : st === 'failed' ? 'online.failed' : 'online.disconnected');
         this.running = false;
-        this.hud.active = false;
+        setShown(this.hud, false);
         this.touch.setVisible(false);
-        this.matchView.root.active = false;
+        setShown(this.matchView.root, false);
         this.vsTimer = 0;
         if (!this.search.visible) this.search.begin(this.myCard());
         this.search.setStatus(msg);
@@ -405,11 +405,11 @@ export class GameRoot extends Component {
       this.onEvents(events);
     }
 
-    if (this.matchView.root.active) {
+    if (isShown(this.matchView.root)) {
       this.updateShake(dt);
       this.matchView.render(this.prev, this.cur, this.acc / STEP, dt);
     }
-    if (this.hud.active) this.updateHud();
+    if (isShown(this.hud)) this.updateHud();
   }
 
   private onEvents(ev: number): void {
@@ -529,7 +529,7 @@ export class GameRoot extends Component {
     }
     if (this.running && !this.paused) {
       const bp = this.pauseBtn.position;
-      if (this.pauseBtn.active && Math.abs(p.x - bp.x) < 60 && Math.abs(p.y - bp.y) < 60) {
+      if (isShown(this.pauseBtn) && Math.abs(p.x - bp.x) < 60 && Math.abs(p.y - bp.y) < 60) {
         this.setPaused(true);
         return;
       }

@@ -14,9 +14,37 @@ export function hex(h: string, a = 255): Color {
   return c;
 }
 
+/**
+ * Hidden nodes stay ACTIVE but move to a layer the camera does not render.
+ * Reason: on native (Cocos 3.8.8, Android) a Graphics that was drawn, then
+ * deactivated and reactivated, renders nothing. Never toggle `active` on
+ * anything that contains Graphics: use setShown().
+ */
+export const HIDDEN_LAYER = 1 << 19;
+const selfHidden = new WeakSet<Node>();
+
+function applyLayer(n: Node, parentHidden: boolean): void {
+  const hidden = parentHidden || selfHidden.has(n);
+  n.layer = hidden ? HIDDEN_LAYER : LAYER;
+  const kids = n.children;
+  for (let i = 0; i < kids.length; i++) applyLayer(kids[i], hidden);
+}
+
+export function setShown(n: Node, v: boolean): void {
+  if (v) selfHidden.delete(n);
+  else selfHidden.add(n);
+  applyLayer(n, !!n.parent && n.parent.layer === HIDDEN_LAYER);
+}
+
+/** True when the node and all its ancestors are shown. */
+export function isShown(n: Node): boolean {
+  return n.layer !== HIDDEN_LAYER;
+}
+
 export function makeNode(name: string, parent: Node, w = 0, h = 0): Node {
   const n = new Node(name);
-  n.layer = LAYER;
+  // Inherit the parent's visibility so children of hidden screens stay hidden.
+  n.layer = parent.layer === HIDDEN_LAYER ? HIDDEN_LAYER : LAYER;
   const t = n.addComponent(UITransform);
   t.setContentSize(w, h);
   parent.addChild(n);

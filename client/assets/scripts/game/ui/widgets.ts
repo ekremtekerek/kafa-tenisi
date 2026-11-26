@@ -1,5 +1,5 @@
 import { Color, Graphics, Label, Node, Vec3 } from 'cc';
-import { hex, label, makeGraphics, makeNode } from '../draw';
+import { hex, isShown, label, makeGraphics, makeNode } from '../draw';
 import { BORDER, DEPTH, RADIUS, Styles, Theme, type ButtonStyle } from './theme';
 
 /**
@@ -100,7 +100,7 @@ export class ButtonGroup {
   }
 
   private contains(b: UiButton, x: number, y: number, origin: Vec3): boolean {
-    if (!b.enabled || !b.node.activeInHierarchy) return false;
+    if (!b.enabled || !isShown(b.node)) return false;
     const p = b.node.getWorldPosition(this.tmp);
     const s = b.node.worldScale;
     const px = p.x - origin.x;

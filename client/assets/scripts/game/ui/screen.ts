@@ -1,5 +1,5 @@
 import { Label, Node, UITransform, Vec3, tween } from 'cc';
-import { makeNode } from '../draw';
+import { isShown, makeNode, setShown } from '../draw';
 import { ButtonGroup } from './widgets';
 
 /** Visible area in canvas-centered design px, with the safe-area insets applied. */
@@ -19,22 +19,22 @@ export abstract class Screen {
 
   constructor(name: string, parent: Node) {
     this.root = makeNode(name, parent);
-    this.root.active = false;
+    setShown(this.root, false);
   }
 
   abstract layout(f: Frame): void;
 
   show(): void {
-    this.root.active = true;
+    setShown(this.root, true);
   }
 
   hide(): void {
     this.group.cancel();
-    this.root.active = false;
+    setShown(this.root, false);
   }
 
   get visible(): boolean {
-    return this.root.active;
+    return isShown(this.root);
   }
 }
 

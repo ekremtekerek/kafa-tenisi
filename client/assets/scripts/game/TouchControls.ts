@@ -1,6 +1,6 @@
 import { Color, Graphics, Node } from 'cc';
 import { In } from '../sim/input';
-import { hex, makeGraphics, makeNode } from './draw';
+import { hex, makeGraphics, makeNode, setShown } from './draw';
 
 interface Button {
   readonly player: number;
@@ -92,16 +92,19 @@ export class TouchControls {
     const right = visibleW / 2;
     const bottom = -visibleH / 2;
     for (const b of this.buttons) {
-      b.node.active = b.player === 0 || twoPlayers;
+      setShown(b.node, b.player === 0 || twoPlayers);
       let x = 0;
       let y = 0;
       if (!twoPlayers) {
+        // Thumbs rest well inside the edges (curved screens, phone cases):
+        // the clusters start ~10% of the width in, never closer than 160 px.
+        const inset = Math.max(160, visibleW * 0.1);
         switch (b.bit) {
-          case In.LEFT: x = left + 100; y = bottom + 96; break;
-          case In.RIGHT: x = left + 262; y = bottom + 96; break;
-          case In.KICK: x = right - 100; y = bottom + 96; break;
-          case In.LOB: x = right - 250; y = bottom + 80; break;
-          case In.JUMP: x = right - 150; y = bottom + 250; break;
+          case In.LEFT: x = left + inset; y = bottom + 110; break;
+          case In.RIGHT: x = left + inset + 175; y = bottom + 110; break;
+          case In.KICK: x = right - inset; y = bottom + 110; break;
+          case In.LOB: x = right - inset - 165; y = bottom + 92; break;
+          case In.JUMP: x = right - inset - 70; y = bottom + 268; break;
         }
       } else {
         const s = b.player === 0 ? 1 : -1;
@@ -121,7 +124,7 @@ export class TouchControls {
   }
 
   setVisible(v: boolean): void {
-    this.root.active = v;
+    setShown(this.root, v);
   }
 
   /** x, y are in canvas-centered UI coordinates. */

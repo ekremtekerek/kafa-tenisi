@@ -1,7 +1,7 @@
 import { Graphics, Label, Node, Vec3, tween } from 'cc';
 import { t } from '../../i18n/i18n';
 import { Looks, makeHead } from '../character';
-import { hex, makeGraphics, makeNode } from '../draw';
+import { hex, makeGraphics, makeNode, setShown } from '../draw';
 import type { Reward } from '../profile';
 import { type Frame, Screen, fit, popIn } from './screen';
 import { Styles, Theme } from './theme';
@@ -90,13 +90,13 @@ export class ResultScreen extends Screen {
 
     const rw = r.reward;
     const show = !!rw && (rw.coins !== 0 || rw.trophies !== 0);
-    this.rewards.active = show;
-    this.levelUp.node.active = !!rw?.levelUp;
+    setShown(this.rewards, show);
+    setShown(this.levelUp.node, !!rw?.levelUp);
     this.countFrom = { coins: 0, trophies: 0 };
     this.countTo = { coins: rw?.coins ?? 0, trophies: rw?.trophies ?? 0 };
     this.countT = 0;
-    this.trophyVal.node.parent!.getChildByName('Trophy')!.active = (rw?.trophies ?? 0) !== 0;
-    this.trophyVal.node.active = (rw?.trophies ?? 0) !== 0;
+    setShown(this.trophyVal.node.parent!.getChildByName('Trophy')!, (rw?.trophies ?? 0) !== 0);
+    setShown(this.trophyVal.node, (rw?.trophies ?? 0) !== 0);
 
     this.show();
     // Ribbon drops in, the rest pops.

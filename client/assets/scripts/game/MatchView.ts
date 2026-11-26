@@ -19,7 +19,7 @@ import { kickFrame, swingFootX, swingFootY } from '../sim/match';
 import { B_X, B_Y, P_VX, P_VY, P_X, P_Y, S_BALL, facing, playerBase } from '../sim/state';
 import { type CharacterNodes, Looks, makeCharacter } from './character';
 import { paintArena } from './arena';
-import { circle, disc, hex, label, makeGraphics, makeNode } from './draw';
+import { circle, disc, hex, label, makeGraphics, makeNode, setShown } from './draw';
 
 const BODY_OY_PX = BODY_OY / FP;
 
@@ -151,14 +151,14 @@ export class MatchView {
   setMarker(seat: number, text: string): void {
     this.markerSeat = seat;
     if (seat < 0) {
-      if (this.marker) this.marker.node.active = false;
+      if (this.marker) setShown(this.marker.node, false);
       return;
     }
     if (!this.marker) {
       this.marker = label('YouMarker', this.root, '', { size: 26, color: hex('#FFD166'), outline: hex('#0B132B'), outlineWidth: 4 });
     }
     this.marker.string = `▼ ${text}`;
-    this.marker.node.active = true;
+    setShown(this.marker.node, true);
   }
 
   /** Places the field box inside the visible area (contain-fit) and returns the scale. */

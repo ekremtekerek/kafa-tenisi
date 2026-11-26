@@ -3,7 +3,7 @@ import { t } from '../../i18n/i18n';
 import { FP, HEAD_OY } from '../../sim/constants';
 import { paintArena } from '../arena';
 import { type CharacterNodes, Looks, makeCharacter } from '../character';
-import { hex, makeGraphics, makeNode } from '../draw';
+import { hex, makeGraphics, makeNode, setShown } from '../draw';
 import { GROUND_PAD, WORLD_H, WORLD_TOP, WORLD_W } from '../MatchView';
 import { type Profile, xpForLevel } from '../profile';
 import { type Frame, Screen, fit, popIn, pulse } from './screen';
@@ -123,7 +123,7 @@ export class HomeScreen extends Screen {
     this.updateDifficulty();
 
     this.toast = text('Toast', this.root, '', 36, Theme.yellow);
-    this.toast.node.active = false;
+    setShown(this.toast.node, false);
   }
 
   private currency(icon: (g: Graphics) => void): { node: Node; value: Label } {
@@ -158,9 +158,9 @@ export class HomeScreen extends Screen {
   private showToast(msg: string): void {
     const n = this.toast.node;
     this.toast.string = msg;
-    n.active = true;
+    setShown(n, true);
     popIn(n, 0, 0.7);
-    tween(n).delay(1.3).call(() => (n.active = false)).start();
+    tween(n).delay(1.3).call(() => setShown(n, false)).start();
   }
 
   setProfile(p: Profile): void {

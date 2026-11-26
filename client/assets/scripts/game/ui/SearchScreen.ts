@@ -2,7 +2,7 @@ import { Graphics, Label, Node, Vec3, tween } from 'cc';
 import { t } from '../../i18n/i18n';
 import type { PlayerCard } from '../../net/protocol';
 import { Looks, makeCharacter } from '../character';
-import { hex, makeGraphics, makeNode } from '../draw';
+import { hex, makeGraphics, makeNode, setShown } from '../draw';
 import { type Frame, Screen, fit, popIn } from './screen';
 import { Styles, Theme } from './theme';
 import { button, chunkyBox, iconTrophy, text } from './widgets';
@@ -90,12 +90,12 @@ export class SearchScreen extends Screen {
       this.oppChar.destroy();
       this.oppChar = null;
     }
-    this.question.active = true;
+    setShown(this.question, true);
     this.status.string = t('online.connecting');
     this.elapsed = 0;
     this.shownSecs = -1;
     this.searching = true;
-    this.cancel.active = true;
+    setShown(this.cancel, true);
     this.show();
     popIn(this.left, 0, 0.8);
     popIn(this.right, 0.08, 0.8);
@@ -122,8 +122,8 @@ export class SearchScreen extends Screen {
   /** Opponent found: reveal the card with a little punch. */
   found(opp: PlayerCard): void {
     this.searching = false;
-    this.cancel.active = false;
-    this.question.active = false;
+    setShown(this.cancel, false);
+    setShown(this.question, false);
     const c = makeCharacter(this.right, Looks[opp.look % Looks.length], -1, 'OppChar');
     c.root.setScale(1.4, 1.4);
     c.root.setPosition(0, -125);
