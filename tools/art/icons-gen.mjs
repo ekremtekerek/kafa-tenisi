@@ -40,6 +40,7 @@ export const ICONS = {
   album: 'a blue sticker album book half open with colorful stickers',
   career: 'a golden fist trophy statue on a small podium',
   play: 'a big glossy red tennis racket with white strings diagonally, a yellow-green tennis ball flying beside it with motion speed lines',
+  chat: 'two overlapping glossy speech bubbles, a big blue one and a smaller green one in front with a red heart inside',
   chest: 'a wooden treasure chest with gold trims, lid slightly open with golden light',
   lock: 'a chunky golden padlock',
   energy: 'a bright yellow lightning bolt',

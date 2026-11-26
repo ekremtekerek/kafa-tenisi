@@ -74,7 +74,7 @@ export class HomeScreen extends Screen {
     pedestal(this.center);
     this.hero = makeCharacter(this.center, Looks[0], 1, 'Hero');
     this.hero.root.setScale(2.6, 2.6);
-    this.hero.root.setPosition(0, 70);
+    this.hero.root.setPosition(0, 26);
     const plate = makeNode('Plate', this.center, 300, 64);
     plate.setPosition(0, -36);
     const pg = makeGraphics('Bg', plate);
@@ -104,7 +104,7 @@ export class HomeScreen extends Screen {
     // Left: offers. Right: rewards and social.
     const side = (name: IconName, key: string) => slateButton(this.group, this.root, name, t(key), SIDE_W, SIDE_H, soon, 96, 26);
     this.leftCol.push(side('noads', 'lobby.noAds'), side('crown', 'lobby.clubCard'), side('shop', 'tab.shop'));
-    this.rightCol.push(side('calendar', 'lobby.daily'), side('video', 'lobby.watch'), side('news', 'lobby.news'), side('friends', 'lobby.social'));
+    this.rightCol.push(side('calendar', 'lobby.daily'), side('video', 'lobby.watch'), side('news', 'lobby.news'), side('chat', 'lobby.social'));
 
     // Mode cards: practice vs bot (big), local 2P and event (small).
     this.modeCard = this.makeModeCard(() => actions.bot(this.difficulty));
@@ -180,7 +180,7 @@ export class HomeScreen extends Screen {
   private makeSmallCard(iconName: IconName, label: string, onTap: () => void): UiButton {
     const w = (CARD_W - 20) / 2;
     const b = textButton(this.group, this.root, '', w, SMALL_H, Tones.slate, onTap);
-    icon(iconName, b.face, SMALL_H * 1.05).setPosition(-w / 2 + 62, 8);
+    icon(iconName, b.face, SMALL_H * 1.3).setPosition(-w / 2 + 70, 10);
     const c = caption(b.face, label.toLocaleUpperCase(), 34, w - 140);
     c.node.setPosition(52, 0);
     return b;

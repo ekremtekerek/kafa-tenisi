@@ -156,7 +156,7 @@ const frames: { disc: SpriteFrame | null; ring: SpriteFrame | null; white: Sprit
 
 /** Toon-shaded icons rendered by tools/blender/icons.py (resources/icons). */
 /** Painted icon set (tools/art/icons-gen.mjs): one style family. */
-export const ICONS = ['coin', 'gem', 'trophy', 'star', 'ball', 'chest', 'lock', 'shield', 'cards', 'gear', 'gift', 'medal', 'noads', 'crown', 'shop', 'calendar', 'video', 'news', 'friends', 'powers', 'quests', 'wheel', 'coach', 'team', 'album', 'career', 'play', 'energy'] as const;
+export const ICONS = ['coin', 'gem', 'trophy', 'star', 'ball', 'chest', 'lock', 'shield', 'cards', 'gear', 'gift', 'medal', 'noads', 'crown', 'shop', 'calendar', 'video', 'news', 'friends', 'powers', 'quests', 'wheel', 'coach', 'team', 'album', 'career', 'play', 'energy', 'chat'] as const;
 export type IconName = (typeof ICONS)[number];
 const iconFrames = new Map<IconName, SpriteFrame>();
 
@@ -223,7 +223,10 @@ export function backdrop(name: BackdropName, parent: Node): Node | null {
 export function icon(name: IconName, parent: Node, size: number): Node {
   const f = iconFrames.get(name);
   if (!f) return makeNode('Icon_' + name, parent, size, size);
-  return spriteNode('Icon_' + name, parent, size, size, f, Color.WHITE);
+  const n = spriteNode('Icon_' + name, parent, size, size, f, Color.WHITE);
+  // Icons are padded squares (tools/art/ingest.mjs): auto-trim would squash wide art.
+  n.getComponent(Sprite)!.trim = false;
+  return n;
 }
 
 function frame(n: keyof typeof frames): SpriteFrame {
