@@ -39,6 +39,33 @@ export interface PlayerCard {
   gear?: [number, number, number, number];
   /** Kit colour variant (0 = original). */
   kit?: number;
+  /** Country (ISO 3166 alpha-2, lower case; 'xx' unknown) for the flag. */
+  cc?: string;
+}
+
+export type BoardPeriod = 'week' | 'month' | 'all';
+
+export interface BoardRow {
+  rank: number;
+  name: string;
+  cc: string;
+  look: number;
+  /** Points of the period (all time: trophies). */
+  points: number;
+  /** All-time trophies (for the league badge). */
+  trophies: number;
+  /** This row is the asker. */
+  me: boolean;
+}
+
+/** A month-end ranking prize waiting to be collected. */
+export interface MonthlyPrize {
+  pid: number;
+  /** 'm2026-11' */
+  period: string;
+  rank: number;
+  gems: number;
+  pack: number;
 }
 
 /** 1v1 or 2v2 (seats 0 and 2 play left, 1 and 3 right). */
@@ -58,7 +85,7 @@ export interface RoomMember {
 }
 
 /** Card fields as sent by a client (validated by the server). */
-export type CardMsg = { name?: string; trophies?: number; look?: number; lvl?: number; form?: string; pw?: [number, number]; acc?: number[]; gear?: number[]; kit?: number };
+export type CardMsg = { name?: string; trophies?: number; look?: number; lvl?: number; form?: string; pw?: [number, number]; acc?: number[]; gear?: number[]; kit?: number; cc?: string };
 
 /** Client -> server control messages. */
 export type ClientMsg =
@@ -71,7 +98,14 @@ export type ClientMsg =
   /** Host: start the friendly match, or queue the party for 2v2. */
   | { t: 'roomStart' }
   | { t: 'leave' }
-  | { t: 'ping'; c: number };
+  | { t: 'ping'; c: number }
+  /** Sign in for rankings: id is public, token stays on the phone. */
+  | ({ t: 'auth'; id: string; token: string } & CardMsg)
+  /** Match over: the team (0/1) this client saw win. Rated when both teams agree. */
+  | { t: 'result'; matchId: string; winner: number }
+  | { t: 'board'; period: BoardPeriod }
+  | { t: 'prizes' }
+  | { t: 'claim'; pid: number };
 
 /** Server -> client control messages. */
 export type ServerMsg =
@@ -84,6 +118,13 @@ export type ServerMsg =
   | { t: 'playerLeft'; seat: number }
   | { t: 'room'; code: string; kind: RoomKind; host: boolean; you: number; members: RoomMember[] }
   | { t: 'roomError'; code: 'notFound' | 'full' | 'teams' }
+  /** Signed in: the server's trophy count is the truth for online play. */
+  | { t: 'authed'; trophies: number }
+  | { t: 'authFail' }
+  | { t: 'rated'; trophies: number }
+  | { t: 'board'; period: BoardPeriod; rows: BoardRow[]; me: { rank: number; points: number } }
+  | { t: 'prizes'; list: MonthlyPrize[] }
+  | { t: 'claimed'; pid: number; ok: boolean }
   | { t: 'desync'; tick: number }
   | { t: 'pong'; c: number }
   | { t: 'error'; code: string };

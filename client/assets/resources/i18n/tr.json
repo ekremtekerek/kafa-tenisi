@@ -311,5 +311,17 @@
   "stadium.next": "Sıradaki: {name} ({league} ligi ya da {lvl}. seviye)",
   "inbox.stadium1": "Yeni stadyum açıldı: Şehir Arenası!",
   "inbox.stadium2": "Yeni stadyum açıldı: Ulusal Stadyum!",
-  "inbox.stadium3": "Yeni stadyum açıldı: Şampiyonlar Arenası!"
+  "inbox.stadium3": "Yeni stadyum açıldı: Şampiyonlar Arenası!",
+  "lobby.ranking": "Sıralama",
+  "rank.title": "Sıralama",
+  "rank.week": "Haftalık",
+  "rank.month": "Aylık",
+  "rank.all": "Tüm Zamanlar",
+  "rank.info.week": "Bu haftanın en iyileri (çevrim içi galibiyetler)",
+  "rank.info.month": "Ay sonunda ilk 10 ödül alır · 1.: 300 elmas + Efsanevi paket",
+  "rank.info.all": "En çok kupası olanlar",
+  "rank.endsIn": "Bitişe {t}",
+  "rank.offline": "Sunucuya bağlanılamadı",
+  "rank.empty": "Henüz sıralamada kimse yok. İlk sen ol!",
+  "inbox.monthly": "Aylık sıralamada {n}. oldun! Ödülün:"
 }

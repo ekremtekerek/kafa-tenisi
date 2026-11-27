@@ -311,5 +311,17 @@
   "stadium.next": "Next: {name} ({league} league or level {lvl})",
   "inbox.stadium1": "New stadium unlocked: City Arena!",
   "inbox.stadium2": "New stadium unlocked: National Stadium!",
-  "inbox.stadium3": "New stadium unlocked: Champions Arena!"
+  "inbox.stadium3": "New stadium unlocked: Champions Arena!",
+  "lobby.ranking": "Rankings",
+  "rank.title": "Rankings",
+  "rank.week": "Weekly",
+  "rank.month": "Monthly",
+  "rank.all": "All Time",
+  "rank.info.week": "Best of this week (online wins)",
+  "rank.info.month": "Top 10 win prizes at month end · 1st: 300 gems + Legendary pack",
+  "rank.info.all": "Most trophies ever",
+  "rank.endsIn": "Ends in {t}",
+  "rank.offline": "Could not reach the server",
+  "rank.empty": "Nobody ranked yet. Be the first!",
+  "inbox.monthly": "You finished #{n} in the monthly rankings! Your prize:"
 }

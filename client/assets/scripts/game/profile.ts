@@ -65,6 +65,10 @@ export interface Profile {
   /** Gift box: prizes waiting to be collected (welcome, level-ups). */
   inbox?: InboxItem[];
   welcomed?: boolean;
+  /** Ranking sign-in (id public, token private), made once per install. */
+  net?: { id: string; token: string };
+  /** Country for the flag (ISO alpha-2, lower case). */
+  cc?: string;
   /** Owned accessories by id (meta/accessories.ts). */
   acc?: Record<string, OwnedAcc>;
   /** Worn accessory id per category (the look only). */
@@ -714,4 +718,29 @@ export function applyReward(p: Profile, r: Reward, mode: ResultMode, won: boolea
   const stadiumNow = stadiumFor(p.trophies, p.level);
   if (stadiumNow > stadiumBefore) addInbox(p, `inbox.stadium${stadiumNow}`, { gems: 10 * stadiumNow });
   return { ...r, levelUp };
+}
+
+/** Random lower-case hex (ranking credentials; Math.random is enough for a game id). */
+function hexId(len: number): string {
+  let s = '';
+  while (s.length < len) s += Math.floor(Math.random() * 0x100000000).toString(16).padStart(8, '0');
+  return s.slice(0, len);
+}
+
+/** This phone's ranking identity (created on first use). */
+export function identity(p: Profile): { id: string; token: string } {
+  if (!p.net) {
+    p.net = { id: hexId(24), token: hexId(48) };
+    saveProfile(p);
+  }
+  return p.net;
+}
+
+/** The player's country (detected once, then kept). */
+export function country(p: Profile, detect: () => string): string {
+  if (!p.cc) {
+    p.cc = detect();
+    saveProfile(p);
+  }
+  return p.cc;
 }

@@ -311,5 +311,17 @@
   "stadium.next": "Berikutnya: {name} (liga {league} atau level {lvl})",
   "inbox.stadium1": "Stadion baru terbuka: Arena Kota!",
   "inbox.stadium2": "Stadion baru terbuka: Stadion Nasional!",
-  "inbox.stadium3": "Stadion baru terbuka: Arena Juara!"
+  "inbox.stadium3": "Stadion baru terbuka: Arena Juara!",
+  "lobby.ranking": "Peringkat",
+  "rank.title": "Peringkat",
+  "rank.week": "Mingguan",
+  "rank.month": "Bulanan",
+  "rank.all": "Sepanjang Masa",
+  "rank.info.week": "Terbaik minggu ini (menang online)",
+  "rank.info.month": "10 besar dapat hadiah di akhir bulan · #1: 300 permata + paket Legendaris",
+  "rank.info.all": "Trofi terbanyak",
+  "rank.endsIn": "Berakhir {t}",
+  "rank.offline": "Tidak dapat terhubung ke server",
+  "rank.empty": "Belum ada yang masuk peringkat. Jadilah yang pertama!",
+  "inbox.monthly": "Kamu peringkat {n} bulanan! Hadiahmu:"
 }

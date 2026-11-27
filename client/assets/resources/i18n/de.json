@@ -311,5 +311,17 @@
   "stadium.next": "Nächstes: {name} (Liga {league} oder Level {lvl})",
   "inbox.stadium1": "Neues Stadion freigeschaltet: Stadtarena!",
   "inbox.stadium2": "Neues Stadion freigeschaltet: Nationalstadion!",
-  "inbox.stadium3": "Neues Stadion freigeschaltet: Champions-Arena!"
+  "inbox.stadium3": "Neues Stadion freigeschaltet: Champions-Arena!",
+  "lobby.ranking": "Rangliste",
+  "rank.title": "Rangliste",
+  "rank.week": "Wöchentlich",
+  "rank.month": "Monatlich",
+  "rank.all": "Allzeit",
+  "rank.info.week": "Die Besten dieser Woche (Online-Siege)",
+  "rank.info.month": "Top 10 gewinnen am Monatsende · Platz 1: 300 Edelsteine + Legendäres Paket",
+  "rank.info.all": "Die meisten Trophäen",
+  "rank.endsIn": "Endet in {t}",
+  "rank.offline": "Server nicht erreichbar",
+  "rank.empty": "Noch niemand in der Rangliste. Sei der Erste!",
+  "inbox.monthly": "Du bist Platz {n} der Monatsrangliste! Dein Preis:"
 }

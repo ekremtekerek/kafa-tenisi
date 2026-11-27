@@ -23,6 +23,14 @@ export interface OnlineEvents {
   /** Private room changed (members, teams, host). */
   onRoom?(room: RoomInfo): void;
   onRoomError?(code: string): void;
+  /** The server's trophy count for this player (after sign-in or a rated match). */
+  onTrophies?(trophies: number): void;
+}
+
+/** Ranking credentials kept on the phone. */
+export interface Identity {
+  id: string;
+  token: string;
 }
 
 /** How to get into a match. */
@@ -47,6 +55,7 @@ export class OnlineMatch {
   /** Seat that left a 2v2 match (-1 unknown). */
   leftSeat = -1;
   room: RoomInfo | null = null;
+  matchId = '';
   private nextChecksum = CHECKSUM_EVERY;
   private readonly events: OnlineEvents;
 
@@ -57,13 +66,18 @@ export class OnlineMatch {
   opponent: PlayerCard = { name: '', trophies: 0, look: 0, lvl: 1 };
   private me: PlayerCard = { name: '', trophies: 0, look: 0, lvl: 1 };
 
-  async connect(url: string, me?: PlayerCard, entry: Entry = { queue: '1v1' }): Promise<void> {
+  async connect(url: string, me?: PlayerCard, entry: Entry = { queue: '1v1' }, identity?: Identity): Promise<void> {
     this.set('connecting');
     if (me) this.me = me;
     try {
       await this.net.connect(url, {
         onQueued: () => this.set('queued'),
-        onStart: (seat, _seed, _id, opponent, mode, players, friendly) => this.begin(seat, opponent, mode, players, friendly),
+        onStart: (seat, _seed, id, opponent, mode, players, friendly) => {
+          this.matchId = id;
+          this.begin(seat, opponent, mode, players, friendly);
+        },
+        onAuthed: (tr) => this.events.onTrophies?.(tr),
+        onRated: (tr) => this.events.onTrophies?.(tr),
         onRemoteInput: (t, i, seat) => this.session?.receiveRemote(t, i, seat),
         onOpponentLeft: () => this.set('opponentLeft'),
         onPlayerLeft: (seat) => {
@@ -81,6 +95,8 @@ export class OnlineMatch {
           if (this.status === 'playing' || this.status === 'queued' || this.status === 'connecting' || this.status === 'room') this.set('disconnected');
         },
       });
+      // Signed in first, so the match can be rated.
+      if (identity) this.net.auth(identity.id, identity.token, me);
       if ('queue' in entry) this.net.queue(me, entry.queue);
       else if ('create' in entry) this.net.roomCreate(entry.create, me);
       else this.net.roomJoin(entry.join, me);
@@ -112,6 +128,11 @@ export class OnlineMatch {
       this.nextChecksum += CHECKSUM_EVERY;
     }
     return ok;
+  }
+
+  /** Match over: tell the server which team won (rated when both teams agree). */
+  reportResult(winnerTeam: number): void {
+    if (this.matchId) this.net.result(this.matchId, winnerTeam);
   }
 
   close(): void {

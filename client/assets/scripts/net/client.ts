@@ -8,7 +8,10 @@ import {
   encodeInput,
   readU32,
   type ClientMsg,
+  type BoardPeriod,
+  type BoardRow,
   type MatchMode,
+  type MonthlyPrize,
   type PlayerCard,
   type RoomKind,
   type RoomMember,
@@ -24,6 +27,13 @@ export interface NetHandlers {
   onPlayerLeft?(seat: number): void;
   onRoom?(room: { code: string; kind: RoomKind; host: boolean; you: number; members: RoomMember[] }): void;
   onRoomError?(code: string): void;
+  /** Rankings: signed in (server trophies), refused, a rated result, a board, prizes. */
+  onAuthed?(trophies: number): void;
+  onAuthFail?(): void;
+  onRated?(trophies: number): void;
+  onBoard?(period: BoardPeriod, rows: BoardRow[], me: { rank: number; points: number }): void;
+  onPrizes?(list: MonthlyPrize[]): void;
+  onClaimed?(pid: number, ok: boolean): void;
   onDesync?(tick: number): void;
   onClosed?(): void;
 }
@@ -86,6 +96,28 @@ export class NetClient {
     this.sendJson({ t: 'roomStart' });
   }
 
+  /** Signs in for rankings (send before queueing so the match is rated). */
+  auth(id: string, token: string, card?: PlayerCard): void {
+    this.sendJson({ t: 'auth', id, token, ...card });
+  }
+
+  /** Match over: which team this client saw win. */
+  result(matchId: string, winner: number): void {
+    this.sendJson({ t: 'result', matchId, winner });
+  }
+
+  board(period: BoardPeriod): void {
+    this.sendJson({ t: 'board', period });
+  }
+
+  prizes(): void {
+    this.sendJson({ t: 'prizes' });
+  }
+
+  claim(pid: number): void {
+    this.sendJson({ t: 'claim', pid });
+  }
+
   leave(): void {
     this.sendJson({ t: 'leave' });
   }
@@ -146,6 +178,24 @@ export class NetClient {
         break;
       case 'roomError':
         this.handlers.onRoomError?.(m.code);
+        break;
+      case 'authed':
+        this.handlers.onAuthed?.(m.trophies);
+        break;
+      case 'authFail':
+        this.handlers.onAuthFail?.();
+        break;
+      case 'rated':
+        this.handlers.onRated?.(m.trophies);
+        break;
+      case 'board':
+        this.handlers.onBoard?.(m.period, m.rows, m.me);
+        break;
+      case 'prizes':
+        this.handlers.onPrizes?.(m.list);
+        break;
+      case 'claimed':
+        this.handlers.onClaimed?.(m.pid, m.ok);
         break;
       case 'desync':
         this.handlers.onDesync?.(m.tick);

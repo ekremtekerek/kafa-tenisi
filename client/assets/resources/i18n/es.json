@@ -311,5 +311,17 @@
   "stadium.next": "Siguiente: {name} (liga {league} o nivel {lvl})",
   "inbox.stadium1": "¡Nuevo estadio desbloqueado: Arena urbana!",
   "inbox.stadium2": "¡Nuevo estadio desbloqueado: Estadio nacional!",
-  "inbox.stadium3": "¡Nuevo estadio desbloqueado: Arena de campeones!"
+  "inbox.stadium3": "¡Nuevo estadio desbloqueado: Arena de campeones!",
+  "lobby.ranking": "Clasificación",
+  "rank.title": "Clasificación",
+  "rank.week": "Semanal",
+  "rank.month": "Mensual",
+  "rank.all": "Histórico",
+  "rank.info.week": "Los mejores de la semana (victorias online)",
+  "rank.info.month": "El top 10 gana premios a fin de mes · 1.º: 300 gemas + sobre Legendario",
+  "rank.info.all": "Más trofeos",
+  "rank.endsIn": "Termina en {t}",
+  "rank.offline": "No se pudo conectar al servidor",
+  "rank.empty": "Aún no hay nadie. ¡Sé el primero!",
+  "inbox.monthly": "¡Quedaste {n}.º en la clasificación mensual! Tu premio:"
 }

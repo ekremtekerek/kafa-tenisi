@@ -1,3 +1,8 @@
 node_modules/
 *.log
 server/node_modules/
+
+# ranking database (server)
+*.db
+*.db-wal
+*.db-shm

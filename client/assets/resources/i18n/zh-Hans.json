@@ -311,5 +311,17 @@
   "stadium.next": "下一个：{name}（{league}联赛或 {lvl} 级）",
   "inbox.stadium1": "新球场解锁：城市竞技场！",
   "inbox.stadium2": "新球场解锁：国家体育场！",
-  "inbox.stadium3": "新球场解锁：冠军竞技场！"
+  "inbox.stadium3": "新球场解锁：冠军竞技场！",
+  "lobby.ranking": "排行榜",
+  "rank.title": "排行榜",
+  "rank.week": "周榜",
+  "rank.month": "月榜",
+  "rank.all": "总榜",
+  "rank.info.week": "本周最佳（在线胜场）",
+  "rank.info.month": "月底前 10 名获奖 · 第 1 名：300 宝石 + 传奇卡包",
+  "rank.info.all": "奖杯最多",
+  "rank.endsIn": "{t} 后结束",
+  "rank.offline": "无法连接服务器",
+  "rank.empty": "还没有人上榜，快来当第一！",
+  "inbox.monthly": "你获得月榜第 {n} 名！奖励："
 }

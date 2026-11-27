@@ -1,0 +1,183 @@
+import { createHash } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import type { BoardPeriod, BoardRow, MonthlyPrize, PlayerCard } from '../../client/assets/scripts/net/protocol';
+
+/**
+ * Persistent rankings (SQLite, built into Node).
+ *
+ * Points only come from ONLINE matches the server itself saw end (both sides
+ * reported the same winner, or someone left): a client can never post a score.
+ * Each player keeps an all-time trophy count plus points per week and month.
+ * When a month is over its top 10 get prizes, collected from the game's inbox.
+ */
+
+/** Trophy change per result (same as the client's online reward). */
+export const WIN_POINTS = 30;
+export const LOSS_POINTS = -15;
+export const BOARD_SIZE = 100;
+
+/** Prize for monthly rank r (1-based): the champion gets the most. */
+export function monthlyPrize(rank: number): { gems: number; pack: number } | null {
+  if (rank === 1) return { gems: 300, pack: 3 };
+  if (rank <= 3) return { gems: 150, pack: 2 };
+  if (rank <= 10) return { gems: 50, pack: 1 };
+  return null;
+}
+
+/** UTC week number since the epoch, weeks start on Monday. */
+export function weekKey(now: number): string {
+  return `w${Math.floor((Math.floor(now / 86_400_000) + 3) / 7)}`;
+}
+
+export function monthKey(now: number): string {
+  const d = new Date(now);
+  return `m${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+function prevMonthKey(now: number): string {
+  const d = new Date(now);
+  return monthKey(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - 1);
+}
+
+const hash = (s: string) => createHash('sha256').update(s).digest('hex');
+
+export class Ranking {
+  private readonly db: DatabaseSync;
+  private readonly clock: () => number;
+
+  constructor(file = ':memory:', clock: () => number = Date.now) {
+    this.clock = clock;
+    this.db = new DatabaseSync(file);
+    this.db.exec(`
+      PRAGMA journal_mode = WAL;
+      PRAGMA synchronous = NORMAL;
+      CREATE TABLE IF NOT EXISTS players (
+        id TEXT PRIMARY KEY, token TEXT NOT NULL, name TEXT NOT NULL, cc TEXT NOT NULL,
+        look INTEGER NOT NULL, trophies INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0,
+        updated INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS scores (
+        period TEXT NOT NULL, id TEXT NOT NULL, points INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (period, id));
+      CREATE INDEX IF NOT EXISTS scores_rank ON scores (period, points DESC);
+      CREATE INDEX IF NOT EXISTS players_rank ON players (trophies DESC);
+      CREATE TABLE IF NOT EXISTS prizes (
+        pid INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, period TEXT NOT NULL, rank INTEGER NOT NULL,
+        gems INTEGER NOT NULL, pack INTEGER NOT NULL, claimed INTEGER NOT NULL DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+    `);
+  }
+
+  close(): void {
+    this.db.close();
+  }
+
+  /**
+   * Signs a player in. A new id is registered with its token; a known id must
+   * show the same token (ids are public on the boards, tokens never leave the
+   * phone). Returns the player's server trophies, or null if refused.
+   */
+  auth(id: string, token: string, card: PlayerCard): number | null {
+    if (!/^[a-f0-9]{16,32}$/.test(id) || !/^[a-f0-9]{32,64}$/.test(token)) return null;
+    const row = this.db.prepare('SELECT token, trophies FROM players WHERE id = ?').get(id) as { token: string; trophies: number } | undefined;
+    const now = this.clock();
+    if (!row) {
+      this.db.prepare('INSERT INTO players (id, token, name, cc, look, updated) VALUES (?, ?, ?, ?, ?, ?)').run(id, hash(token), card.name, card.cc ?? 'xx', card.look, now);
+      return 0;
+    }
+    if (row.token !== hash(token)) return null;
+    this.db.prepare('UPDATE players SET name = ?, cc = ?, look = ?, updated = ? WHERE id = ?').run(card.name, card.cc ?? 'xx', card.look, now, id);
+    return row.trophies;
+  }
+
+  /** A rated result: winners and losers by player id. Returns new trophies per id. */
+  record(winners: string[], losers: string[]): Map<string, number> {
+    const now = this.clock();
+    const periods = [weekKey(now), monthKey(now)];
+    const out = new Map<string, number>();
+    const apply = (id: string, won: boolean) => {
+      const d = won ? WIN_POINTS : LOSS_POINTS;
+      this.db.prepare('UPDATE players SET trophies = MAX(0, trophies + ?), wins = wins + ?, updated = ? WHERE id = ?').run(d, won ? 1 : 0, now, id);
+      for (const period of periods) {
+        this.db
+          .prepare('INSERT INTO scores (period, id, points, wins) VALUES (?, ?, MAX(0, ?), ?) ON CONFLICT(period, id) DO UPDATE SET points = MAX(0, points + ?), wins = wins + ?')
+          .run(period, id, d, won ? 1 : 0, d, won ? 1 : 0);
+      }
+      const r = this.db.prepare('SELECT trophies FROM players WHERE id = ?').get(id) as { trophies: number } | undefined;
+      if (r) out.set(id, r.trophies);
+    };
+    // One transaction per result: a single disk sync, and all-or-nothing.
+    this.db.exec('BEGIN');
+    try {
+      for (const id of winners) apply(id, true);
+      for (const id of losers) apply(id, false);
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+    return out;
+  }
+
+  /** Top players of a period plus the asker's own rank (0 = unranked). */
+  board(period: BoardPeriod, me: string | null): { rows: BoardRow[]; me: { rank: number; points: number } } {
+    this.settleMonths();
+    const now = this.clock();
+    const key = period === 'week' ? weekKey(now) : period === 'month' ? monthKey(now) : null;
+    type Row = { id: string; name: string; cc: string; look: number; points: number; trophies: number };
+    const rows = (
+      key
+        ? this.db
+            .prepare('SELECT p.id, p.name, p.cc, p.look, s.points, p.trophies FROM scores s JOIN players p ON p.id = s.id WHERE s.period = ? AND s.points > 0 ORDER BY s.points DESC, p.updated ASC LIMIT ?')
+            .all(key, BOARD_SIZE)
+        : this.db.prepare('SELECT id, name, cc, look, trophies AS points, trophies FROM players WHERE trophies > 0 ORDER BY trophies DESC, updated ASC LIMIT ?').all(BOARD_SIZE)
+    ) as Row[];
+    let mine = { rank: 0, points: 0 };
+    if (me) {
+      const pts = key
+        ? ((this.db.prepare('SELECT points FROM scores WHERE period = ? AND id = ?').get(key, me) as { points: number } | undefined)?.points ?? 0)
+        : ((this.db.prepare('SELECT trophies FROM players WHERE id = ?').get(me) as { trophies: number } | undefined)?.trophies ?? 0);
+      if (pts > 0) {
+        const above = key
+          ? (this.db.prepare('SELECT COUNT(*) AS n FROM scores WHERE period = ? AND points > ?').get(key, pts) as { n: number }).n
+          : (this.db.prepare('SELECT COUNT(*) AS n FROM players WHERE trophies > ?').get(pts) as { n: number }).n;
+        mine = { rank: above + 1, points: pts };
+      }
+    }
+    return {
+      rows: rows.map((r, i) => ({ rank: i + 1, name: r.name, cc: r.cc, look: r.look, points: r.points, trophies: r.trophies, me: r.id === me })),
+      me: mine,
+    };
+  }
+
+  /** Awards last month's top 10 once (lazy: on the first board request of a new month). */
+  settleMonths(): void {
+    const prev = prevMonthKey(this.clock());
+    const done = this.db.prepare('SELECT v FROM meta WHERE k = ?').get(`settled:${prev}`);
+    if (done) return;
+    const top = this.db.prepare('SELECT id FROM scores WHERE period = ? AND points > 0 ORDER BY points DESC LIMIT 10').all(prev) as { id: string }[];
+    top.forEach((r, i) => {
+      const p = monthlyPrize(i + 1);
+      if (p) this.db.prepare('INSERT INTO prizes (id, period, rank, gems, pack) VALUES (?, ?, ?, ?, ?)').run(r.id, prev, i + 1, p.gems, p.pack);
+    });
+    this.db.prepare('INSERT INTO meta (k, v) VALUES (?, ?)').run(`settled:${prev}`, String(this.clock()));
+  }
+
+  /** Unclaimed monthly prizes of a player. */
+  prizes(id: string): MonthlyPrize[] {
+    this.settleMonths();
+    return (this.db.prepare('SELECT pid, period, rank, gems, pack FROM prizes WHERE id = ? AND claimed = 0').all(id) as { pid: number; period: string; rank: number; gems: number; pack: number }[]).map((r) => ({
+      pid: r.pid,
+      period: r.period,
+      rank: r.rank,
+      gems: r.gems,
+      pack: r.pack,
+    }));
+  }
+
+  /** Marks a prize collected; false if it was not this player's or already taken. */
+  claim(id: string, pid: number): boolean {
+    const r = this.db.prepare('UPDATE prizes SET claimed = 1 WHERE pid = ? AND id = ? AND claimed = 0').run(pid, id);
+    return Number(r.changes) === 1;
+  }
+}
+

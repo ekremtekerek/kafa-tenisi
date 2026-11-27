@@ -311,5 +311,17 @@
   "stadium.next": "下一個：{name}（{league}聯賽或 {lvl} 級）",
   "inbox.stadium1": "新球場解鎖：城市競技場！",
   "inbox.stadium2": "新球場解鎖：國家體育場！",
-  "inbox.stadium3": "新球場解鎖：冠軍競技場！"
+  "inbox.stadium3": "新球場解鎖：冠軍競技場！",
+  "lobby.ranking": "排行榜",
+  "rank.title": "排行榜",
+  "rank.week": "週榜",
+  "rank.month": "月榜",
+  "rank.all": "總榜",
+  "rank.info.week": "本週最佳（線上勝場）",
+  "rank.info.month": "月底前 10 名獲獎 · 第 1 名：300 寶石 + 傳奇卡包",
+  "rank.info.all": "獎盃最多",
+  "rank.endsIn": "{t} 後結束",
+  "rank.offline": "無法連線伺服器",
+  "rank.empty": "還沒有人上榜，快來當第一！",
+  "inbox.monthly": "你獲得月榜第 {n} 名！獎勵："
 }

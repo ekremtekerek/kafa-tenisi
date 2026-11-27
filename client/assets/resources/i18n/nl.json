@@ -311,5 +311,17 @@
   "stadium.next": "Volgende: {name} ({league}-competitie of level {lvl})",
   "inbox.stadium1": "Nieuw stadion ontgrendeld: Stadsarena!",
   "inbox.stadium2": "Nieuw stadion ontgrendeld: Nationaal stadion!",
-  "inbox.stadium3": "Nieuw stadion ontgrendeld: Kampioensarena!"
+  "inbox.stadium3": "Nieuw stadion ontgrendeld: Kampioensarena!",
+  "lobby.ranking": "Ranglijst",
+  "rank.title": "Ranglijst",
+  "rank.week": "Wekelijks",
+  "rank.month": "Maandelijks",
+  "rank.all": "Aller tijden",
+  "rank.info.week": "De besten van deze week (online winst)",
+  "rank.info.month": "Top 10 wint prijzen aan het einde van de maand · 1e: 300 edelstenen + Legendarisch pakket",
+  "rank.info.all": "Meeste trofeeën",
+  "rank.endsIn": "Eindigt over {t}",
+  "rank.offline": "Server niet bereikbaar",
+  "rank.empty": "Nog niemand op de lijst. Wees de eerste!",
+  "inbox.monthly": "Je werd #{n} in de maandranglijst! Je prijs:"
 }

@@ -1,0 +1,146 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { OnlineMatch } from '../client/assets/scripts/net/online';
+import { RankingClient } from '../client/assets/scripts/net/ranking';
+import { Ranking, WIN_POINTS, monthKey, weekKey } from '../server/src/ranking';
+import { startServer, type MatchServer } from '../server/src/server';
+
+const card = (name: string, cc = 'tr') => ({ name, trophies: 0, look: 0, lvl: 1, cc });
+const ident = (n: number) => ({ id: n.toString(16).padStart(16, '0'), token: 'ab'.repeat(16) + n.toString(16).padStart(4, '0') });
+
+test('auth registers, then needs the same token', () => {
+  const r = new Ranking();
+  const a = ident(1);
+  assert.equal(r.auth(a.id, a.token, card('A')), 0);
+  assert.equal(r.auth(a.id, a.token, card('A2')), 0);
+  assert.equal(r.auth(a.id, 'cd'.repeat(16), card('X')), null, 'stolen id');
+  assert.equal(r.auth('not-hex', a.token, card('X')), null);
+  r.close();
+});
+
+test('results move trophies and period points; boards rank them', () => {
+  const r = new Ranking();
+  const [a, b, c] = [ident(1), ident(2), ident(3)];
+  for (const [i, x] of [a, b, c].entries()) r.auth(x.id, x.token, card(`P${i}`, ['tr', 'de', 'br'][i]));
+  r.record([a.id], [b.id]);
+  r.record([a.id], [c.id]);
+  r.record([c.id], [b.id]);
+  const all = r.board('all', b.id);
+  assert.deepEqual(
+    all.rows.map((x) => [x.name, x.points]),
+    [
+      ['P0', WIN_POINTS * 2],
+      ['P2', WIN_POINTS], // lost at 0 (never below zero), then won
+    ],
+  );
+  assert.equal(all.rows[0].cc, 'tr');
+  assert.equal(all.me.rank, 0, 'b has no trophies (never below zero)');
+  const week = r.board('week', c.id);
+  assert.equal(week.rows[0].name, 'P0');
+  assert.deepEqual(week.me, { rank: 2, points: WIN_POINTS });
+  r.close();
+});
+
+test('month end: top 10 get prizes once, the champion the most; a prize is claimed once', () => {
+  let now = Date.UTC(2026, 10, 15);
+  const r = new Ranking(':memory:', () => now);
+  const ids = Array.from({ length: 12 }, (_, i) => ident(i + 1));
+  ids.forEach((x, i) => r.auth(x.id, x.token, card(`P${i}`)));
+  // P0 wins most, then P1, ...
+  ids.forEach((x, i) => {
+    for (let k = 0; k < 12 - i; k++) r.record([x.id], []);
+  });
+  assert.deepEqual(r.prizes(ids[0].id), [], 'nothing before the month ends');
+  now = Date.UTC(2026, 11, 2);
+  const p0 = r.prizes(ids[0].id);
+  assert.equal(p0.length, 1);
+  assert.equal(p0[0].rank, 1);
+  assert.equal(p0[0].period, monthKey(Date.UTC(2026, 10, 15)));
+  const p1 = r.prizes(ids[1].id)[0];
+  assert.ok(p0[0].gems > p1.gems);
+  assert.equal(r.prizes(ids[11].id).length, 0, 'rank 12: no prize');
+  // Settling again does not double the prizes.
+  r.board('month', null);
+  assert.equal(r.prizes(ids[0].id).length, 1);
+  assert.equal(r.claim(ids[0].id, p0[0].pid), true);
+  assert.equal(r.claim(ids[0].id, p0[0].pid), false);
+  assert.equal(r.claim(ids[1].id, p0[0].pid), false, 'not your prize');
+  assert.equal(r.prizes(ids[0].id).length, 0);
+  assert.notEqual(weekKey(Date.UTC(2026, 10, 15)), weekKey(Date.UTC(2026, 10, 23)));
+  r.close();
+});
+
+// ------------------------------------------------------------ over sockets
+
+let server: MatchServer;
+before(async () => {
+  server = await startServer(0);
+});
+after(async () => {
+  await server.close();
+});
+
+async function until(pred: () => boolean, ms = 5000): Promise<void> {
+  const end = Date.now() + ms;
+  while (!pred()) {
+    if (Date.now() > end) throw new Error('timeout');
+    await new Promise((r) => setTimeout(r, 5));
+  }
+}
+
+function player() {
+  let started = false;
+  let trophies = -1;
+  const m = new OnlineMatch({ onStatus: () => {}, onMatchStart: () => (started = true), onTrophies: (t) => (trophies = t) });
+  return { m, started: () => started, trophies: () => trophies };
+}
+
+test('a match is rated only when both sides report the same winner', async () => {
+  const url = `ws://127.0.0.1:${server.port}`;
+  const a = player();
+  const b = player();
+  await a.m.connect(url, card('A'), { queue: '1v1' }, ident(101));
+  await b.m.connect(url, card('B', 'de'), { queue: '1v1' }, ident(102));
+  await until(() => a.started() && b.started());
+  const teamA = a.m.seat & 1;
+  // A claims a win, B says B won: no rating.
+  a.m.reportResult(teamA);
+  b.m.reportResult(1 - teamA);
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(a.trophies(), 0);
+  a.m.close();
+  b.m.close();
+
+  // Honest end: both say A won.
+  const a2 = player();
+  const b2 = player();
+  await a2.m.connect(url, card('A'), { queue: '1v1' }, ident(101));
+  await b2.m.connect(url, card('B', 'de'), { queue: '1v1' }, ident(102));
+  await until(() => a2.started() && b2.started());
+  const ta = a2.m.seat & 1;
+  a2.m.reportResult(ta);
+  a2.m.close(); // leaving after reporting is not a forfeit
+  b2.m.reportResult(ta);
+  await until(() => b2.trophies() >= 0);
+  const rc = new RankingClient();
+  await rc.connect(url, ident(101), card('A'));
+  const board = await rc.board('all');
+  assert.equal(board.rows[0].name, 'A');
+  assert.equal(board.rows[0].cc, 'tr');
+  assert.equal(board.me.rank, 1);
+  assert.equal(board.me.points, WIN_POINTS);
+  rc.close();
+  b2.m.close();
+});
+
+test('leaving a running match forfeits it', async () => {
+  const url = `ws://127.0.0.1:${server.port}`;
+  const a = player();
+  const b = player();
+  await a.m.connect(url, card('C'), { queue: '1v1' }, ident(201));
+  await b.m.connect(url, card('D'), { queue: '1v1' }, ident(202));
+  await until(() => a.started() && b.started());
+  a.m.close();
+  await until(() => b.trophies() === WIN_POINTS);
+  b.m.close();
+});

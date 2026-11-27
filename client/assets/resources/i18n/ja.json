@@ -311,5 +311,17 @@
   "stadium.next": "次: {name}（{league}リーグ または Lv{lvl}）",
   "inbox.stadium1": "新しいスタジアムが解放: シティアリーナ！",
   "inbox.stadium2": "新しいスタジアムが解放: ナショナルスタジアム！",
-  "inbox.stadium3": "新しいスタジアムが解放: チャンピオンズアリーナ！"
+  "inbox.stadium3": "新しいスタジアムが解放: チャンピオンズアリーナ！",
+  "lobby.ranking": "ランキング",
+  "rank.title": "ランキング",
+  "rank.week": "週間",
+  "rank.month": "月間",
+  "rank.all": "歴代",
+  "rank.info.week": "今週のトップ（オンライン勝利）",
+  "rank.info.month": "月末に上位10名へ報酬 · 1位: ジェム300 + レジェンドパック",
+  "rank.info.all": "トロフィー最多",
+  "rank.endsIn": "残り {t}",
+  "rank.offline": "サーバーに接続できません",
+  "rank.empty": "まだ誰もいません。一番乗りを目指そう！",
+  "inbox.monthly": "月間ランキング {n}位！報酬:"
 }

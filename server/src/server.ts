@@ -15,6 +15,7 @@ import {
   type RoomKind,
   type ServerMsg,
 } from '../../client/assets/scripts/net/protocol';
+import { Ranking } from './ranking';
 
 /**
  * Match server: matchmaking (1v1, 2v2, private rooms) + input relay + desync
@@ -34,6 +35,8 @@ interface Player {
   room: Room | null;
   /** Friendly rooms: 0 left team, 1 right team. */
   team: 0 | 1;
+  /** Signed-in ranking id (null = not signed in, never rated). */
+  id: string | null;
 }
 
 interface Match {
@@ -44,6 +47,13 @@ interface Match {
   /** tick -> first reported hash and how many peers reported it. */
   readonly sums: Map<number, { hash: number; n: number }>;
   desynced: boolean;
+  /** Friendly room matches are never rated. */
+  readonly friendly: boolean;
+  /** Ranking ids by seat, kept after players leave. */
+  readonly ids: (string | null)[];
+  /** seat -> winning team that seat reported at the end. */
+  readonly reports: Map<number, number>;
+  rated: boolean;
 }
 
 interface Room {
@@ -75,7 +85,16 @@ export interface MatchServer {
 
 const ROOM_SIZE: Record<RoomKind, number> = { party: 2, friendly: 4 };
 
-export function startServer(port = 3720, log: (msg: string) => void = () => {}): Promise<MatchServer> {
+export interface ServerOptions {
+  /** SQLite file for rankings (default: in memory). */
+  dbFile?: string;
+  ranking?: Ranking;
+}
+
+export function startServer(port = 3720, log: (msg: string) => void = () => {}, opts: ServerOptions = {}): Promise<MatchServer> {
+  const ranking = opts.ranking ?? new Ranking(opts.dbFile ?? ':memory:');
+  /** Matches waiting for end-of-match reports (kept a minute after they end). */
+  const byId = new Map<string, Match>();
   const wss = new WebSocketServer({ port, perMessageDeflate: false, maxPayload: 2048 });
   const stats: ServerStats = { connected: 0, queued: 0, matches: 0, desyncs: 0, relayed: 0, rooms: 0 };
   let waiting1v1: Player | null = null;
@@ -92,7 +111,9 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}):
   // ------------------------------------------------------------ matches
 
   const startMatch = (mode: MatchMode, bySeat: Player[], friendly = false) => {
-    const m: Match = { id: randomBytes(6).toString('hex'), mode, players: bySeat, sums: new Map(), desynced: false };
+    const m: Match = { id: randomBytes(6).toString('hex'), mode, players: bySeat, sums: new Map(), desynced: false, friendly, ids: bySeat.map((p) => p.id), reports: new Map(), rated: false };
+    byId.set(m.id, m);
+    setTimeout(() => byId.delete(m.id), 60 * 60_000).unref();
     const cards = bySeat.map((p) => p.card);
     const seed = randomInt(0x7fffffff);
     bySeat.forEach((p, seat) => {
@@ -104,7 +125,44 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}):
     log(`match ${m.id} (${mode}${friendly ? ', friendly' : ''}) started`);
   };
 
+  /** Rates a match once: winners/losers by team, then tells everyone still online their trophies. */
+  const rate = (m: Match, winnerTeam: number) => {
+    if (m.rated || m.friendly || m.desynced) return;
+    m.rated = true;
+    const win: string[] = [];
+    const lose: string[] = [];
+    m.ids.forEach((id, seat) => {
+      if (id) ((seat & 1) === winnerTeam ? win : lose).push(id);
+    });
+    const now = ranking.record(win, lose);
+    for (const p of m.players) if (p.id && now.has(p.id)) send(p, { t: 'rated', trophies: now.get(p.id)! });
+    log(`match ${m.id} rated: team ${winnerTeam} won`);
+  };
+
+  /** End-of-match reports: rated when every report agrees and both teams reported. */
+  const onResult = (p: Player, matchId: string, winner: number) => {
+    const m = byId.get(matchId);
+    if (!m || (winner !== 0 && winner !== 1)) return;
+    const seat = m.players.indexOf(p);
+    if (seat < 0 || m.reports.has(seat)) return;
+    m.reports.set(seat, winner);
+    const teams = new Set([...m.reports.keys()].map((st) => st & 1));
+    const winners = new Set(m.reports.values());
+    if (teams.size === 2 && winners.size === 1) rate(m, winner);
+  };
+
   const endMatch = (m: Match, leaver: Player | null) => {
+    // Leaving a running match (nobody has reported an end yet) forfeits it:
+    // the leaver loses, the other team wins, the leaver's 2v2 mate is spared.
+    if (leaver && m.reports.size === 0 && !m.rated && !m.friendly && !m.desynced) {
+      m.rated = true;
+      const win: string[] = [];
+      m.ids.forEach((id, seat) => {
+        if (id && (seat & 1) !== (leaver.seat & 1)) win.push(id);
+      });
+      const now = ranking.record(win, leaver.id ? [leaver.id] : []);
+      for (const p of m.players) if (p !== leaver && p.id && now.has(p.id)) send(p, { t: 'rated', trophies: now.get(p.id)! });
+    }
     for (const p of m.players) {
       if (p !== leaver && p.match === m) {
         if (m.mode === '1v1') send(p, { t: 'opponentLeft' });
@@ -352,11 +410,36 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}):
       case 'ping':
         send(p, { t: 'pong', c: msg.c });
         break;
+      case 'auth': {
+        p.card = sanitizeCard(msg);
+        const tr = ranking.auth(String(msg.id ?? ''), String(msg.token ?? ''), p.card);
+        if (tr === null) send(p, { t: 'authFail' });
+        else {
+          p.id = String(msg.id);
+          send(p, { t: 'authed', trophies: tr });
+        }
+        break;
+      }
+      case 'result':
+        onResult(p, String(msg.matchId ?? ''), msg.winner);
+        break;
+      case 'board': {
+        const period = msg.period === 'week' || msg.period === 'month' ? msg.period : 'all';
+        const b = ranking.board(period, p.id);
+        send(p, { t: 'board', period, rows: b.rows, me: b.me });
+        break;
+      }
+      case 'prizes':
+        if (p.id) send(p, { t: 'prizes', list: ranking.prizes(p.id) });
+        break;
+      case 'claim':
+        if (p.id && Number.isInteger(msg.pid)) send(p, { t: 'claimed', pid: msg.pid, ok: ranking.claim(p.id, msg.pid) });
+        break;
     }
   };
 
   wss.on('connection', (ws) => {
-    const p: Player = { ws, match: null, seat: 0, alive: true, room: null, team: 0, card: { name: 'Player', trophies: 0, look: 0, lvl: 1 } };
+    const p: Player = { ws, match: null, seat: 0, alive: true, room: null, team: 0, id: null, card: { name: 'Player', trophies: 0, look: 0, lvl: 1 } };
     stats.connected++;
     players.add(p);
     ws.on('pong', () => (p.alive = true));
@@ -395,7 +478,10 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}):
           new Promise<void>((done) => {
             clearInterval(heartbeat);
             for (const ws of wss.clients) ws.terminate();
-            wss.close(() => done());
+            wss.close(() => {
+              if (!opts.ranking) ranking.close();
+              done();
+            });
           }),
       });
     });
@@ -417,5 +503,6 @@ function sanitizeCard(m: CardMsg): PlayerCard {
     const c = (x: unknown) => (Number.isInteger(x) ? Math.max(0, Math.min(max, x as number)) : 0);
     return [c(a[0]), c(a[1]), c(a[2]), c(a[3])];
   };
-  return { name, trophies, look, lvl, form, pw, acc: four(m.acc, 20), gear: four(m.gear, 12), kit: Number.isInteger(m.kit) ? Math.max(0, Math.min(6, m.kit as number)) : 0 };
+  const cc = typeof m.cc === 'string' && /^[a-z]{2}$/.test(m.cc) ? m.cc : 'xx';
+  return { name, trophies, look, lvl, form, pw, acc: four(m.acc, 20), gear: four(m.gear, 12), kit: Number.isInteger(m.kit) ? Math.max(0, Math.min(6, m.kit as number)) : 0, cc };
 }

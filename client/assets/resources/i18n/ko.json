@@ -311,5 +311,17 @@
   "stadium.next": "다음: {name} ({league} 리그 또는 레벨 {lvl})",
   "inbox.stadium1": "새 경기장 개방: 시티 아레나!",
   "inbox.stadium2": "새 경기장 개방: 내셔널 스타디움!",
-  "inbox.stadium3": "새 경기장 개방: 챔피언스 아레나!"
+  "inbox.stadium3": "새 경기장 개방: 챔피언스 아레나!",
+  "lobby.ranking": "랭킹",
+  "rank.title": "랭킹",
+  "rank.week": "주간",
+  "rank.month": "월간",
+  "rank.all": "역대",
+  "rank.info.week": "이번 주 최고 (온라인 승리)",
+  "rank.info.month": "월말에 상위 10명 보상 · 1위: 젬 300 + 전설 팩",
+  "rank.info.all": "트로피 최다",
+  "rank.endsIn": "{t} 후 종료",
+  "rank.offline": "서버에 연결할 수 없어요",
+  "rank.empty": "아직 랭킹에 아무도 없어요. 첫 번째가 되세요!",
+  "inbox.monthly": "월간 랭킹 {n}위! 보상:"
 }

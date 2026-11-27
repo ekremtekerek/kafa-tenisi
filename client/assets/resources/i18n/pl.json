@@ -311,5 +311,17 @@
   "stadium.next": "Następny: {name} (liga {league} lub poziom {lvl})",
   "inbox.stadium1": "Nowy stadion odblokowany: Arena miejska!",
   "inbox.stadium2": "Nowy stadion odblokowany: Stadion narodowy!",
-  "inbox.stadium3": "Nowy stadion odblokowany: Arena mistrzów!"
+  "inbox.stadium3": "Nowy stadion odblokowany: Arena mistrzów!",
+  "lobby.ranking": "Ranking",
+  "rank.title": "Ranking",
+  "rank.week": "Tygodniowy",
+  "rank.month": "Miesięczny",
+  "rank.all": "Wszech czasów",
+  "rank.info.week": "Najlepsi tygodnia (wygrane online)",
+  "rank.info.month": "Top 10 wygrywa nagrody na koniec miesiąca · 1.: 300 klejnotów + pakiet Legendarny",
+  "rank.info.all": "Najwięcej pucharów",
+  "rank.endsIn": "Koniec za {t}",
+  "rank.offline": "Brak połączenia z serwerem",
+  "rank.empty": "Nikogo jeszcze nie ma. Bądź pierwszy!",
+  "inbox.monthly": "Zająłeś {n}. miejsce w rankingu miesięcznym! Nagroda:"
 }

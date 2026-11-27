@@ -54,7 +54,11 @@ import { accDef } from '../meta/accessories';
 import { loadCrowd } from './crowd';
 import { isShown, loadBackdrops, loadGameFont, loadUiFrames, makeNode, setShown } from './draw';
 import { MatchView, makeBackground, paintBackground } from './MatchView';
-import { type Profile, type ResultMode, adFree, ensureWelcome, accStats, matchCards, wear, applyReward, charLevel, clubActive, daily, finishArena, grantProduct, startArena, grantExtra, grantPrize, loadProfile, matchLoadout, recordMatch, rewardFor, spendPowers } from './profile';
+import { type Profile, type ResultMode, adFree, ensureWelcome, accStats, matchCards, wear, applyReward, charLevel, clubActive, daily, finishArena, grantProduct, startArena, grantExtra, grantPrize, loadProfile, matchLoadout, recordMatch, rewardFor, spendPowers, identity, country, addInbox, saveProfile } from './profile';
+import { detectCountry, loadFlags } from './flags';
+import { LeaderboardPopup } from './ui/LeaderboardPopup';
+import { RankingClient } from '../net/ranking';
+import type { BoardPeriod } from '../net/protocol';
 import { METER_MAX, POWER_IDS } from '../sim/powers';
 import { TouchControls } from './TouchControls';
 import { type Difficulty, HomeScreen } from './ui/HomeScreen';
@@ -97,7 +101,7 @@ const STEP = 1 / TICK_RATE;
 const MAX_STEPS_PER_FRAME = 5;
 /** VS card stays up this long before the online match starts (both peers wait the same). */
 const VS_INTRO_S = 1.6;
-type PopName = 'calendar' | 'quests' | 'watch' | 'coach' | 'league' | 'achievements' | 'season' | 'career' | 'powers' | 'settings' | 'minigames' | 'event' | 'arena' | 'collection' | 'news' | 'noAds' | 'club' | 'inbox' | 'team' | 'room';
+type PopName = 'calendar' | 'quests' | 'watch' | 'coach' | 'league' | 'achievements' | 'season' | 'career' | 'powers' | 'settings' | 'minigames' | 'event' | 'arena' | 'collection' | 'news' | 'noAds' | 'club' | 'inbox' | 'team' | 'room' | 'ranking';
 const NO_GEAR = { glasses: 0, trail: 0, shoefx: 0, celebrate: 0, kit: 0 };
 function capital(s: string): string {
   return s.charAt(0).toLocaleUpperCase() + s.slice(1);
@@ -128,6 +132,9 @@ export class GameRoot extends Component {
   private mates: Bot[] = [];
   /** The current match is 2v2. */
   private doubles = false;
+  /** Rankings connection while the rankings window is open. */
+  private rankClient: RankingClient | null = null;
+  private prizesChecked = false;
   /** Offline 2v2 side names for the scoreboard and result. */
   private offlineSides: [string, string] = ['', ''];
   private online: OnlineMatch | null = null;
@@ -262,7 +269,7 @@ export class GameRoot extends Component {
     const [art] = await Promise.all([loadKeyArt(), loadGameFont(locale)]);
     const loading = new LoadingScreen(this.node, art, APP_VERSION);
     this.loading = loading;
-    const steps = [loadUiFrames(), loadCharacterArt(), loadAccessoryArt(), loadBackdrops(), loadCrowd()];
+    const steps = [loadUiFrames(), loadCharacterArt(), loadAccessoryArt(), loadBackdrops(), loadCrowd(), loadFlags()];
     let done = 0;
     await Promise.all(steps.map((p) => p.then(() => loading.setProgress(++done / (steps.length + 1)))));
     this.profile = loadProfile((n) => t('profile.defaultName', { n }));
@@ -336,6 +343,7 @@ export class GameRoot extends Component {
       noAds: () => this.openPop('noAds'),
       club: () => this.openPop('club'),
       inbox: () => this.openPop('inbox'),
+      ranking: () => this.openPop('ranking'),
     });
     const host: PopupHost = {
       profile: () => this.profile,
@@ -384,6 +392,19 @@ export class GameRoot extends Component {
       noAds: () => new NoAdsPopup(root, host),
       club: () => new ClubPopup(root, host),
       inbox: () => new InboxPopup(root, host),
+      ranking: () =>
+        new LeaderboardPopup(
+          root,
+          {
+            ...host,
+            closed: () => {
+              this.rankClient?.close();
+              this.rankClient = null;
+              host.closed();
+            },
+          },
+          { board: (period) => this.fetchBoard(period) },
+        ),
       team: () =>
         new TeamPopup(root, host, {
           bots: () => this.startOffline('bot', true),
@@ -463,7 +484,53 @@ export class GameRoot extends Component {
     for (const s of this.screens) s.hide();
   }
 
+  /** Rankings: (re)connects when needed, then asks for a board. */
+  private async fetchBoard(period: BoardPeriod) {
+    if (!this.rankClient) {
+      const rc = new RankingClient();
+      this.rankClient = rc;
+      try {
+        this.syncTrophies(await rc.connect(serverUrl(sys.isNative), identity(this.profile), this.myCard()));
+      } catch (e) {
+        if (this.rankClient === rc) this.rankClient = null;
+        throw e;
+      }
+    }
+    return this.rankClient.board(period);
+  }
+
+  /** Online trophies are kept by the server (rated results only). */
+  private syncTrophies(tr: number): void {
+    if (tr < 0 || tr === this.profile.trophies) return;
+    this.profile.trophies = tr;
+    saveProfile(this.profile);
+    if (this.home.visible) this.home.setProfile(this.profile);
+  }
+
+  /**
+   * Month-end ranking prizes: once per app start, quietly. Each prize goes to
+   * the inbox first (saved), then is marked collected on the server.
+   */
+  private async checkPrizes(): Promise<void> {
+    if (this.prizesChecked) return;
+    this.prizesChecked = true;
+    const rc = new RankingClient();
+    try {
+      this.syncTrophies(await rc.connect(serverUrl(sys.isNative), identity(this.profile), this.myCard()));
+      for (const pr of await rc.prizes()) {
+        addInbox(this.profile, 'inbox.monthly', { gems: pr.gems, pack: pr.pack as 0 | 1 | 2 | 3 }, pr.rank);
+        await rc.claim(pr.pid);
+      }
+      if (this.home.visible) this.home.setProfile(this.profile);
+    } catch {
+      // offline: try again next start
+    } finally {
+      rc.close();
+    }
+  }
+
   private goHome(): void {
+    void this.checkPrizes();
     this.closeOnline();
     this.running = false;
     this.paused = false;
@@ -577,6 +644,7 @@ export class GameRoot extends Component {
       acc: [b.spd, b.jmp, b.pwr, b.size],
       gear: [g.glasses, g.trail, g.shoefx, g.celebrate],
       kit: g.kit,
+      cc: country(this.profile, detectCountry),
     };
   }
 
@@ -617,9 +685,10 @@ export class GameRoot extends Component {
       onRoomError: (code) => {
         if (om === this.online) this.roomPopup().showError(code);
       },
+      onTrophies: (tr) => this.syncTrophies(tr),
     });
     this.online = om;
-    void om.connect(serverUrl(sys.isNative), this.myCard(), entry);
+    void om.connect(serverUrl(sys.isNative), this.myCard(), entry, identity(this.profile));
     return om;
   }
 
@@ -906,6 +975,8 @@ export class GameRoot extends Component {
     if (ev & Ev.END) {
       const w = this.cur[S_WINNER];
       const won = w === this.myTeam();
+      // Rankings: the server rates the match when both teams report the same winner.
+      if (this.mode === 'online') this.online?.reportResult(w);
       this.finish(won);
     }
   }

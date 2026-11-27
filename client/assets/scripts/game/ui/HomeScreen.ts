@@ -8,6 +8,7 @@ import { COLLECTIONS, EVENT_STEPS } from '../../meta/content';
 import { arenaBadge } from './ContentPopups';
 import { accDef } from '../../meta/accessories';
 import { kitColor } from '../gearfx';
+import { flagNode, setFlag } from '../flags';
 import { type Profile, wear, collectionDone, weeklyEvent, claimableAchievement, claimableCareer, claimableLeague, daily, login, season, xpForLevel } from '../profile';
 import { tiersReached } from '../../meta/progress';
 import { type Frame, Screen, popIn, pulse } from './screen';
@@ -31,6 +32,8 @@ export interface HomeActions {
   league(): void;
   achievements(): void;
   season(): void;
+  /** Weekly / monthly / all-time rankings. */
+  ranking(): void;
   career(): void;
   powers(): void;
   settings(): void;
@@ -70,6 +73,7 @@ export class HomeScreen extends Screen {
   private heroLook = 0;
   private readonly center: Node;
   private readonly plateName: Label;
+  private readonly plateFlag: Node;
   private readonly top: Node;
   private readonly levelNode: Node;
   private readonly levelNum: Label;
@@ -114,7 +118,10 @@ export class HomeScreen extends Screen {
     pg.fillColor = Kit.outline;
     pg.roundRect(-148, -28, 296, 56, 7);
     pg.fill();
-    this.plateName = caption(plate, '', 30, 280);
+    this.plateName = caption(plate, '', 30, 230);
+    this.plateName.node.setPosition(18, 0);
+    this.plateFlag = flagNode(plate, '', 30);
+    this.plateFlag.setPosition(-118, 0);
     // Tapping the hero opens the characters screen (genre habit).
     this.group.add({ node: this.center, face: this.center, label: this.plateName, w: 380, h: 420, enabled: true, onTap: () => actions.characters() });
 
@@ -139,7 +146,7 @@ export class HomeScreen extends Screen {
     // Left: offers. Right: rewards and social.
     const side = (name: IconName, key: string, go: () => void = soon) => sideButton(this.group, this.root, name, t(key), SIDE_W, SIDE_H, go);
     this.leftCol.push(side('noads', 'lobby.noAds', () => actions.noAds()), side('crown', 'lobby.clubCard', () => actions.club()), side('shop', 'tab.shop', () => actions.shop()), side('event', 'lobby.event', () => actions.event()), side('arena', 'arena.title', () => actions.arena()));
-    this.rightCol.push(side('calendar', 'lobby.daily', () => actions.calendar()), side('video', 'lobby.watch', () => actions.watch()), side('news', 'lobby.news', () => actions.news()), side('chat', 'lobby.social'));
+    this.rightCol.push(side('calendar', 'lobby.daily', () => actions.calendar()), side('video', 'lobby.watch', () => actions.watch()), side('news', 'lobby.news', () => actions.news()), side('league', 'lobby.ranking', () => actions.ranking()));
 
     // Mode cards: practice vs bot (big), local 2P and event (small).
     this.modeCard = this.makeModeCard(() => actions.bot(this.difficulty));
@@ -285,6 +292,7 @@ export class HomeScreen extends Screen {
       this.heroLook = p.look;
     }
     this.plateName.string = p.name;
+    setFlag(this.plateFlag, p.cc);
     const gl = wear(p).glasses;
     this.hero.setGlasses(gl ? accDef(gl)?.n ?? 0 : 0);
     const kt = wear(p).kit;
