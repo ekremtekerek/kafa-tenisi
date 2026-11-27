@@ -21,9 +21,13 @@ const MAX_TOUCHES = 10;
 const MOVE_HW = 115;
 const MOVE_HH = 70;
 const R_MOVE = MOVE_HH;
-const R_JUMP = 78;
-const R_SHOT = 70;
-const R_LOB = 58;
+/** Shot / lob / jump: wide pills too (easy to hit with a thumb), a little shorter than the arrows. */
+const ACT_HW = 108;
+const ACT_HH = 66;
+const ACT_GAP = 14;
+const R_JUMP = ACT_HH;
+const R_SHOT = ACT_HH;
+const R_LOB = ACT_HH;
 const R_POW = 54;
 /** Touch slop: fingers are bigger than the drawn button. */
 const HIT_SCALE = 1.3;
@@ -79,8 +83,9 @@ export class TouchControls {
   }
 
   private add(player: number, bit: number, r: number): void {
-    const pill = bit === In.LEFT || bit === In.RIGHT;
-    const hw = pill ? MOVE_HW : r;
+    const move = bit === In.LEFT || bit === In.RIGHT;
+    const pill = bit !== In.POWER1 && bit !== In.POWER2;
+    const hw = move ? MOVE_HW : pill ? ACT_HW : r;
     const hh = r;
     const node = makeNode(`Btn${player}_${bit}`, this.root, hw * 2, hh * 2);
     const [face, depth] = COLORS[bit];
@@ -126,20 +131,19 @@ export class TouchControls {
       let x = 0;
       let y = 0;
       if (!twoPlayers) {
-        // Thumbs rest well inside the edges (curved screens, phone cases):
-        // the clusters start ~15% of the width in, never closer than 230 px.
-        const inset = Math.max(230, visibleW * 0.15);
-        // One row at the arrows' height. Left thumb: two long move pills
-        // side by side. Right thumb, left to right: smash/drive | lob | jump.
+        // One row at the arrows' height, both clusters the same distance from
+        // their edge. Left thumb: two long move pills side by side. Right
+        // thumb, left to right: smash/drive | lob | jump (wide pills).
         const y0 = bottom + 110;
-        const gap = 172;
         const padL = Math.max(40, visibleW * 0.07);
+        const step = ACT_HW * 2 + ACT_GAP;
+        const jumpX = right - padL - ACT_HW;
         switch (b.bit) {
           case In.LEFT: x = left + padL + MOVE_HW; y = y0; break;
           case In.RIGHT: x = left + padL + MOVE_HW * 3 + 10; y = y0; break;
-          case In.KICK: x = right - inset - gap * 2; y = y0; break;
-          case In.LOB: x = right - inset - gap; y = y0; break;
-          case In.JUMP: x = right - inset; y = y0; break;
+          case In.KICK: x = jumpX - step * 2; y = y0; break;
+          case In.LOB: x = jumpX - step; y = y0; break;
+          case In.JUMP: x = jumpX; y = y0; break;
           // Powers sit top-right, clear of the scoreboard and the thumbs.
           case In.POWER1: x = right - padL - R_POW - 150; y = visibleH / 2 - 190; break;
           case In.POWER2: x = right - padL - R_POW; y = visibleH / 2 - 190; break;
@@ -150,9 +154,9 @@ export class TouchControls {
         switch (b.bit) {
           case In.LEFT: x = edge + s * (b.player === 0 ? 125 : 365); y = bottom + 86; break;
           case In.RIGHT: x = edge + s * (b.player === 0 ? 365 : 125); y = bottom + 86; break;
-          case In.KICK: x = edge + s * 86; y = bottom + 250; break;
-          case In.LOB: x = edge + s * 230; y = bottom + 250; break;
-          case In.JUMP: x = edge + s * 370; y = bottom + 250; break;
+          case In.KICK: x = edge + s * (40 + ACT_HW); y = bottom + 250; break;
+          case In.LOB: x = edge + s * (40 + ACT_HW * 3 + ACT_GAP); y = bottom + 250; break;
+          case In.JUMP: x = edge + s * (40 + ACT_HW * 5 + ACT_GAP * 2); y = bottom + 250; break;
         }
       }
       b.x = x;
