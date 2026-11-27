@@ -79,7 +79,7 @@ export class OnlineMatch {
     this.opponent = opponent;
     const a = seat === 0 ? this.me : opponent;
     const b = seat === 0 ? opponent : this.me;
-    resetMatch(this.state, statsFor(a.look, a.lvl), statsFor(b.look, b.lvl));
+    resetMatch(this.state, statsFor(a.look, a.lvl), statsFor(b.look, b.lvl), a.pw ?? [0, 0], b.pw ?? [0, 0]);
     this.nextChecksum = CHECKSUM_EVERY;
     this.session = new RollbackSession(this.state, {
       localPlayer: seat,

@@ -32,6 +32,10 @@ export const Ev = {
   JUMP: 1 << 8,
   END: 1 << 9,
   SMASH: 1 << 10,
+  /** A super power was fired (who/which: S_POWER_EV). */
+  POWER: 1 << 11,
+  /** A fire-powered shot was hit. */
+  FIRE_HIT: 1 << 12,
 } as const;
 
 // --- Global slots ---------------------------------------------------------------
@@ -53,6 +57,8 @@ export const S_POINT_WINNER = 14;
 export const S_POINT_REASON = 15;
 
 // --- Ball block (contiguous so the same integrator runs on a scratch buffer) ------
+/** Last power fired this tick: player * 16 + power id (0 = none). */
+export const S_POWER_EV = 21;
 export const S_BALL = 16;
 export const B_X = 0;
 export const B_Y = 1;
@@ -63,7 +69,7 @@ export const BALL_SIZE = 5;
 
 // --- Player blocks ---------------------------------------------------------------
 export const S_PLAYERS = 24;
-export const PLAYER_SIZE = 20;
+export const PLAYER_SIZE = 30;
 export const P_X = 0;
 export const P_Y = 1;
 export const P_VX = 2;
@@ -89,6 +95,21 @@ export const P_SPD = 15;
 export const P_JMP = 16;
 export const P_PWR = 17;
 export const P_SIZE = 18;
+/** Equipped powers (sim/powers.ts ids, 0 = none). */
+export const P_PW1 = 19;
+export const P_PW2 = 20;
+/** Power meter, 0..METER_MAX. */
+export const P_METER = 21;
+/** Active effect timers in ticks. */
+export const P_T_FREEZE = 22;
+export const P_T_SLOW = 23;
+export const P_T_SHRINK = 24;
+export const P_T_BIG = 25;
+export const P_T_JUMP = 26;
+export const P_T_FIRE = 27;
+/** Powers fired this match per slot (inventory is charged by the client afterwards). */
+export const P_USES = 28;
+export const P_USES2 = 29;
 
 export const STATE_SIZE = S_PLAYERS + PLAYER_SIZE * 2;
 

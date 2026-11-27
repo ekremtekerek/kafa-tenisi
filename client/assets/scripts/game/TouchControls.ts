@@ -1,6 +1,6 @@
-import { Color, Graphics, Node } from 'cc';
+import { Color, Graphics, Node, Sprite } from 'cc';
 import { In } from '../sim/input';
-import { hex, makeGraphics, makeNode, setShown } from './draw';
+import { type IconName, hex, icon, makeGraphics, makeNode, setShown } from './draw';
 
 interface Button {
   readonly player: number;
@@ -24,6 +24,7 @@ const R_MOVE = MOVE_HH;
 const R_JUMP = 78;
 const R_SHOT = 70;
 const R_LOB = 58;
+const R_POW = 54;
 /** Touch slop: fingers are bigger than the drawn button. */
 const HIT_SCALE = 1.3;
 
@@ -36,6 +37,8 @@ const COLORS: Record<number, [Color, Color]> = {
   [In.JUMP]: [hex('#2EC4B6'), hex('#1B8077')],
   [In.KICK]: [hex('#FF6B57'), hex('#B8323A')],
   [In.LOB]: [hex('#FFB703'), hex('#B87F00')],
+  [In.POWER1]: [hex('#2A2D35'), hex('#14161B')],
+  [In.POWER2]: [hex('#2A2D35'), hex('#14161B')],
 };
 const DEPTH = 7;
 
@@ -51,6 +54,9 @@ export class TouchControls {
   private readonly touchBtn = new Int32Array(MAX_TOUCHES).fill(-1);
   private twoPlayers = false;
   private readonly bits = [0, 0];
+  private readonly pow: { b: Button; ring: Graphics; art: Node; id: number }[] = [];
+  private meterShown = -1;
+  private readyShown = false;
 
   constructor(parent: Node) {
     this.root = makeNode('TouchControls', parent);
@@ -60,6 +66,15 @@ export class TouchControls {
       this.add(p, In.JUMP, R_JUMP);
       this.add(p, In.KICK, R_SHOT);
       this.add(p, In.LOB, R_LOB);
+    }
+    // Super powers (one player only): painted icon + meter ring.
+    for (const bit of [In.POWER1, In.POWER2]) {
+      this.add(0, bit, R_POW);
+      const b = this.buttons[this.buttons.length - 1];
+      const ring = makeGraphics('Ring', b.node);
+      ring.node.setSiblingIndex(0);
+      const art = makeNode('Art', b.face);
+      this.pow.push({ b, ring, art, id: 0 });
     }
   }
 
@@ -105,7 +120,9 @@ export class TouchControls {
     const right = visibleW / 2;
     const bottom = -visibleH / 2;
     for (const b of this.buttons) {
-      setShown(b.node, b.player === 0 || twoPlayers);
+      const isPow = b.bit === In.POWER1 || b.bit === In.POWER2;
+      const powId = isPow ? this.pow.find((x) => x.b === b)?.id ?? 0 : 0;
+      setShown(b.node, isPow ? !twoPlayers && powId !== 0 : b.player === 0 || twoPlayers);
       let x = 0;
       let y = 0;
       if (!twoPlayers) {
@@ -123,6 +140,9 @@ export class TouchControls {
           case In.KICK: x = right - inset - gap * 2; y = y0; break;
           case In.LOB: x = right - inset - gap; y = y0; break;
           case In.JUMP: x = right - inset; y = y0; break;
+          // Powers sit top-right, clear of the scoreboard and the thumbs.
+          case In.POWER1: x = right - padL - R_POW - 150; y = visibleH / 2 - 190; break;
+          case In.POWER2: x = right - padL - R_POW; y = visibleH / 2 - 190; break;
         }
       } else {
         const s = b.player === 0 ? 1 : -1;
@@ -138,6 +158,50 @@ export class TouchControls {
       b.x = x;
       b.y = y;
       b.node.setPosition(x, y);
+    }
+  }
+
+  /** Shows the equipped powers (0 = empty slot, hidden). */
+  setPowers(ids: readonly [number, number], visibleW: number, visibleH: number): void {
+    ids.forEach((id, i) => {
+      const p = this.pow[i];
+      if (p.id === id) return;
+      p.id = id;
+      p.art.removeAllChildren();
+      if (id) icon(('pw' + id) as IconName, p.art, R_POW * 2.1);
+    });
+    this.meterShown = -1;
+    this.layout(visibleW, visibleH, this.twoPlayers);
+  }
+
+  /** Meter 0..1 for player 0; buttons glow when full. Redraws only on change. */
+  setMeter(frac: number): void {
+    const step = Math.round(Math.max(0, Math.min(1, frac)) * 60);
+    if (step === this.meterShown) return;
+    this.meterShown = step;
+    const ready = step >= 60;
+    for (const p of this.pow) {
+      const g = p.ring;
+      const r = p.b.r + 10;
+      g.clear();
+      g.lineWidth = 10;
+      g.strokeColor = hex('#0B132B', 200);
+      ringPath(g, r, 1);
+      g.stroke();
+      if (step > 0) {
+        g.lineWidth = 8;
+        g.strokeColor = ready ? hex('#FFD23F') : hex('#8BE428');
+        ringPath(g, r, step / 60);
+        g.stroke();
+      }
+      for (const c of p.art.children) {
+        const sp = c.getComponent(Sprite);
+        if (sp) sp.color = ready ? hex('#FFFFFF') : hex('#8A8F99');
+      }
+    }
+    if (ready !== this.readyShown) {
+      this.readyShown = ready;
+      for (const p of this.pow) p.b.face.setScale(ready ? 1.12 : 1, ready ? 1.12 : 1);
     }
   }
 
@@ -322,5 +386,17 @@ function drawIcon(g: Graphics, bit: number, r: number): void {
         g.close();
       });
       break;
+  }
+}
+
+/** Clockwise arc from 12 o'clock covering `t` of the circle (polyline). */
+function ringPath(g: Graphics, r: number, t: number): void {
+  const n = Math.max(2, Math.ceil(48 * t));
+  for (let i = 0; i <= n; i++) {
+    const a = Math.PI / 2 - (i / n) * t * Math.PI * 2;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    if (i === 0) g.moveTo(x, y);
+    else g.lineTo(x, y);
   }
 }

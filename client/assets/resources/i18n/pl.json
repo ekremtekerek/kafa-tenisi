@@ -142,5 +142,18 @@
   "ach.upgrades": "Ulepsz {n} razy",
   "ach.chars": "Zbierz {n} postaci",
   "ach.level": "Osiągnij poziom {n}",
-  "ach.trophies": "Zdobądź {n} pucharów"
+  "ach.trophies": "Zdobądź {n} pucharów",
+  "power.1": "Zamrożenie",
+  "power.2": "Wielka głowa",
+  "power.3": "Kula ognia",
+  "power.4": "Zmniejszenie",
+  "power.5": "Spowolnienie",
+  "power.6": "Superskok",
+  "power.1.desc": "Rywal zamrożony na 2 s",
+  "power.2.desc": "Twoja głowa rośnie na 6 s",
+  "power.3.desc": "Następne uderzenie płonie",
+  "power.4.desc": "Głowa rywala maleje",
+  "power.5.desc": "Rywal wolniejszy na 5 s",
+  "power.6.desc": "Wyższy skok na 6 s",
+  "powers.empty": "Puste"
 }

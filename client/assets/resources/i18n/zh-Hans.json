@@ -142,5 +142,18 @@
   "ach.upgrades": "升级{n}次",
   "ach.chars": "收集{n}名角色",
   "ach.level": "达到{n}级",
-  "ach.trophies": "达到{n}奖杯"
+  "ach.trophies": "达到{n}奖杯",
+  "power.1": "冰冻",
+  "power.2": "大头",
+  "power.3": "火球",
+  "power.4": "缩小",
+  "power.5": "减速",
+  "power.6": "超级跳",
+  "power.1.desc": "对手冰冻2秒",
+  "power.2.desc": "你的头变大6秒",
+  "power.3.desc": "下一击燃起火焰",
+  "power.4.desc": "对手的头变小",
+  "power.5.desc": "对手减速5秒",
+  "power.6.desc": "6秒内跳得更高",
+  "powers.empty": "空"
 }

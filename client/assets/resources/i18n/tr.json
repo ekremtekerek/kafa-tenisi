@@ -142,5 +142,18 @@
   "ach.upgrades": "{n} kez yükselt",
   "ach.chars": "{n} karakter topla",
   "ach.level": "Seviye {n} ol",
-  "ach.trophies": "{n} kupaya ulaş"
+  "ach.trophies": "{n} kupaya ulaş",
+  "power.1": "Dondur",
+  "power.2": "Dev Kafa",
+  "power.3": "Ateş Topu",
+  "power.4": "Küçült",
+  "power.5": "Yavaşlat",
+  "power.6": "Süper Zıplama",
+  "power.1.desc": "Rakip 2 sn donar",
+  "power.2.desc": "Kafan 6 sn büyür",
+  "power.3.desc": "Sonraki vuruşun alev alır",
+  "power.4.desc": "Rakibin kafası küçülür",
+  "power.5.desc": "Rakip 5 sn yavaşlar",
+  "power.6.desc": "6 sn daha yükseğe zıpla",
+  "powers.empty": "Boş"
 }

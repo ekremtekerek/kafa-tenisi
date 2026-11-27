@@ -142,5 +142,18 @@
   "ach.upgrades": "Potenzia {n} volte",
   "ach.chars": "Colleziona {n} personaggi",
   "ach.level": "Raggiungi il livello {n}",
-  "ach.trophies": "Raggiungi {n} trofei"
+  "ach.trophies": "Raggiungi {n} trofei",
+  "power.1": "Congela",
+  "power.2": "Testone",
+  "power.3": "Palla di fuoco",
+  "power.4": "Rimpicciolisci",
+  "power.5": "Rallenta",
+  "power.6": "Super salto",
+  "power.1.desc": "Avversario congelato 2 s",
+  "power.2.desc": "La tua testa cresce 6 s",
+  "power.3.desc": "Il prossimo colpo prende fuoco",
+  "power.4.desc": "La testa avversaria si rimpicciolisce",
+  "power.5.desc": "Avversario rallentato 5 s",
+  "power.6.desc": "Salta più in alto 6 s",
+  "powers.empty": "Vuoto"
 }

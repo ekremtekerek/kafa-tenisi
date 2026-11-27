@@ -5,6 +5,7 @@
  * Opening a pack is pure: openPack(rng, packId) -> drops. The caller applies
  * the drops to the profile. Online, the server will own the rng (step 4).
  */
+import { POWER_IDS } from '../sim/powers';
 import { ROSTER, Rarity } from '../sim/roster';
 
 export type Currency = 'coins' | 'gems';
@@ -51,8 +52,16 @@ export interface Drop {
 
 export interface PackResult {
   drops: Drop[];
+  /** Super power copies. */
+  powers: { id: number; n: number }[];
   coins: number;
 }
+
+/** Shop: this many copies of one power for POWER_PRICE coins. */
+export const POWER_BUNDLE = 5;
+export const POWER_PRICE = 600;
+/** New players start with these powers (5 each) equipped. */
+export const STARTER_POWERS: readonly number[] = [POWER_IDS[0], POWER_IDS[2]];
 
 /** Small deterministic PRNG (mulberry32): same seed, same pack. */
 export function rngFrom(seed: number): () => number {
@@ -107,5 +116,14 @@ export function openPack(rng: () => number, packId: number): PackResult {
   const drops = Array.from(byLook.entries())
     .map(([look, cards]) => ({ look, cards }))
     .sort((a, b) => ROSTER[b.look].rarity - ROSTER[a.look].rarity || a.look - b.look);
-  return { drops, coins: between(rng, p.coins[0], p.coins[1]) };
+  // Power copies: better packs give more kinds and more copies.
+  const kinds = 1 + (p.id >> 1);
+  const pool = POWER_IDS.slice();
+  const powers: { id: number; n: number }[] = [];
+  for (let i = 0; i < kinds; i++) {
+    const j = Math.floor(rng() * pool.length);
+    powers.push({ id: pool[j], n: between(rng, 2, 4) + p.id });
+    pool.splice(j, 1);
+  }
+  return { drops, powers, coins: between(rng, p.coins[0], p.coins[1]) };
 }

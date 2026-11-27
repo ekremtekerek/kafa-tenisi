@@ -36,6 +36,11 @@ import {
   S_GOLDEN,
   S_PHASE,
   S_PHASE_TIMER,
+  S_POWER_EV,
+  P_METER,
+  P_USES,
+  P_USES2,
+  playerBase,
   S_POINT_REASON,
   S_SCORE_A,
   S_SCORE_B,
@@ -47,13 +52,15 @@ import { loadCharacterArt } from './character';
 import { loadCrowd } from './crowd';
 import { isShown, loadBackdrops, loadGameFont, loadUiFrames, makeNode, setShown } from './draw';
 import { MatchView, makeBackground, paintBackground } from './MatchView';
-import { type Profile, type ResultMode, applyReward, charLevel, daily, grantExtra, grantPrize, loadProfile, recordMatch, rewardFor } from './profile';
+import { type Profile, type ResultMode, applyReward, charLevel, daily, grantExtra, grantPrize, loadProfile, matchLoadout, recordMatch, rewardFor, spendPowers } from './profile';
+import { METER_MAX, POWER_IDS } from '../sim/powers';
 import { TouchControls } from './TouchControls';
 import { type Difficulty, HomeScreen } from './ui/HomeScreen';
 import { CharactersScreen } from './ui/CharactersScreen';
 import { PackOpenScreen, ShopScreen } from './ui/ShopScreen';
 import { CalendarPopup, CoachPopup, type PopupHost, QuestsPopup, WatchPopup, prizeLook } from './ui/DailyPopups';
 import { AchievementsPopup, CareerPopup, LeaguePopup, SeasonPopup } from './ui/ProgressPopups';
+import { PowersPopup } from './ui/PowersPopup';
 import { PauseScreen } from './ui/PauseScreen';
 import { ResultScreen } from './ui/ResultScreen';
 import { Scoreboard } from './ui/Scoreboard';
@@ -120,10 +127,13 @@ export class GameRoot extends Component {
     achievements: AchievementsPopup;
     season: SeasonPopup;
     career: CareerPopup;
+    powers: PowersPopup;
   };
   private ads!: TestAds;
   /** Extra reward waiting for the ad on the result screen. */
   private lastReward: { coins: number; trophies: number } = { coins: 0, trophies: 0 };
+  /** Powers equipped for the current match (charged at the end). */
+  private myLoad: [number, number] = [0, 0];
   private search!: SearchScreen;
   private result!: ResultScreen;
   private pause!: PauseScreen;
@@ -208,6 +218,7 @@ export class GameRoot extends Component {
       achievements: () => this.popups.achievements.open(),
       season: () => this.popups.season.open(),
       career: () => this.popups.career.open(),
+      powers: () => this.popups.powers.open(),
     });
     const host: PopupHost = {
       profile: () => this.profile,
@@ -227,6 +238,7 @@ export class GameRoot extends Component {
       achievements: new AchievementsPopup(root, host),
       season: new SeasonPopup(root, host),
       career: new CareerPopup(root, host),
+      powers: new PowersPopup(root, host),
     };
     this.shop = new ShopScreen(root, () => this.goHome(), (r, fresh, id) => this.packOpen.open(this.profile, r, fresh, id));
     this.packOpen = new PackOpenScreen(root, () => {
@@ -325,7 +337,12 @@ export class GameRoot extends Component {
     const other = (p.look + 1) % ROSTER.length;
     const sa = mode === 'bot' ? statsFor(p.look, myLvl) : BASE_STATS;
     const sb = mode === 'bot' ? statsFor(other, myLvl) : BASE_STATS;
-    resetMatch(this.state, sa, sb);
+    // Powers: yours from the inventory, the bot gets two random ones.
+    this.myLoad = mode === 'bot' ? matchLoadout(p) : [0, 0];
+    const r = (Date.now() >>> 3) % POWER_IDS.length;
+    const botLoad: [number, number] = mode === 'bot' ? [POWER_IDS[r], POWER_IDS[(r + 1 + ((Date.now() >>> 7) % (POWER_IDS.length - 1))) % POWER_IDS.length]] : [0, 0];
+    resetMatch(this.state, sa, sb, this.myLoad, botLoad);
+    this.touch.setPowers(this.myLoad, this.visW, this.visH);
     this.prev.set(this.state);
     this.showWorld();
     this.touch.layout(this.visW, this.visH, mode === 'local');
@@ -339,7 +356,7 @@ export class GameRoot extends Component {
   }
 
   private myCard(): PlayerCard {
-    return { name: this.profile.name, trophies: this.profile.trophies, look: this.profile.look, lvl: charLevel(this.profile, this.profile.look), form: this.profile.form ?? '' };
+    return { name: this.profile.name, trophies: this.profile.trophies, look: this.profile.look, lvl: charLevel(this.profile, this.profile.look), form: this.profile.form ?? '', pw: matchLoadout(this.profile) };
   }
 
   private startOnline(): void {
@@ -379,6 +396,8 @@ export class GameRoot extends Component {
 
   /** Called when the VS intro ends: switch to the live rollback state. */
   private beginOnlinePlay(): void {
+    this.myLoad = matchLoadout(this.profile);
+    this.touch.setPowers(this.myLoad, this.visW, this.visH);
     const om = this.online;
     if (!om) return;
     this.search.hide();
@@ -509,6 +528,16 @@ export class GameRoot extends Component {
   }
 
   private onEvents(ev: number): void {
+    if (ev & Ev.POWER) {
+      const pe = this.cur[S_POWER_EV];
+      const id = pe & 15;
+      if (id) {
+        this.message.string = t(`power.${id}`);
+        punch(this.message.node, 1.8);
+        this.kick(10, 0.2);
+      }
+    }
+    if (ev & Ev.FIRE_HIT) this.kick(16, 0.25);
     if (ev & Ev.SMASH) this.kick(14, 0.22);
     else if (ev & Ev.KICK_HIT) this.kick(5, 0.12);
     else if (ev & Ev.POINT) this.kick(8, 0.18);
@@ -536,6 +565,10 @@ export class GameRoot extends Component {
     const mySeat = mode === 'online' && this.online ? this.online.seat : 0;
     const myPoints = mySeat === 0 ? this.cur[S_SCORE_A] : this.cur[S_SCORE_B];
     const streakPrize = recordMatch(this.profile, mode, won, myPoints);
+    if (mode !== 'local') {
+      const mb = playerBase(mySeat);
+      spendPowers(this.profile, this.myLoad, [this.cur[mb + P_USES], this.cur[mb + P_USES2]]);
+    }
     const granted = streakPrize ? grantPrize(this.profile, streakPrize) : null;
     const streakText = streakPrize ? `${t('streak.title', { n: daily(this.profile).streakWins })}: ${prizeLook(streakPrize).text}` : '';
     const myName = this.profile.name;
@@ -590,6 +623,9 @@ export class GameRoot extends Component {
 
   private updateHud(): void {
     const s = this.cur;
+    // My power meter (the controls only redraw when it changes).
+    const seat = this.mode === 'online' && this.online ? this.online.seat : 0;
+    if (this.myLoad[0] || this.myLoad[1]) this.touch.setMeter(s[playerBase(seat) + P_METER] / METER_MAX);
     if (s[S_SCORE_A] !== this.shownScoreA) {
       this.shownScoreA = s[S_SCORE_A];
       this.board.scoreA.string = String(this.shownScoreA);

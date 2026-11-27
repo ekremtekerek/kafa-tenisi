@@ -28,6 +28,7 @@ export interface HomeActions {
   achievements(): void;
   season(): void;
   career(): void;
+  powers(): void;
 }
 
 // Sizes in design px (1080 high). Proportions follow the genre's lobby.
@@ -153,7 +154,7 @@ export class HomeScreen extends Screen {
       ['album', 'tab.collection'],
       ['career', 'tab.career'],
     ];
-    const go: Partial<Record<IconName, () => void>> = { cards: () => actions.characters(), quests: () => actions.quests(), coach: () => actions.coach(), career: () => actions.career() };
+    const go: Partial<Record<IconName, () => void>> = { cards: () => actions.characters(), quests: () => actions.quests(), coach: () => actions.coach(), career: () => actions.career(), powers: () => actions.powers() };
     for (const [n, key] of sys) this.bar.push(slateButton(this.group, this.root, n, t(key), BAR_W, BAR_H, go[n] ?? soon, 104, 26));
     // Real badges: something waiting to be collected.
     this.badges = {

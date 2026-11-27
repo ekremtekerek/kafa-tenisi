@@ -142,5 +142,18 @@
   "ach.upgrades": "Nâng cấp {n} lần",
   "ach.chars": "Sưu tầm {n} nhân vật",
   "ach.level": "Đạt cấp {n}",
-  "ach.trophies": "Đạt {n} cúp"
+  "ach.trophies": "Đạt {n} cúp",
+  "power.1": "Đóng băng",
+  "power.2": "Đầu to",
+  "power.3": "Quả cầu lửa",
+  "power.4": "Thu nhỏ",
+  "power.5": "Làm chậm",
+  "power.6": "Siêu nhảy",
+  "power.1.desc": "Đối thủ đóng băng 2 giây",
+  "power.2.desc": "Đầu bạn to ra 6 giây",
+  "power.3.desc": "Cú đánh tới bốc lửa",
+  "power.4.desc": "Đầu đối thủ nhỏ lại",
+  "power.5.desc": "Đối thủ chậm 5 giây",
+  "power.6.desc": "Nhảy cao hơn 6 giây",
+  "powers.empty": "Trống"
 }

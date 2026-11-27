@@ -142,5 +142,18 @@
   "ach.upgrades": "Upgrade {n} keer",
   "ach.chars": "Verzamel {n} personages",
   "ach.level": "Bereik level {n}",
-  "ach.trophies": "Bereik {n} bekers"
+  "ach.trophies": "Bereik {n} bekers",
+  "power.1": "Bevriezen",
+  "power.2": "Grote kop",
+  "power.3": "Vuurbal",
+  "power.4": "Krimpen",
+  "power.5": "Vertragen",
+  "power.6": "Supersprong",
+  "power.1.desc": "Tegenstander 2 s bevroren",
+  "power.2.desc": "Je hoofd groeit 6 s",
+  "power.3.desc": "Je volgende slag vat vlam",
+  "power.4.desc": "Hoofd tegenstander krimpt",
+  "power.5.desc": "Tegenstander 5 s trager",
+  "power.6.desc": "6 s hoger springen",
+  "powers.empty": "Leeg"
 }

@@ -142,5 +142,18 @@
   "ach.upgrades": "Mejora {n} veces",
   "ach.chars": "Reúne {n} personajes",
   "ach.level": "Llega al nivel {n}",
-  "ach.trophies": "Alcanza {n} trofeos"
+  "ach.trophies": "Alcanza {n} trofeos",
+  "power.1": "Congelar",
+  "power.2": "Cabezón",
+  "power.3": "Bola de fuego",
+  "power.4": "Encoger",
+  "power.5": "Ralentizar",
+  "power.6": "Supersalto",
+  "power.1.desc": "Rival congelado 2 s",
+  "power.2.desc": "Tu cabeza crece 6 s",
+  "power.3.desc": "Tu próximo golpe arde",
+  "power.4.desc": "La cabeza rival encoge",
+  "power.5.desc": "Rival más lento 5 s",
+  "power.6.desc": "Salta más alto 6 s",
+  "powers.empty": "Vacío"
 }

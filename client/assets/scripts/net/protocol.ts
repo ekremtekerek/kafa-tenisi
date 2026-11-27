@@ -28,12 +28,14 @@ export interface PlayerCard {
   lvl: number;
   /** Last results shown on the VS screen: up to 5 of "W"/"L". */
   form?: string;
+  /** Equipped super powers (sim/powers.ts ids). */
+  pw?: [number, number];
 }
 
 /** Client -> server control messages. */
 export type ClientMsg =
   | { t: 'hello'; v: number }
-  | { t: 'queue'; name?: string; trophies?: number; look?: number; lvl?: number; form?: string }
+  | { t: 'queue'; name?: string; trophies?: number; look?: number; lvl?: number; form?: string; pw?: [number, number] }
   | { t: 'leave' }
   | { t: 'ping'; c: number };
 

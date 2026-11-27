@@ -142,5 +142,18 @@
   "ach.upgrades": "Améliore {n} fois",
   "ach.chars": "Collectionne {n} personnages",
   "ach.level": "Atteins le niveau {n}",
-  "ach.trophies": "Atteins {n} trophées"
+  "ach.trophies": "Atteins {n} trophées",
+  "power.1": "Gel",
+  "power.2": "Grosse tête",
+  "power.3": "Boule de feu",
+  "power.4": "Rétrécir",
+  "power.5": "Ralentir",
+  "power.6": "Super saut",
+  "power.1.desc": "Adversaire gelé 2 s",
+  "power.2.desc": "Ta tête grossit 6 s",
+  "power.3.desc": "Ton prochain coup s'enflamme",
+  "power.4.desc": "La tête adverse rétrécit",
+  "power.5.desc": "Adversaire ralenti 5 s",
+  "power.6.desc": "Saute plus haut 6 s",
+  "powers.empty": "Vide"
 }

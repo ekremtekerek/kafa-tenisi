@@ -142,5 +142,18 @@
   "ach.upgrades": "Verbessere {n}-mal",
   "ach.chars": "Sammle {n} Charaktere",
   "ach.level": "Erreiche Level {n}",
-  "ach.trophies": "Erreiche {n} Pokale"
+  "ach.trophies": "Erreiche {n} Pokale",
+  "power.1": "Einfrieren",
+  "power.2": "Riesenkopf",
+  "power.3": "Feuerball",
+  "power.4": "Schrumpfen",
+  "power.5": "Bremsen",
+  "power.6": "Supersprung",
+  "power.1.desc": "Gegner 2 s eingefroren",
+  "power.2.desc": "Dein Kopf wächst 6 s",
+  "power.3.desc": "Dein nächster Schlag brennt",
+  "power.4.desc": "Gegnerkopf schrumpft",
+  "power.5.desc": "Gegner 5 s langsamer",
+  "power.6.desc": "6 s höher springen",
+  "powers.empty": "Leer"
 }

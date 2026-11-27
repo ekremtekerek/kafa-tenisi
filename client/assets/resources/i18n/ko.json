@@ -142,5 +142,18 @@
   "ach.upgrades": "{n}회 강화",
   "ach.chars": "캐릭터 {n}명 모으기",
   "ach.level": "레벨 {n} 달성",
-  "ach.trophies": "트로피 {n} 달성"
+  "ach.trophies": "트로피 {n} 달성",
+  "power.1": "얼리기",
+  "power.2": "큰 머리",
+  "power.3": "불덩이",
+  "power.4": "축소",
+  "power.5": "감속",
+  "power.6": "슈퍼 점프",
+  "power.1.desc": "상대 2초간 얼음",
+  "power.2.desc": "6초간 머리가 커짐",
+  "power.3.desc": "다음 샷에 불이 붙음",
+  "power.4.desc": "상대 머리가 작아짐",
+  "power.5.desc": "상대 5초간 느려짐",
+  "power.6.desc": "6초간 더 높이 점프",
+  "powers.empty": "비어 있음"
 }

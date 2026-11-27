@@ -142,5 +142,18 @@
   "ach.upgrades": "Upgrade {n} times",
   "ach.chars": "Collect {n} characters",
   "ach.level": "Reach level {n}",
-  "ach.trophies": "Reach {n} trophies"
+  "ach.trophies": "Reach {n} trophies",
+  "power.1": "Freeze",
+  "power.2": "Big Head",
+  "power.3": "Fireball",
+  "power.4": "Shrink",
+  "power.5": "Slow",
+  "power.6": "Super Jump",
+  "power.1.desc": "Opponent frozen for 2s",
+  "power.2.desc": "Your head grows for 6s",
+  "power.3.desc": "Your next shot catches fire",
+  "power.4.desc": "Opponent's head shrinks",
+  "power.5.desc": "Opponent slowed for 5s",
+  "power.6.desc": "Jump higher for 6s",
+  "powers.empty": "Empty"
 }

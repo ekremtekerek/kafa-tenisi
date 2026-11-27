@@ -51,6 +51,20 @@ import { Shot, applyShot } from './shots';
 import { In } from './input';
 import { BASE_STATS, type Stats } from './roster';
 import {
+  BIG_HEAD_PCT,
+  FIRE_PCT,
+  METER_MAX,
+  METER_START,
+  METER_TOUCH,
+  POWER_TICKS,
+  Power,
+  SHRINK_PCT,
+  SLOW_PCT,
+  SUPER_JUMP_PCT,
+  targetsOpponent,
+  validPower,
+} from './powers';
+import {
   B_GROUNDED,
   B_VX,
   B_VY,
@@ -66,6 +80,18 @@ import {
   P_KICK_TIMER,
   P_PREV_INPUT,
   P_SWING_AIR,
+  P_METER,
+  P_PW1,
+  P_PW2,
+  P_T_BIG,
+  P_T_FIRE,
+  P_T_FREEZE,
+  P_T_JUMP,
+  P_T_SHRINK,
+  P_T_SLOW,
+  P_USES,
+  P_USES2,
+  S_POWER_EV,
   P_JMP,
   P_PWR,
   P_SIZE,
@@ -105,7 +131,11 @@ const TOUCH_GAP_MAX = 1 << 20;
  * Clears s and sets up a fresh match. Player 0 serves first. Stats are part
  * of the state, so rollback and desync hashing cover them too.
  */
-export function resetMatch(s: Int32Array, statsA: Stats = BASE_STATS, statsB: Stats = BASE_STATS): void {
+/** Two equipped super powers per player (ids from sim/powers.ts). */
+export type Loadout = readonly [number, number];
+const NO_POWERS: Loadout = [0, 0];
+
+export function resetMatch(s: Int32Array, statsA: Stats = BASE_STATS, statsB: Stats = BASE_STATS, loadA: Loadout = NO_POWERS, loadB: Loadout = NO_POWERS): void {
   s.fill(0);
   for (const [p, st] of [
     [0, statsA],
@@ -116,6 +146,10 @@ export function resetMatch(s: Int32Array, statsA: Stats = BASE_STATS, statsB: St
     s[o + P_JMP] = st.jmp;
     s[o + P_PWR] = st.pwr;
     s[o + P_SIZE] = st.size;
+    const ld = p === 0 ? loadA : loadB;
+    s[o + P_PW1] = validPower(ld[0]);
+    s[o + P_PW2] = validPower(ld[1]);
+    s[o + P_METER] = s[o + P_PW1] || s[o + P_PW2] ? METER_START : 0;
   }
   s[S_TIME_LEFT] = MATCH_TICKS;
   s[S_WINNER] = -1;
@@ -157,9 +191,12 @@ function resetRally(s: Int32Array): void {
 export function step(s: Int32Array, inputA: number, inputB: number): void {
   s[S_TICK]++;
   s[S_EVENTS] = 0;
+  s[S_POWER_EV] = 0;
   const phase = s[S_PHASE];
   if (phase === Phase.END) return;
 
+  stepPowers(s, 0, inputA, phase);
+  stepPowers(s, 1, inputB, phase);
   stepPlayer(s, 0, inputA);
   stepPlayer(s, 1, inputB);
 
@@ -186,15 +223,18 @@ function stepPlayer(s: Int32Array, p: number, input: number): void {
   const o = playerBase(p);
   const prev = s[o + P_PREV_INPUT];
   const pressed = input & ~prev;
-  const dir = (input & In.RIGHT ? 1 : 0) - (input & In.LEFT ? 1 : 0);
-  s[o + P_VX] = idiv(dir * MOVE_V * s[o + P_SPD], 100);
+  const frozen = s[o + P_T_FREEZE] > 0;
+  const dir = frozen ? 0 : (input & In.RIGHT ? 1 : 0) - (input & In.LEFT ? 1 : 0);
+  const spd = s[o + P_T_SLOW] > 0 ? idiv(s[o + P_SPD] * SLOW_PCT, 100) : s[o + P_SPD];
+  s[o + P_VX] = idiv(dir * MOVE_V * spd, 100);
 
   // Jump: a press is remembered for a few ticks (jump buffer), so pressing
   // just before landing still jumps. Releasing while rising cuts the jump short.
-  if (pressed & In.JUMP) s[o + P_JUMP_BUF] = JUMP_BUFFER_TICKS;
+  if (pressed & In.JUMP && !frozen) s[o + P_JUMP_BUF] = JUMP_BUFFER_TICKS;
   else if (s[o + P_JUMP_BUF] > 0) s[o + P_JUMP_BUF]--;
   if (s[o + P_GROUNDED] === 1 && s[o + P_JUMP_BUF] > 0) {
-    s[o + P_VY] = idiv(JUMP_V * s[o + P_JMP], 100);
+    const jmp = s[o + P_T_JUMP] > 0 ? idiv(s[o + P_JMP] * SUPER_JUMP_PCT, 100) : s[o + P_JMP];
+    s[o + P_VY] = idiv(JUMP_V * jmp, 100);
     s[o + P_GROUNDED] = 0;
     s[o + P_JUMP_BUF] = 0;
     s[o + P_JUMP_CUT] = 0;
@@ -269,7 +309,13 @@ function interact(s: Int32Array, p: number): void {
     const fy = py + swingFootY(s, p, k);
     if (k >= KICK_ACTIVE_FROM && k <= KICK_ACTIVE_TO && s[o + P_KICK_HIT] === 0) {
       if (collideBallCircle(s, S_BALL, fx, fy, FOOT_KICK_R, pvx, pvy, BODY_E_N, BODY_E_D)) {
-        applyShot(s, s[o + P_SWING_KIND], f, s[o + P_GROUNDED] === 0, pvx, s[o + P_PWR]);
+        const fire = s[o + P_T_FIRE] > 0;
+        applyShot(s, s[o + P_SWING_KIND], f, s[o + P_GROUNDED] === 0, pvx, fire ? idiv(s[o + P_PWR] * FIRE_PCT, 100) : s[o + P_PWR]);
+        if (fire) {
+          // One fire shot per power.
+          s[o + P_T_FIRE] = 0;
+          s[S_EVENTS] |= Ev.FIRE_HIT;
+        }
         s[o + P_KICK_HIT] = 1;
         contact = true;
       }
@@ -285,7 +331,7 @@ function interact(s: Int32Array, p: number): void {
     s[S_EVENTS] |= Ev.BODY;
     contact = true;
   }
-  if (collideBallCircle(s, S_BALL, px, py + HEAD_OY, idiv(HEAD_R * s[o + P_SIZE], 100), pvx, pvy, HEAD_E_N, HEAD_E_D)) {
+  if (collideBallCircle(s, S_BALL, px, py + HEAD_OY, headRadius(s, p), pvx, pvy, HEAD_E_N, HEAD_E_D)) {
     // Only boost when the ball is above the head center: a real header.
     if (s[S_BALL + B_Y] > py + HEAD_OY) {
       s[S_BALL + B_VY] += HEAD_BONUS_UP;
@@ -303,7 +349,41 @@ function interact(s: Int32Array, p: number): void {
   }
 }
 
+/** Head collision radius including the size stat and big-head / shrink effects. */
+export function headRadius(s: Int32Array, p: number): number {
+  const o = playerBase(p);
+  let pct = s[o + P_SIZE];
+  if (s[o + P_T_BIG] > 0) pct = idiv(pct * BIG_HEAD_PCT, 100);
+  else if (s[o + P_T_SHRINK] > 0) pct = idiv(pct * SHRINK_PCT, 100);
+  return idiv(HEAD_R * pct, 100);
+}
+
+const EFFECT_SLOTS = [P_T_FREEZE, P_T_SLOW, P_T_SHRINK, P_T_BIG, P_T_JUMP, P_T_FIRE];
+
+/** Effect timers, meter fill and firing (a full meter fires one power). */
+function stepPowers(s: Int32Array, p: number, input: number, phase: number): void {
+  const o = playerBase(p);
+  for (let i = 0; i < EFFECT_SLOTS.length; i++) if (s[o + EFFECT_SLOTS[i]] > 0) s[o + EFFECT_SLOTS[i]]--;
+  if (!s[o + P_PW1] && !s[o + P_PW2]) return;
+  if (phase === Phase.PLAY && s[o + P_METER] < METER_MAX) s[o + P_METER]++;
+  const pressed = input & ~s[o + P_PREV_INPUT];
+  const id = pressed & In.POWER1 ? s[o + P_PW1] : pressed & In.POWER2 ? s[o + P_PW2] : 0;
+  if (!id || s[o + P_METER] < METER_MAX || phase === Phase.END) return;
+  s[o + P_METER] = 0;
+  s[o + (pressed & In.POWER1 ? P_USES : P_USES2)]++;
+  const target = targetsOpponent(id) ? playerBase(1 - p) : o;
+  const slot = id === Power.FREEZE ? P_T_FREEZE : id === Power.SLOW ? P_T_SLOW : id === Power.SHRINK ? P_T_SHRINK : id === Power.BIG_HEAD ? P_T_BIG : id === Power.SUPER_JUMP ? P_T_JUMP : P_T_FIRE;
+  s[target + slot] = POWER_TICKS[id as Power];
+  // Big head and shrink cancel each other on the same player.
+  if (slot === P_T_BIG) s[target + P_T_SHRINK] = 0;
+  if (slot === P_T_SHRINK) s[target + P_T_BIG] = 0;
+  s[S_EVENTS] |= Ev.POWER;
+  s[S_POWER_EV] = p * 16 + id;
+}
+
 function registerTouch(s: Int32Array, p: number): void {
+  const m = playerBase(p) + P_METER;
+  if (s[playerBase(p) + P_PW1] || s[playerBase(p) + P_PW2]) s[m] = Math.min(METER_MAX, s[m] + METER_TOUCH);
   if (s[S_BALL_SIDE] !== p) return;
   s[S_TOUCHES]++;
   s[S_LAST_TOUCHER] = p;

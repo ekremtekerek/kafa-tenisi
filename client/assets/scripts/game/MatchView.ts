@@ -1,4 +1,4 @@
-import { Graphics, Label, Node, UITransform } from 'cc';
+import { Color, Graphics, Label, Node, UITransform } from 'cc';
 import {
   BALL_R,
   BODY_OY,
@@ -15,8 +15,8 @@ import {
   NET_HALF,
   NET_X,
 } from '../sim/constants';
-import { kickFrame, swingFootX, swingFootY } from '../sim/match';
-import { B_X, B_Y, P_VX, P_VY, P_X, P_Y, S_BALL, facing, playerBase } from '../sim/state';
+import { headRadius, kickFrame, swingFootX, swingFootY } from '../sim/match';
+import { B_X, B_Y, P_T_FIRE, P_T_FREEZE, P_T_SLOW, P_VX, P_VY, P_X, P_Y, S_BALL, facing, playerBase } from '../sim/state';
 import { type CharacterNodes, Looks, makeCharacter } from './character';
 import { paintArena } from './arena';
 import { Crowd } from './crowd';
@@ -56,6 +56,11 @@ const C = {
 
 
 /** Interpolated renderer for the simulation state. Owns only scene nodes. */
+const TINT_NONE = new Color(255, 255, 255, 255);
+const TINT_FREEZE = new Color(150, 220, 255, 255);
+const TINT_SLOW = new Color(185, 240, 150, 255);
+const TINT_FIRE = new Color(255, 180, 120, 255);
+
 export class MatchView {
   readonly root: Node;
   private readonly ball: Node;
@@ -170,11 +175,14 @@ export class MatchView {
     const c = makeCharacter(this.root, Looks[look % Looks.length], facing(p), 'Player' + p);
     // Size stat: the figure grows around the head centre, like the collision circle.
     c.head.setScale(size / 100, size / 100);
+    this.headScale[p] = size / 100;
     return c;
   }
 
   private looks = [0, 1];
   private sizes = [100, 100];
+  /** Smoothed drawn head scale per player (size stat + big head / shrink). */
+  private readonly headScale = [1, 1];
 
   /** Shows the given character looks on the left (A) and right (B) side. */
   setLooks(a: number, b: number, sizeA = 100, sizeB = 100): void {
@@ -249,6 +257,12 @@ export class MatchView {
       const f = facing(p);
       const kf = kickFrame(cur, p);
       this.animate(p, v, cur, py, kf, f, dt);
+      // Power effects: head size follows the hit circle; a colour wash shows the state.
+      const target = headRadius(cur, p) / HEAD_R;
+      const hs = this.headScale[p] + (target - this.headScale[p]) * Math.min(1, dt * 10);
+      this.headScale[p] = hs;
+      v.head.setScale(hs, hs);
+      v.setTint(cur[o + P_T_FREEZE] > 0 ? TINT_FREEZE : cur[o + P_T_SLOW] > 0 ? TINT_SLOW : cur[o + P_T_FIRE] > 0 ? TINT_FIRE : TINT_NONE);
       // Shoe: follows the swing path and tips up through the kick. Scale keeps
       // the facing sign so painted shoes stay mirrored for the right player.
       if (kf >= 0) {

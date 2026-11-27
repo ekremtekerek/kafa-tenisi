@@ -142,5 +142,18 @@
   "ach.upgrades": "{n}回強化",
   "ach.chars": "キャラを{n}人集める",
   "ach.level": "レベル{n}に到達",
-  "ach.trophies": "トロフィー{n}に到達"
+  "ach.trophies": "トロフィー{n}に到達",
+  "power.1": "フリーズ",
+  "power.2": "ビッグヘッド",
+  "power.3": "ファイアボール",
+  "power.4": "ちぢめる",
+  "power.5": "スロー",
+  "power.6": "スーパージャンプ",
+  "power.1.desc": "相手が2秒凍る",
+  "power.2.desc": "6秒間頭が大きくなる",
+  "power.3.desc": "次のショットが燃える",
+  "power.4.desc": "相手の頭が小さくなる",
+  "power.5.desc": "相手が5秒遅くなる",
+  "power.6.desc": "6秒間高くジャンプ",
+  "powers.empty": "空き"
 }

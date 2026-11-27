@@ -1,6 +1,7 @@
 import { stepBall } from './ball';
 import { FIELD_W, FP, HEAD_OY, HEAD_R, NET_X, START_X_A, START_X_B, KICK_PATH_X } from './constants';
 import { In } from './input';
+import { METER_MAX } from './powers';
 import {
   BALL_SIZE,
   B_VY,
@@ -9,6 +10,11 @@ import {
   P_GROUNDED,
   P_VY,
   P_KICK_TIMER,
+  P_METER,
+  P_PW1,
+  P_PW2,
+  P_USES,
+  P_USES2,
   P_X,
   P_Y,
   Phase,
@@ -68,6 +74,24 @@ export class Bot {
     this.targetX = player === 0 ? START_X_A : START_X_B;
   }
 
+  /**
+   * Fires a power once the meter is full, after a short human-like delay
+   * (alternating between the two slots). The meter itself lives in the state.
+   */
+  private withPower(s: Int32Array, input: number): number {
+    const o = playerBase(this.player);
+    if (s[S_PHASE] !== Phase.PLAY || s[o + P_METER] < METER_MAX) {
+      this.powerWait = -1;
+      return input;
+    }
+    if (this.powerWait < 0) this.powerWait = 30 + (this.tick * 7919) % 120;
+    if (--this.powerWait > 0) return input;
+    this.powerWait = -1;
+    const slot2 = s[o + P_PW2] !== 0 && (s[o + P_USES] > s[o + P_USES2] || s[o + P_PW1] === 0);
+    return input | (slot2 ? In.POWER2 : In.POWER1);
+  }
+  private powerWait = -1;
+
   /** Returns the input bits for this tick. */
   think(s: Int32Array): number {
     this.tick++;
@@ -96,7 +120,7 @@ export class Bot {
     if (s[o + P_GROUNDED] === 0 && s[o + P_VY] > 0 && s[S_BALL + B_Y] > s[o + P_Y] + STRIKE_Y + 30 * FP) input |= In.JUMP;
 
     const myHalf = p === 0 ? bx < NET_X : bx >= NET_X;
-    if (phase === Phase.POINT || !myHalf) return input;
+    if (phase === Phase.POINT || !myHalf) return this.withPower(s, input);
 
     // Jump for a header when the ball drops just above the head.
     const relX = (bx - px) * f;
@@ -122,7 +146,7 @@ export class Bot {
     ) {
       input |= this.chooseShot(s);
     }
-    return input;
+    return this.withPower(s, input);
   }
 
   /** Lob over an opponent who crowds the net, drop short on one who stays back. */

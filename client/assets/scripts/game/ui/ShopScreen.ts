@@ -314,15 +314,38 @@ export class PackOpenScreen extends Screen {
       this.cardBar.set(need > 0 ? have / need : 1);
       this.cardBarText.string = need > 0 ? `${have}/${need}` : t('chars.max');
       setShown(this.newBadge, this.fresh.includes(d.look));
+      setShown(this.cardBar.node, true);
       setShown(this.card, true);
       setShown(this.coinsNode, false);
-      this.left.string = `${this.idx + 1}/${r.drops.length}`;
+      this.left.string = `${this.idx + 1}/${r.drops.length + r.powers.length}`;
       const c = this.card;
       c.setScale(0.2, 0.2, 1);
       c.angle = -20;
       tween(c).to(0.32, { scale: new Vec3(1, 1, 1), angle: 0 }, { easing: 'backOut' }).start();
       if (this.fresh.includes(d.look)) popIn(this.newBadge, 0.3, 0.3);
-    } else if (this.idx === r.drops.length) {
+    } else if (this.idx < r.drops.length + r.powers.length) {
+      // Super power copies: same card, power art instead of a face.
+      const w = r.powers[this.idx - r.drops.length];
+      this.cardHead.removeAllChildren();
+      const art = icon(('pw' + w.id) as IconName, this.cardHead, 70);
+      art.setPosition(0, -4);
+      this.cardBand.clear();
+      this.cardBand.fillColor = hex('#8A3BE0');
+      this.cardBand.roundRect(-196, -262, 392, 60, 14);
+      this.cardBand.fill();
+      this.cardRarity.string = t('tab.powers').toLocaleUpperCase();
+      this.cardName.string = t(`power.${w.id}`);
+      this.cardCount.string = `+${w.n}`;
+      setShown(this.cardBar.node, false);
+      setShown(this.newBadge, false);
+      setShown(this.card, true);
+      setShown(this.coinsNode, false);
+      this.left.string = `${this.idx + 1}/${r.drops.length + r.powers.length}`;
+      const c = this.card;
+      c.setScale(0.2, 0.2, 1);
+      c.angle = -20;
+      tween(c).to(0.32, { scale: new Vec3(1, 1, 1), angle: 0 }, { easing: 'backOut' }).start();
+    } else if (this.idx === r.drops.length + r.powers.length) {
       setShown(this.card, false);
       setShown(this.coinsNode, true);
       this.coinsText.string = `+${r.coins.toLocaleString()}`;

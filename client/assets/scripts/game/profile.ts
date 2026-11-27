@@ -1,7 +1,8 @@
 import { sys } from 'cc';
 import { type DailyState, type LoginState, type Prize, type QuestId, dayKey, progressQuest, rollDaily, streakWin } from '../meta/daily';
 import { ACHIEVEMENTS, CAREER, LEAGUES, type SeasonState, type StatKey, achievementPrize, leagueOf, rollSeason, seasonPoints } from '../meta/progress';
-import { COIN_BUNDLES, PACKS, type PackResult, openPack, rngFrom } from '../meta/economy';
+import { COIN_BUNDLES, PACKS, POWER_BUNDLE, POWER_PRICE, type PackResult, STARTER_POWERS, openPack, rngFrom } from '../meta/economy';
+import { validPower } from '../sim/powers';
 import { MAX_LEVEL, ROSTER, cardsToUpgrade, clampLevel, coinsToUpgrade, powerOf, statsFor } from '../sim/roster';
 
 /**
@@ -43,6 +44,10 @@ export interface Profile {
   ach?: Partial<Record<StatKey, number>>;
   /** Career rewards taken (in order). */
   career?: number;
+  /** Super power copies by id. */
+  powers?: Record<string, number>;
+  /** Two equipped power ids (0 = empty slot). */
+  loadout?: [number, number];
 }
 
 export interface Reward {
@@ -171,6 +176,7 @@ export function buyPack(p: Profile, packId: number, seed = (Date.now() ^ (Math.r
   p[def.currency] -= def.price;
   const pack = openPack(rngFrom(seed), packId);
   for (const d of pack.drops) addCards(p, d.look, d.cards);
+  for (const w of pack.powers) addPowers(p, w.id, w.n);
   p.coins += pack.coins;
   progressQuest(daily(p), 'pack');
   counters(p).packs++;
@@ -217,6 +223,7 @@ export function grantPrize(p: Profile, prize: Prize | null): Granted {
     const before = ROSTER.map((_, i) => owns(p, i));
     g.pack = openPack(rngFrom((Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0), prize.pack);
     for (const d of g.pack.drops) addCards(p, d.look, d.cards);
+    for (const w of g.pack.powers) addPowers(p, w.id, w.n);
     p.coins += g.pack.coins;
     counters(p).packs++;
     g.fresh = g.pack.drops.map((d) => d.look).filter((l) => !before[l]);
@@ -336,6 +343,61 @@ export function claimCareer(p: Profile): Prize | null {
   p.career = i + 1;
   saveProfile(p);
   return CAREER[i].prize;
+}
+
+/** Power inventory (new players get the starter powers, 5 each, equipped). */
+export function powers(p: Profile): Record<string, number> {
+  if (!p.powers) {
+    p.powers = {};
+    for (const id of STARTER_POWERS) p.powers[String(id)] = 5;
+    p.loadout = [STARTER_POWERS[0], STARTER_POWERS[1]];
+  }
+  return p.powers;
+}
+
+export function powerCount(p: Profile, id: number): number {
+  return powers(p)[String(id)] ?? 0;
+}
+
+export function addPowers(p: Profile, id: number, n: number): void {
+  if (!validPower(id) || n <= 0) return;
+  const inv = powers(p);
+  inv[String(id)] = (inv[String(id)] ?? 0) + n;
+}
+
+/** The loadout a match starts with: empty slots for powers you ran out of. */
+export function matchLoadout(p: Profile): [number, number] {
+  powers(p);
+  const l = p.loadout ?? [0, 0];
+  return [powerCount(p, l[0]) > 0 ? l[0] : 0, powerCount(p, l[1]) > 0 ? l[1] : 0];
+}
+
+/** Puts power id into slot (0/1); the same power cannot be in both slots. */
+export function equipPower(p: Profile, slot: 0 | 1, id: number): void {
+  powers(p);
+  const l: [number, number] = p.loadout ? [p.loadout[0], p.loadout[1]] : [0, 0];
+  if (l[1 - slot] === id) l[1 - slot] = l[slot];
+  l[slot] = validPower(id);
+  p.loadout = l;
+  saveProfile(p);
+}
+
+/** Charges the copies used in a match. */
+export function spendPowers(p: Profile, load: readonly [number, number], uses: readonly [number, number]): void {
+  const inv = powers(p);
+  for (let i = 0; i < 2; i++) {
+    const id = load[i];
+    if (id && uses[i] > 0) inv[String(id)] = Math.max(0, (inv[String(id)] ?? 0) - uses[i]);
+  }
+  saveProfile(p);
+}
+
+export function buyPower(p: Profile, id: number): boolean {
+  if (!validPower(id) || p.coins < POWER_PRICE) return false;
+  p.coins -= POWER_PRICE;
+  addPowers(p, id, POWER_BUNDLE);
+  saveProfile(p);
+  return true;
 }
 
 export function saveProfile(p: Profile): void {

@@ -142,5 +142,18 @@
   "ach.upgrades": "Tingkatkan {n} kali",
   "ach.chars": "Kumpulkan {n} karakter",
   "ach.level": "Capai level {n}",
-  "ach.trophies": "Capai {n} trofi"
+  "ach.trophies": "Capai {n} trofi",
+  "power.1": "Bekukan",
+  "power.2": "Kepala Besar",
+  "power.3": "Bola Api",
+  "power.4": "Kecilkan",
+  "power.5": "Perlambat",
+  "power.6": "Lompatan Super",
+  "power.1.desc": "Lawan beku 2 dtk",
+  "power.2.desc": "Kepalamu membesar 6 dtk",
+  "power.3.desc": "Pukulan berikutnya berapi",
+  "power.4.desc": "Kepala lawan mengecil",
+  "power.5.desc": "Lawan melambat 5 dtk",
+  "power.6.desc": "Lompat lebih tinggi 6 dtk",
+  "powers.empty": "Kosong"
 }

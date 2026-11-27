@@ -84,6 +84,8 @@ export interface CharacterNodes {
   readonly foot: Node;
   /** Switches to the kick pose (painted) — no-op for vector looks. */
   setEffort(on: boolean): void;
+  /** Colour wash for power effects (white = none). */
+  setTint(c: Color): void;
 }
 
 function sprite(name: string, parent: Node, frame: SpriteFrame, size: number): Sprite {
@@ -126,6 +128,9 @@ export function makeCharacter(parent: Node, look: CharacterLook, facing: number,
         fig.node.setScale(facing * k, k);
         fig.node.setPosition(on ? facing * art.kickDx * FIGURE_ART : 0, -HEAD_OY / FP + (on ? art.kickDy * FIGURE_ART : 0));
       },
+      setTint(c: Color) {
+        if (!fig.color.equals(c)) fig.color = c;
+      },
     };
   }
   const foot = circle('Foot', root, FOOT_KICK_R / FP, look.shoe, OUTLINE, 2);
@@ -133,7 +138,7 @@ export function makeCharacter(parent: Node, look: CharacterLook, facing: number,
   body.setPosition(0, BODY_OY / FP);
   const head = makeHead(root, look, facing);
   head.node.setPosition(0, HEAD_OY / FP);
-  return { root, head: head.node, body, pupil: head.pupil, foot, setEffort: () => {} };
+  return { root, head: head.node, body, pupil: head.pupil, foot, setEffort: () => {}, setTint: () => {} };
 }
 
 /** Just the head (avatars, scoreboard). Uses the painted head when loaded. */
