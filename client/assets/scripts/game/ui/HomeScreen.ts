@@ -7,6 +7,7 @@ import { paintLobby } from '../lobby';
 import { COLLECTIONS, EVENT_STEPS } from '../../meta/content';
 import { arenaBadge } from './ContentPopups';
 import { accDef } from '../../meta/accessories';
+import { kitColor } from '../gearfx';
 import { type Profile, wear, collectionDone, weeklyEvent, claimableAchievement, claimableCareer, claimableLeague, daily, login, season, xpForLevel } from '../profile';
 import { tiersReached } from '../../meta/progress';
 import { type Frame, Screen, popIn, pulse } from './screen';
@@ -286,6 +287,8 @@ export class HomeScreen extends Screen {
     this.plateName.string = p.name;
     const gl = wear(p).glasses;
     this.hero.setGlasses(gl ? accDef(gl)?.n ?? 0 : 0);
+    const kt = wear(p).kit;
+    this.hero.setKit(kitColor(kt ? accDef(kt)?.n ?? 0 : 0));
     this.levelNum.string = String(p.level);
     const need = xpForLevel(p.level);
     this.xpBar.set(p.xp / need);
@@ -299,7 +302,6 @@ export class HomeScreen extends Screen {
     super.show();
     // Pop the faces, not the laid-out nodes (popIn resets scale to 1).
     popIn(this.modeCard.face, 0.05, 0.85);
-    popIn(this.cta.face, 0.1, 0.85);
   }
 
   /** Idle animation (render-only): breathing hero. */

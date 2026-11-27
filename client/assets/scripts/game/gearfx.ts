@@ -1,5 +1,6 @@
 import { Color, Node, Sprite } from 'cc';
 import { disc, hex, makeNode, setShown } from './draw';
+import { KIT_COLORS } from '../meta/accessories';
 
 /**
  * Accessory effects (render-only, pooled, no allocation while playing):
@@ -13,6 +14,11 @@ const PALETTE: Record<'trail' | 'shoefx' | 'celebrate', string[][]> = {
 
 function colors(kind: keyof typeof PALETTE, n: number): Color[] {
   return (PALETTE[kind][Math.max(0, Math.min(5, n - 1))] ?? ['#FFFFFF']).map((c) => hex(c));
+}
+
+/** Kit colour for variant n (null = original). */
+export function kitColor(n: number): Color | null {
+  return n >= 1 && n <= KIT_COLORS.length ? hex(KIT_COLORS[n - 1]) : null;
 }
 
 /** Swatch colours for UI previews. */

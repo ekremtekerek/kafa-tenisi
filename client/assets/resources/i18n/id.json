@@ -254,5 +254,18 @@
   "result.cards": "Kartu",
   "inbox.accGate": "Level {n}: aksesori baru!",
   "loading.tip": "Memulai permainan…",
-  "loading.percent": "Memuat {n}%"
+  "loading.percent": "Memuat {n}%",
+  "acc.cat.kit": "Seragam & Sepatu",
+  "acc.kit.1": "Biru Royal",
+  "acc.kit.2": "Emas",
+  "acc.kit.3": "Tengah Malam",
+  "acc.kit.4": "Zamrud",
+  "acc.kit.5": "Ungu",
+  "acc.kit.6": "Merah Api",
+  "acc.desc.glasses": "Dipakai di wajah",
+  "acc.desc.kit": "Mengubah warna sepatu dan kerah",
+  "acc.desc.trail": "Meninggalkan jejak di belakang pukulanmu",
+  "acc.desc.shoefx": "Sepatumu berpercik saat berlari",
+  "acc.desc.celebrate": "Meledak gayamu saat mencetak poin",
+  "acc.bestRule": "aksesori terbaik di kategori yang berlaku"
 }

@@ -254,5 +254,18 @@
   "result.cards": "Cartes",
   "inbox.accGate": "Niveau {n} : nouvel accessoire !",
   "loading.tip": "Lancement du jeu…",
-  "loading.percent": "Chargement {n}%"
+  "loading.percent": "Chargement {n}%",
+  "acc.cat.kit": "Tenue & Chaussures",
+  "acc.kit.1": "Bleu roi",
+  "acc.kit.2": "Or",
+  "acc.kit.3": "Minuit",
+  "acc.kit.4": "Émeraude",
+  "acc.kit.5": "Violet",
+  "acc.kit.6": "Rouge feu",
+  "acc.desc.glasses": "Se porte sur le visage",
+  "acc.desc.kit": "Change la couleur des chaussures et du col",
+  "acc.desc.trail": "Laisse une traînée derrière tes frappes",
+  "acc.desc.shoefx": "Tes chaussures étincellent quand tu cours",
+  "acc.desc.celebrate": "Éclate à ton style quand tu marques",
+  "acc.bestRule": "ton meilleur objet de la catégorie compte"
 }

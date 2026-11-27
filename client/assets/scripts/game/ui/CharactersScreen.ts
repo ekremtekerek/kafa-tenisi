@@ -6,7 +6,7 @@ import { type CharacterNodes, Looks, makeCharacter, makeHead } from '../characte
 import { type IconName, backdrop, hex, icon, makeGraphics, makeNode, setShown } from '../draw';
 import { ACCESSORIES, ACC_CATEGORIES, ACC_MAX_LEVEL, ACC_STAT, type AccCategory, type AccDef, accBonus, accCards, accCoins } from '../../meta/accessories';
 import { glassesFrame } from '../character';
-import { gearColors } from '../gearfx';
+import { gearColors, kitColor } from '../gearfx';
 import { accStats, accs, buyMissingAccCards, canUpgradeAcc, equipAcc, missingAccCards, missingAccPrice, upgradeAcc, wear } from '../profile';
 import { Sprite } from 'cc';
 import { type Profile, buyMissingCards, canUpgrade, charLevel, missingCards, missingCardsPrice, owns, selectChar, upgradeChar } from '../profile';
@@ -52,6 +52,7 @@ export class CharactersScreen extends Screen {
   private readonly title: Label;
   private readonly sub: Label;
   private readonly rarityTag: Label;
+  private readonly desc: Label;
   private readonly stage: Node;
   private figure: CharacterNodes | null = null;
   private figureLook = -1;
@@ -92,6 +93,7 @@ export class CharactersScreen extends Screen {
     this.sub = caption(this.root, '', 34, 420);
     this.sub.horizontalAlign = Label.HorizontalAlign.LEFT;
     this.rarityTag = caption(this.root, '', 30, 260);
+    this.desc = caption(this.root, '', 32, 760, hex('#D8E2FF'));
     this.rarityTag.horizontalAlign = Label.HorizontalAlign.LEFT;
 
     this.stage = makeNode('Stage', this.root);
@@ -226,7 +228,7 @@ export class CharactersScreen extends Screen {
     } else {
       // Effect swatch: its colours as a little burst.
       const sw = makeGraphics('Swatch', art);
-      const cs = gearColors(def.cat === 'trail' ? 'trail' : def.cat === 'shoefx' ? 'shoefx' : 'celebrate', def.n);
+      const cs = def.cat === 'kit' ? [kitColor(def.n)!] : gearColors(def.cat === 'trail' ? 'trail' : def.cat === 'shoefx' ? 'shoefx' : 'celebrate', def.n);
       for (let i = 0; i < 9; i++) {
         const a = (i / 9) * Math.PI * 2;
         const r = i === 0 ? 0 : 34;
@@ -274,7 +276,6 @@ export class CharactersScreen extends Screen {
   private pickAcc(id: string): void {
     this.accId = id;
     this.refresh();
-    popIn(this.stage, 0, 0.92);
   }
 
   /** Tak / Çıkar for the selected accessory. */
@@ -298,13 +299,11 @@ export class CharactersScreen extends Screen {
     this.look = p.look;
     this.refresh();
     this.show();
-    popIn(this.stage, 0, 0.85);
   }
 
   private pick(look: number): void {
     this.look = look;
     this.refresh();
-    popIn(this.stage, 0, 0.9);
   }
 
   private trySelect(): void {
@@ -358,8 +357,10 @@ export class CharactersScreen extends Screen {
     });
     setShown(this.strip, this.tab === 'char');
     setShown(this.accStrip, this.tab !== 'char');
+    this.desc.string = '';
     if (this.tab !== 'char') return this.refreshAcc(p);
     this.figure?.setGlasses(this.wornGlasses(p));
+    this.figure?.setKit(kitColor(this.wornKit(p)));
     const look = this.look;
     const def = ROSTER[look];
     const mine = owns(p, look);
@@ -415,6 +416,11 @@ export class CharactersScreen extends Screen {
     });
   }
 
+  private wornKit(p: Profile): number {
+    const id = wear(p).kit;
+    return id ? Number(id.split('.')[1]) || 0 : 0;
+  }
+
   private wornGlasses(p: Profile): number {
     const id = wear(p).glasses;
     return id ? Number(id.split('.')[1]) || 0 : 0;
@@ -435,6 +441,7 @@ export class CharactersScreen extends Screen {
     const st = withBonus(statsFor(p.look, charLevel(p, p.look)), accStats(p));
     const stat = ACC_STAT[cat];
     this.power.string = `${t(`stat.${stat}`)} +${accBonus(def, lvl)}`;
+    this.desc.string = `${t(`acc.desc.${cat}`)} · ${t(`stat.${stat}`)} +${accBonus(def, lvl)} (${t('acc.bestRule')})`;
     STATS.forEach((s, i) => {
       const v = st[s.key];
       this.rows[i].bar.set((v - 80) / 55);
@@ -448,6 +455,7 @@ export class CharactersScreen extends Screen {
       this.figureLook = p.look;
     }
     this.figure?.setGlasses(cat === 'glasses' ? def.n : this.wornGlasses(p));
+    this.figure?.setKit(kitColor(cat === 'kit' ? def.n : this.wornKit(p)));
     setShown(this.upgradePanel, !!own);
     if (own) {
       const max = own.lvl >= ACC_MAX_LEVEL;
@@ -526,6 +534,7 @@ export class CharactersScreen extends Screen {
       [this.title, 54],
       [this.sub, 122],
       [this.rarityTag, 170],
+      [this.desc, 214],
     ] as const) {
       l.node.setScale(k, k);
       const tw = l.node.getComponent(UITransform)!;
@@ -554,7 +563,8 @@ export class CharactersScreen extends Screen {
     this.accStrip.setPosition(0, fr.bottom + (CARD_H / 2 + 30) * ak);
     items.forEach((c, i) => c.btn.node.setPosition(-atotal / 2 + CARD_W / 2 + i * (CARD_W + gap), 0));
     // Tabs just above the strip.
-    const tabY = fr.bottom + (CARD_H + 80) * Math.min(sk, ak);
+    const shownK = this.tab === 'char' ? sk : ak;
+    const tabY = fr.bottom + (CARD_H + 30) * shownK + 58 * k;
     this.tabs.forEach((tb, i) => {
       tb.btn.node.setScale(k * (tb.key === this.tab ? 1.06 : 1), k * (tb.key === this.tab ? 1.06 : 1));
       tb.btn.node.setPosition((i - (this.tabs.length - 1) / 2) * 310 * k, tabY);

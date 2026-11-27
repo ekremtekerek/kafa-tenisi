@@ -254,5 +254,18 @@
   "result.cards": "Karty",
   "inbox.accGate": "Poziom {n}: nowy dodatek!",
   "loading.tip": "Uruchamianie gry…",
-  "loading.percent": "Ładowanie {n}%"
+  "loading.percent": "Ładowanie {n}%",
+  "acc.cat.kit": "Strój i buty",
+  "acc.kit.1": "Królewski błękit",
+  "acc.kit.2": "Złoto",
+  "acc.kit.3": "Północ",
+  "acc.kit.4": "Szmaragd",
+  "acc.kit.5": "Fiolet",
+  "acc.kit.6": "Ognista czerwień",
+  "acc.desc.glasses": "Noszone na twarzy",
+  "acc.desc.kit": "Zmienia kolor butów i kołnierza",
+  "acc.desc.trail": "Zostawia smugę za uderzeniami",
+  "acc.desc.shoefx": "Buty iskrzą podczas biegu",
+  "acc.desc.celebrate": "Wybucha w twoim stylu po punkcie",
+  "acc.bestRule": "liczy się najlepszy przedmiot w kategorii"
 }

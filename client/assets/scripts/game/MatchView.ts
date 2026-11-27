@@ -20,7 +20,7 @@ import { B_X, B_Y, P_GROUNDED, P_T_FIRE, P_T_FREEZE, P_T_SLOW, P_VX, P_VY, P_X, 
 import { type CharacterNodes, Looks, makeCharacter } from './character';
 import { paintArena } from './arena';
 import { Crowd } from './crowd';
-import { BallTrail, GearFx } from './gearfx';
+import { BallTrail, GearFx, kitColor } from './gearfx';
 import { backdrop, circle, disc, hex, label, makeGraphics, makeNode, setShown } from './draw';
 
 const BODY_OY_PX = BODY_OY / FP;
@@ -186,17 +186,18 @@ export class MatchView {
   private readonly headScale = [1, 1];
   /** Accessory effect variants per player (0 = none). */
   private readonly gear = [
-    { trail: 0, shoefx: 0, celebrate: 0, glasses: 0 },
-    { trail: 0, shoefx: 0, celebrate: 0, glasses: 0 },
+    { trail: 0, shoefx: 0, celebrate: 0, glasses: 0, kit: 0 },
+    { trail: 0, shoefx: 0, celebrate: 0, glasses: 0, kit: 0 },
   ];
   private trail: BallTrail | null = null;
   private gearFx: GearFx | null = null;
 
   /** Shows the given character looks on the left (A) and right (B) side. */
   /** Accessory looks/effects for both players (variants; 0 = none). */
-  setGear(p: number, g: { trail: number; shoefx: number; celebrate: number; glasses: number }): void {
-    this.gear[p] = { ...g };
+  setGear(p: number, g: { trail: number; shoefx: number; celebrate: number; glasses: number; kit?: number }): void {
+    this.gear[p] = { ...g, kit: g.kit ?? 0 };
     this.players[p].setGlasses(g.glasses);
+    this.players[p].setKit(kitColor(g.kit ?? 0));
   }
 
   /** Point celebration in the winner's style, above their head. */
@@ -216,6 +217,7 @@ export class MatchView {
       c.root.setSiblingIndex(idx);
       this.players[p] = c;
       c.setGlasses(this.gear[p].glasses);
+      c.setKit(kitColor(this.gear[p].kit));
       this.looks[p] = look;
       this.sizes[p] = sizes[p];
     });

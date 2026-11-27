@@ -254,5 +254,18 @@
   "result.cards": "Carte",
   "inbox.accGate": "Livello {n}: nuovo accessorio!",
   "loading.tip": "Avvio del gioco…",
-  "loading.percent": "Caricamento {n}%"
+  "loading.percent": "Caricamento {n}%",
+  "acc.cat.kit": "Divisa e scarpe",
+  "acc.kit.1": "Blu reale",
+  "acc.kit.2": "Oro",
+  "acc.kit.3": "Mezzanotte",
+  "acc.kit.4": "Smeraldo",
+  "acc.kit.5": "Viola",
+  "acc.kit.6": "Rosso fuoco",
+  "acc.desc.glasses": "Si indossa sul viso",
+  "acc.desc.kit": "Cambia colore a scarpe e colletto",
+  "acc.desc.trail": "Lascia una scia dietro i colpi",
+  "acc.desc.shoefx": "Le scarpe brillano mentre corri",
+  "acc.desc.celebrate": "Esplode nel tuo stile quando segni",
+  "acc.bestRule": "conta il tuo oggetto migliore della categoria"
 }

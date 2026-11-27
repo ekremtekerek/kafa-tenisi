@@ -254,5 +254,18 @@
   "result.cards": "Kaarten",
   "inbox.accGate": "Level {n}: nieuw accessoire!",
   "loading.tip": "Spel wordt gestart…",
-  "loading.percent": "Laden {n}%"
+  "loading.percent": "Laden {n}%",
+  "acc.cat.kit": "Tenue & schoenen",
+  "acc.kit.1": "Koningsblauw",
+  "acc.kit.2": "Goud",
+  "acc.kit.3": "Middernacht",
+  "acc.kit.4": "Smaragd",
+  "acc.kit.5": "Paars",
+  "acc.kit.6": "Vuurrood",
+  "acc.desc.glasses": "Draag je op je gezicht",
+  "acc.desc.kit": "Kleurt je schoenen en kraag",
+  "acc.desc.trail": "Laat een spoor achter je slagen",
+  "acc.desc.shoefx": "Je schoenen vonken als je rent",
+  "acc.desc.celebrate": "Barst los in jouw stijl als je scoort",
+  "acc.bestRule": "je beste item in de categorie telt"
 }

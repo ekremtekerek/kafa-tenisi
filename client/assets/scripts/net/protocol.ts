@@ -34,12 +34,14 @@ export interface PlayerCard {
   acc?: [number, number, number, number];
   /** Accessory looks [glasses, trail, shoefx, celebrate] (variants, 0 = none). */
   gear?: [number, number, number, number];
+  /** Kit colour variant (0 = original). */
+  kit?: number;
 }
 
 /** Client -> server control messages. */
 export type ClientMsg =
   | { t: 'hello'; v: number }
-  | { t: 'queue'; name?: string; trophies?: number; look?: number; lvl?: number; form?: string; pw?: [number, number]; acc?: number[]; gear?: number[] }
+  | { t: 'queue'; name?: string; trophies?: number; look?: number; lvl?: number; form?: string; pw?: [number, number]; acc?: number[]; gear?: number[]; kit?: number }
   | { t: 'leave' }
   | { t: 'ping'; c: number };
 

@@ -254,5 +254,18 @@
   "result.cards": "البطاقات",
   "inbox.accGate": "المستوى {n}: إكسسوار جديد!",
   "loading.tip": "جارٍ بدء اللعبة…",
-  "loading.percent": "جارٍ التحميل {n}%"
+  "loading.percent": "جارٍ التحميل {n}%",
+  "acc.cat.kit": "الزي والحذاء",
+  "acc.kit.1": "أزرق ملكي",
+  "acc.kit.2": "ذهبي",
+  "acc.kit.3": "منتصف الليل",
+  "acc.kit.4": "زمردي",
+  "acc.kit.5": "بنفسجي",
+  "acc.kit.6": "أحمر ناري",
+  "acc.desc.glasses": "يُلبس على الوجه",
+  "acc.desc.kit": "يغيّر لون الحذاء والياقة",
+  "acc.desc.trail": "يترك أثرًا خلف ضرباتك",
+  "acc.desc.shoefx": "حذاؤك يطلق شررًا أثناء الجري",
+  "acc.desc.celebrate": "ينفجر بأسلوبك عند التسجيل",
+  "acc.bestRule": "يُحتسب أفضل عنصر في الفئة"
 }

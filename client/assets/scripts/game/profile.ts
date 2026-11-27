@@ -563,6 +563,8 @@ export function accs(p: Profile): Record<string, OwnedAcc> {
     for (const id of ['glasses.1', 'trail.1', 'shoefx.1', 'celebrate.1']) p.acc[id] = { lvl: 1, cards: 0 };
     p.wear = { trail: 'trail.1', shoefx: 'shoefx.1', celebrate: 'celebrate.1' };
   }
+  // Kit colours arrived later: everyone owns the first one (not worn).
+  if (!p.acc['kit.1']) p.acc['kit.1'] = { lvl: 1, cards: 0 };
   return p.acc;
 }
 

@@ -254,5 +254,18 @@
   "result.cards": "Cartas",
   "inbox.accGate": "¡Nivel {n}: nuevo accesorio!",
   "loading.tip": "Iniciando el juego…",
-  "loading.percent": "Cargando {n}%"
+  "loading.percent": "Cargando {n}%",
+  "acc.cat.kit": "Equipación y zapatillas",
+  "acc.kit.1": "Azul real",
+  "acc.kit.2": "Oro",
+  "acc.kit.3": "Medianoche",
+  "acc.kit.4": "Esmeralda",
+  "acc.kit.5": "Morado",
+  "acc.kit.6": "Rojo fuego",
+  "acc.desc.glasses": "Se lleva en la cara",
+  "acc.desc.kit": "Cambia el color de zapatillas y cuello",
+  "acc.desc.trail": "Deja una estela tras tus golpes",
+  "acc.desc.shoefx": "Tus zapatillas chispean al correr",
+  "acc.desc.celebrate": "Estalla a tu estilo al anotar",
+  "acc.bestRule": "cuenta tu mejor objeto de la categoría"
 }

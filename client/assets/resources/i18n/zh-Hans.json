@@ -254,5 +254,18 @@
   "result.cards": "卡牌",
   "inbox.accGate": "{n}级：新饰品！",
   "loading.tip": "正在启动游戏…",
-  "loading.percent": "加载中 {n}%"
+  "loading.percent": "加载中 {n}%",
+  "acc.cat.kit": "球衣与球鞋",
+  "acc.kit.1": "皇家蓝",
+  "acc.kit.2": "金色",
+  "acc.kit.3": "午夜黑",
+  "acc.kit.4": "翡翠绿",
+  "acc.kit.5": "紫色",
+  "acc.kit.6": "烈焰红",
+  "acc.desc.glasses": "戴在脸上",
+  "acc.desc.kit": "改变球鞋和衣领颜色",
+  "acc.desc.trail": "击球后留下轨迹",
+  "acc.desc.shoefx": "奔跑时球鞋发出特效",
+  "acc.desc.celebrate": "得分时以你的风格爆发",
+  "acc.bestRule": "按该类别最好的饰品计算"
 }

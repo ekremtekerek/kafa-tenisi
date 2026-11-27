@@ -254,5 +254,18 @@
   "result.cards": "Kartlar",
   "inbox.accGate": "Seviye {n}: yeni aksesuar!",
   "loading.tip": "Oyun başlatılıyor…",
-  "loading.percent": "Yükleniyor %{n}"
+  "loading.percent": "Yükleniyor %{n}",
+  "acc.cat.kit": "Forma & Ayakkabı",
+  "acc.kit.1": "Kraliyet Mavisi",
+  "acc.kit.2": "Altın",
+  "acc.kit.3": "Gece Siyahı",
+  "acc.kit.4": "Zümrüt",
+  "acc.kit.5": "Mor",
+  "acc.kit.6": "Ateş Kırmızısı",
+  "acc.desc.glasses": "Yüzüne takılır",
+  "acc.desc.kit": "Ayakkabı ve yakanın rengi değişir",
+  "acc.desc.trail": "Vurduğun topun arkasında iz bırakır",
+  "acc.desc.shoefx": "Koşarken ayağından efekt çıkar",
+  "acc.desc.celebrate": "Sayı aldığında senin tarzında patlar",
+  "acc.bestRule": "kategorideki en iyi aksesuarın geçerli"
 }

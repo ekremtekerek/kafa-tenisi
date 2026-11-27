@@ -9,11 +9,14 @@
  */
 import type { Stats } from '../sim/roster';
 
-export type AccCategory = 'glasses' | 'trail' | 'shoefx' | 'celebrate';
-export const ACC_CATEGORIES: readonly AccCategory[] = ['glasses', 'trail', 'shoefx', 'celebrate'];
+export type AccCategory = 'glasses' | 'kit' | 'trail' | 'shoefx' | 'celebrate';
+export const ACC_CATEGORIES: readonly AccCategory[] = ['glasses', 'kit', 'trail', 'shoefx', 'celebrate'];
 
 /** Which stat each category improves. */
-export const ACC_STAT: Record<AccCategory, keyof Stats> = { glasses: 'pwr', trail: 'jmp', shoefx: 'spd', celebrate: 'size' };
+export const ACC_STAT: Record<AccCategory, keyof Stats> = { glasses: 'pwr', kit: 'spd', trail: 'jmp', shoefx: 'spd', celebrate: 'size' };
+
+/** Kit colours (shoe + collar recolour), variant n = 1..6. */
+export const KIT_COLORS = ['#3C7BFF', '#FFC21A', '#3A3A48', '#2EC46B', '#9B4DFF', '#FF3B30'];
 
 export const LEVEL_GATES = [1, 10, 20, 30, 40] as const;
 export const ACC_MAX_LEVEL = 5;
@@ -51,7 +54,7 @@ export const ACCESSORIES: readonly AccDef[] = [
     [4, 1, 20],
     [5, 2, 30],
     [6, 3, 40],
-  ] as const).flatMap(([n, r, gate]) => [fx('trail', n, r, gate), fx('shoefx', n, r, gate), fx('celebrate', n, r, gate)]),
+  ] as const).flatMap(([n, r, gate]) => [fx('kit', n, r, gate), fx('trail', n, r, gate), fx('shoefx', n, r, gate), fx('celebrate', n, r, gate)]),
 ];
 
 export function accDef(id: string): AccDef | undefined {
@@ -77,15 +80,16 @@ export interface OwnedAcc {
   cards: number;
 }
 
-/** Category bonuses from what you own: best item per category. */
+/** Bonuses from what you own: the best item of each category, added up per stat. */
 export function accBonuses(owned: Record<string, OwnedAcc>): Stats {
-  const out: Stats = { spd: 0, jmp: 0, pwr: 0, size: 0 };
+  const best: Partial<Record<AccCategory, number>> = {};
   for (const [id, o] of Object.entries(owned)) {
     const def = accDef(id);
     if (!def) continue;
-    const stat = ACC_STAT[def.cat];
-    out[stat] = Math.max(out[stat], accBonus(def, o.lvl));
+    best[def.cat] = Math.max(best[def.cat] ?? 0, accBonus(def, o.lvl));
   }
+  const out: Stats = { spd: 0, jmp: 0, pwr: 0, size: 0 };
+  for (const cat of ACC_CATEGORIES) out[ACC_STAT[cat]] += best[cat] ?? 0;
   return out;
 }
 

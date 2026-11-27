@@ -37,6 +37,9 @@ interface Art {
   head: SpriteFrame;
   idle: SpriteFrame;
   kick: SpriteFrame;
+  /** Greyscale kit-colour layers per pose (tools/art/shoe-mask.mjs), tinted at runtime. */
+  kitIdle: SpriteFrame | null;
+  kitKick: SpriteFrame | null;
   /** Kick pose alignment (tools/art/char-meta.mjs): keeps the head still. */
   kickScale: number;
   kickDx: number;
@@ -55,9 +58,10 @@ const EYES: Record<string, [number, number]> = {
   anya: [0.575, 0.39],
   mateo: [0.575, 0.38],
 };
-/** Glasses art: lens blocks cut from a 256 px sheet cell drawn at 230/512 of the figure. */
+/** Glasses art: 256 px squares drawn at 230/512 of the figure, anchored at the lens centre. */
 const GLASSES_SCALE = 230 / 256 / 512;
 const glassesArt = new Map<number, SpriteFrame>();
+let glassesMeta: Record<string, { ax: number; ay: number }> = {};
 
 /** Glasses art for UI cards (null if missing). */
 export function glassesFrame(n: number): SpriteFrame | null {
@@ -65,12 +69,18 @@ export function glassesFrame(n: number): SpriteFrame | null {
 }
 
 export async function loadAccessoryArt(): Promise<void> {
-  await Promise.all(
-    Array.from({ length: 12 }, (_, i) => i + 1).map(async (n) => {
+  await Promise.all([
+    ...Array.from({ length: 12 }, (_, i) => i + 1).map(async (n) => {
       const f = await loadFrame(`acc/glasses/${n}`);
       if (f) glassesArt.set(n, f);
     }),
-  );
+    new Promise<void>((resolve) =>
+      resources.load('acc/glasses/meta', JsonAsset, (err, j) => {
+        if (!err && j) glassesMeta = j.json as Record<string, { ax: number; ay: number }>;
+        resolve();
+      }),
+    ),
+  ]);
 }
 
 function loadFrame(path: string): Promise<SpriteFrame | null> {
@@ -81,19 +91,23 @@ function loadFrame(path: string): Promise<SpriteFrame | null> {
 export async function loadCharacterArt(): Promise<void> {
   await Promise.all(
     Looks.map(async (l) => {
-      const [head, idle, kick, meta] = await Promise.all([
+      const [head, idle, kick, meta, kitIdle, kitKick] = await Promise.all([
         loadFrame(`chars/${l.id}/head`),
         loadFrame(`chars/${l.id}/idle`),
         loadFrame(`chars/${l.id}/kick`),
         new Promise<{ kickScale?: number; kickDx?: number; kickDy?: number }>((resolve) =>
           resources.load(`chars/${l.id}/meta`, JsonAsset, (err, j) => resolve(err || !j ? {} : (j.json as object))),
         ),
+        loadFrame(`chars/${l.id}/kit_idle`),
+        loadFrame(`chars/${l.id}/kit_kick`),
       ]);
       if (head && idle) {
         arts.set(l.id, {
           head,
           idle,
           kick: kick ?? idle,
+          kitIdle,
+          kitKick: kick ? kitKick : kitIdle,
           kickScale: kick ? meta.kickScale ?? 1 : 1,
           kickDx: kick ? meta.kickDx ?? 0 : 0,
           kickDy: kick ? meta.kickDy ?? 0 : 0,
@@ -117,6 +131,8 @@ export interface CharacterNodes {
   setTint(c: Color): void;
   /** Wears glasses variant n (0 = none). */
   setGlasses(n: number): void;
+  /** Kit (shoe + collar) colour, null = the original. */
+  setKit(c: Color | null): void;
 }
 
 function sprite(name: string, parent: Node, frame: SpriteFrame, size: number): Sprite {
@@ -155,12 +171,29 @@ export function makeCharacter(parent: Node, look: CharacterLook, facing: number,
       if (!gf || !eye) return;
       const side = gf.originalSize.width * GLASSES_SCALE * FIGURE_ART;
       const gs = sprite('Glasses', pivot, gf, side);
+      const m = glassesMeta[String(n)] ?? { ax: 0.5, ay: 0.5 };
+      gs.node.getComponent(UITransform)!.setAnchorPoint(m.ax, 1 - m.ay);
       gs.node.setPosition(facing * (eye[0] - 0.5) * FIGURE_ART, -HEAD_OY / FP + (1 - eye[1]) * FIGURE_ART);
       gs.node.setScale(facing, 1);
       glassesNode = gs.node;
     };
     setGlasses(glasses);
+    // Kit colour: the greyscale layer of this pose, same size and anchor as the figure, tinted.
+    let kitSprite: Sprite | null = null;
+    const setKit = (c: Color | null) => {
+      if (!c || !art.kitIdle) {
+        kitSprite?.node.destroy();
+        kitSprite = null;
+        return;
+      }
+      if (!kitSprite) {
+        kitSprite = sprite('Kit', fig.node, (kick ? art.kitKick : art.kitIdle) ?? art.kitIdle, FIGURE_ART);
+        kitSprite.node.getComponent(UITransform)!.setAnchorPoint(0.5, 0);
+      }
+      kitSprite.color = c;
+    };
     return {
+      setKit,
       setGlasses,
       root,
       head: pivot,
@@ -171,6 +204,7 @@ export function makeCharacter(parent: Node, look: CharacterLook, facing: number,
         if (on === kick) return;
         kick = on;
         fig.spriteFrame = on ? art.kick : art.idle;
+        if (kitSprite) kitSprite.spriteFrame = (on ? art.kitKick : art.kitIdle) ?? kitSprite.spriteFrame;
         // Same head size and place in both poses (measured from the art).
         const k = on ? art.kickScale : 1;
         fig.node.setScale(facing * k, k);
@@ -186,7 +220,7 @@ export function makeCharacter(parent: Node, look: CharacterLook, facing: number,
   body.setPosition(0, BODY_OY / FP);
   const head = makeHead(root, look, facing);
   head.node.setPosition(0, HEAD_OY / FP);
-  return { root, head: head.node, body, pupil: head.pupil, foot, setEffort: () => {}, setTint: () => {}, setGlasses: () => {} };
+  return { root, head: head.node, body, pupil: head.pupil, foot, setEffort: () => {}, setTint: () => {}, setGlasses: () => {}, setKit: () => {} };
 }
 
 /** Just the head (avatars, scoreboard). Uses the painted head when loaded. */

@@ -1,4 +1,4 @@
-import { Label, Node, UITransform, Vec3, tween } from 'cc';
+import { Label, Node, UITransform, Vec3, tween, Tween } from 'cc';
 import { isShown, makeNode, setShown } from '../draw';
 import { ButtonGroup } from './widgets';
 
@@ -46,10 +46,30 @@ export function fit(l: Label, maxW: number): Label {
   return l;
 }
 
-/** Pop-in: scale from `from` to 1 with an overshoot. */
+/** Resting scale of nodes being popped (layout may have scaled them). */
+const popBase = new WeakMap<Node, Vec3>();
+const popping = new Set<Node>();
+
+/**
+ * Pop-in: from 'from' x the node's resting scale back to that scale, with an
+ * overshoot. Keeps whatever scale the layout gave the node (phones scale
+ * panels down; popping to 1 made them grow).
+ */
 export function popIn(n: Node, delay = 0, from = 0.6): void {
-  n.setScale(from, from, 1);
-  tween(n).delay(delay).to(0.28, { scale: new Vec3(1, 1, 1) }, { easing: 'backOut' }).start();
+  // Mid-pop the current scale is not the resting one: reuse the stored base.
+  let base = popping.has(n) ? popBase.get(n) : undefined;
+  if (!base) {
+    base = n.scale.clone();
+    popBase.set(n, base);
+  }
+  Tween.stopAllByTarget(n);
+  popping.add(n);
+  n.setScale(base.x * from, base.y * from, base.z);
+  tween(n)
+    .delay(delay)
+    .to(0.28, { scale: base.clone() }, { easing: 'backOut' })
+    .call(() => popping.delete(n))
+    .start();
 }
 
 /** Gentle endless pulse (call once). */

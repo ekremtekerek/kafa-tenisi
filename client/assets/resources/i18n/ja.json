@@ -254,5 +254,18 @@
   "result.cards": "カード",
   "inbox.accGate": "レベル{n}：新しいアクセサリー！",
   "loading.tip": "ゲームを起動中…",
-  "loading.percent": "読み込み中 {n}%"
+  "loading.percent": "読み込み中 {n}%",
+  "acc.cat.kit": "ウェア＆シューズ",
+  "acc.kit.1": "ロイヤルブルー",
+  "acc.kit.2": "ゴールド",
+  "acc.kit.3": "ミッドナイト",
+  "acc.kit.4": "エメラルド",
+  "acc.kit.5": "パープル",
+  "acc.kit.6": "ファイアレッド",
+  "acc.desc.glasses": "顔に装着",
+  "acc.desc.kit": "シューズと襟の色が変わる",
+  "acc.desc.trail": "ショットの後ろに軌跡が残る",
+  "acc.desc.shoefx": "走るとシューズから効果が出る",
+  "acc.desc.celebrate": "得点時にあなたのスタイルで弾ける",
+  "acc.bestRule": "カテゴリ内で最高のアイテムが有効"
 }

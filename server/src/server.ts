@@ -208,7 +208,7 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}):
 }
 
 /** Never trust client text: trim, strip control characters, cap length. */
-function sanitizeCard(m: { name?: unknown; trophies?: unknown; look?: unknown; lvl?: unknown; form?: unknown; pw?: unknown; acc?: unknown; gear?: unknown }): PlayerCard {
+function sanitizeCard(m: { name?: unknown; trophies?: unknown; look?: unknown; lvl?: unknown; form?: unknown; pw?: unknown; acc?: unknown; gear?: unknown; kit?: unknown }): PlayerCard {
   const raw = typeof m.name === 'string' ? m.name : '';
   const name = [...raw.replace(/[\p{Cc}\p{Cf}]/gu, '').trim()].slice(0, 16).join('') || 'Player';
   const trophies = Number.isFinite(m.trophies) ? Math.max(0, Math.min(1_000_000, Math.floor(m.trophies as number))) : 0;
@@ -222,5 +222,5 @@ function sanitizeCard(m: { name?: unknown; trophies?: unknown; look?: unknown; l
     const c = (x: unknown) => (Number.isInteger(x) ? Math.max(0, Math.min(max, x as number)) : 0);
     return [c(a[0]), c(a[1]), c(a[2]), c(a[3])];
   };
-  return { name, trophies, look, lvl, form, pw, acc: four(m.acc, 10), gear: four(m.gear, 12) };
+  return { name, trophies, look, lvl, form, pw, acc: four(m.acc, 20), gear: four(m.gear, 12), kit: Number.isInteger(m.kit) ? Math.max(0, Math.min(6, m.kit as number)) : 0 };
 }

@@ -13,7 +13,7 @@ test('level gates open more items as the player levels up', () => {
   assert.equal(unlockedAccs(40).length, ACCESSORIES.length);
 });
 
-test('category bonus is the best owned item, not the sum', () => {
+test('within a category the best owned item counts; categories add up', () => {
   const b = accBonuses({ 'glasses.1': { lvl: 1, cards: 0 }, 'glasses.9': { lvl: 2, cards: 0 }, 'trail.1': { lvl: 1, cards: 0 } });
   const best = accBonus(ACCESSORIES.find((a) => a.id === 'glasses.9')!, 2);
   assert.equal(b.pwr, best);

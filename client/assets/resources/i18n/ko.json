@@ -254,5 +254,18 @@
   "result.cards": "카드",
   "inbox.accGate": "레벨 {n}: 새 액세서리!",
   "loading.tip": "게임 시작 중…",
-  "loading.percent": "로딩 중 {n}%"
+  "loading.percent": "로딩 중 {n}%",
+  "acc.cat.kit": "유니폼 & 신발",
+  "acc.kit.1": "로열 블루",
+  "acc.kit.2": "골드",
+  "acc.kit.3": "미드나잇",
+  "acc.kit.4": "에메랄드",
+  "acc.kit.5": "퍼플",
+  "acc.kit.6": "파이어 레드",
+  "acc.desc.glasses": "얼굴에 착용",
+  "acc.desc.kit": "신발과 칼라 색이 바뀜",
+  "acc.desc.trail": "샷 뒤에 궤적이 남음",
+  "acc.desc.shoefx": "달릴 때 신발에서 효과가 나옴",
+  "acc.desc.celebrate": "득점하면 내 스타일로 터짐",
+  "acc.bestRule": "카테고리 최고의 아이템이 적용"
 }

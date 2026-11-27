@@ -93,7 +93,7 @@ const MAX_STEPS_PER_FRAME = 5;
 /** VS card stays up this long before the online match starts (both peers wait the same). */
 const VS_INTRO_S = 1.6;
 type PopName = 'calendar' | 'quests' | 'watch' | 'coach' | 'league' | 'achievements' | 'season' | 'career' | 'powers' | 'settings' | 'minigames' | 'event' | 'arena' | 'collection' | 'news' | 'noAds' | 'club' | 'inbox';
-const NO_GEAR = { glasses: 0, trail: 0, shoefx: 0, celebrate: 0 };
+const NO_GEAR = { glasses: 0, trail: 0, shoefx: 0, celebrate: 0, kit: 0 };
 /** Shown in Settings; bump with each store release. */
 const APP_VERSION = '0.4.0';
 
@@ -483,7 +483,7 @@ export class GameRoot extends Component {
     // Looks: yours from what you wear, the bot picks some at random.
     const rnd = (n: number) => 1 + ((Date.now() >>> (n * 3)) % 3);
     this.matchView.setGear(0, mode === 'bot' ? this.myGear() : NO_GEAR);
-    this.matchView.setGear(1, mode === 'bot' ? { glasses: (Date.now() >>> 9) % 2 ? rnd(1) : 0, trail: rnd(2), shoefx: rnd(3), celebrate: rnd(4) } : NO_GEAR);
+    this.matchView.setGear(1, mode === 'bot' ? { glasses: (Date.now() >>> 9) % 2 ? rnd(1) : 0, trail: rnd(2), shoefx: rnd(3), celebrate: rnd(4), kit: (Date.now() >>> 11) % 3 ? rnd(5) : 0 } : NO_GEAR);
     this.prev.set(this.state);
     this.showWorld();
     this.touch.layout(this.visW, this.visH, mode === 'local');
@@ -508,14 +508,15 @@ export class GameRoot extends Component {
       pw: matchLoadout(this.profile),
       acc: [b.spd, b.jmp, b.pwr, b.size],
       gear: [g.glasses, g.trail, g.shoefx, g.celebrate],
+      kit: g.kit,
     };
   }
 
   /** What I wear, as effect variants (0 = nothing). */
-  private myGear(): { glasses: number; trail: number; shoefx: number; celebrate: number } {
+  private myGear(): { glasses: number; trail: number; shoefx: number; celebrate: number; kit: number } {
     const w = wear(this.profile);
     const n = (id?: string) => (id ? accDef(id)?.n ?? 0 : 0);
-    return { glasses: n(w.glasses), trail: n(w.trail), shoefx: n(w.shoefx), celebrate: n(w.celebrate) };
+    return { glasses: n(w.glasses), trail: n(w.trail), shoefx: n(w.shoefx), celebrate: n(w.celebrate), kit: n(w.kit) };
   }
 
   /** Arena challenge: uses a ticket, then a short first-to-4 match vs the tier's bot. */
@@ -561,7 +562,7 @@ export class GameRoot extends Component {
     this.matchView.setLooks(seat === 0 ? me.look : opp.look, seat === 0 ? opp.look : me.look, seat === 0 ? sMe : sOpp, seat === 0 ? sOpp : sMe);
     const og = opp.gear ?? [0, 0, 0, 0];
     this.matchView.setGear(seat, this.myGear());
-    this.matchView.setGear(1 - seat, { glasses: og[0], trail: og[1], shoefx: og[2], celebrate: og[3] });
+    this.matchView.setGear(1 - seat, { glasses: og[0], trail: og[1], shoefx: og[2], celebrate: og[3], kit: opp.kit ?? 0 });
   }
 
   /** Called when the VS intro ends: switch to the live rollback state. */

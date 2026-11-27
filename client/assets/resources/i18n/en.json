@@ -254,5 +254,18 @@
   "result.cards": "Cards",
   "inbox.accGate": "Level {n}: new accessory!",
   "loading.tip": "Starting the game…",
-  "loading.percent": "Loading {n}%"
+  "loading.percent": "Loading {n}%",
+  "acc.cat.kit": "Kit & Shoes",
+  "acc.kit.1": "Royal Blue",
+  "acc.kit.2": "Gold",
+  "acc.kit.3": "Midnight",
+  "acc.kit.4": "Emerald",
+  "acc.kit.5": "Purple",
+  "acc.kit.6": "Fire Red",
+  "acc.desc.glasses": "Worn on your face",
+  "acc.desc.kit": "Recolours your shoes and collar",
+  "acc.desc.trail": "Leaves a trail behind your shots",
+  "acc.desc.shoefx": "Your shoes spark while you run",
+  "acc.desc.celebrate": "Bursts in your style when you score",
+  "acc.bestRule": "your best item in the category counts"
 }

@@ -254,5 +254,18 @@
   "result.cards": "Cartas",
   "inbox.accGate": "Nível {n}: novo acessório!",
   "loading.tip": "Iniciando o jogo…",
-  "loading.percent": "Carregando {n}%"
+  "loading.percent": "Carregando {n}%",
+  "acc.cat.kit": "Uniforme e tênis",
+  "acc.kit.1": "Azul real",
+  "acc.kit.2": "Ouro",
+  "acc.kit.3": "Meia-noite",
+  "acc.kit.4": "Esmeralda",
+  "acc.kit.5": "Roxo",
+  "acc.kit.6": "Vermelho fogo",
+  "acc.desc.glasses": "Usado no rosto",
+  "acc.desc.kit": "Muda a cor do tênis e da gola",
+  "acc.desc.trail": "Deixa um rastro atrás dos golpes",
+  "acc.desc.shoefx": "Seus tênis soltam efeito ao correr",
+  "acc.desc.celebrate": "Explode no seu estilo ao pontuar",
+  "acc.bestRule": "vale o seu melhor item da categoria"
 }

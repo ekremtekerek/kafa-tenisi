@@ -254,5 +254,18 @@
   "result.cards": "Karten",
   "inbox.accGate": "Level {n}: neues Accessoire!",
   "loading.tip": "Spiel wird gestartet…",
-  "loading.percent": "Lädt {n}%"
+  "loading.percent": "Lädt {n}%",
+  "acc.cat.kit": "Trikot & Schuhe",
+  "acc.kit.1": "Königsblau",
+  "acc.kit.2": "Gold",
+  "acc.kit.3": "Mitternacht",
+  "acc.kit.4": "Smaragd",
+  "acc.kit.5": "Lila",
+  "acc.kit.6": "Feuerrot",
+  "acc.desc.glasses": "Wird im Gesicht getragen",
+  "acc.desc.kit": "Färbt Schuhe und Kragen um",
+  "acc.desc.trail": "Zieht eine Spur hinter deinen Schlägen",
+  "acc.desc.shoefx": "Deine Schuhe sprühen beim Laufen",
+  "acc.desc.celebrate": "Explodiert in deinem Stil bei einem Punkt",
+  "acc.bestRule": "dein bestes Teil der Kategorie zählt"
 }

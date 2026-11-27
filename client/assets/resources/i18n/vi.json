@@ -254,5 +254,18 @@
   "result.cards": "Thẻ",
   "inbox.accGate": "Cấp {n}: phụ kiện mới!",
   "loading.tip": "Đang khởi động…",
-  "loading.percent": "Đang tải {n}%"
+  "loading.percent": "Đang tải {n}%",
+  "acc.cat.kit": "Trang phục & giày",
+  "acc.kit.1": "Xanh hoàng gia",
+  "acc.kit.2": "Vàng",
+  "acc.kit.3": "Nửa đêm",
+  "acc.kit.4": "Ngọc lục bảo",
+  "acc.kit.5": "Tím",
+  "acc.kit.6": "Đỏ lửa",
+  "acc.desc.glasses": "Đeo trên mặt",
+  "acc.desc.kit": "Đổi màu giày và cổ áo",
+  "acc.desc.trail": "Để lại vệt sau cú đánh",
+  "acc.desc.shoefx": "Giày tóe hiệu ứng khi chạy",
+  "acc.desc.celebrate": "Bùng nổ theo phong cách bạn khi ghi điểm",
+  "acc.bestRule": "tính món tốt nhất trong mục"
 }
