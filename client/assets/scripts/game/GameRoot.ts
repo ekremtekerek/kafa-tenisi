@@ -47,11 +47,12 @@ import { loadCharacterArt } from './character';
 import { loadCrowd } from './crowd';
 import { isShown, loadBackdrops, loadGameFont, loadUiFrames, makeNode, setShown } from './draw';
 import { MatchView, makeBackground, paintBackground } from './MatchView';
-import { type Profile, type ResultMode, applyReward, charLevel, grantExtra, loadProfile, rewardFor } from './profile';
+import { type Profile, type ResultMode, applyReward, charLevel, daily, grantExtra, grantPrize, loadProfile, recordMatch, rewardFor } from './profile';
 import { TouchControls } from './TouchControls';
 import { type Difficulty, HomeScreen } from './ui/HomeScreen';
 import { CharactersScreen } from './ui/CharactersScreen';
 import { PackOpenScreen, ShopScreen } from './ui/ShopScreen';
+import { CalendarPopup, CoachPopup, type PopupHost, QuestsPopup, WatchPopup, prizeLook } from './ui/DailyPopups';
 import { PauseScreen } from './ui/PauseScreen';
 import { ResultScreen } from './ui/ResultScreen';
 import { Scoreboard } from './ui/Scoreboard';
@@ -109,6 +110,7 @@ export class GameRoot extends Component {
   private chars!: CharactersScreen;
   private shop!: ShopScreen;
   private packOpen!: PackOpenScreen;
+  private popups!: { calendar: CalendarPopup; quests: QuestsPopup; watch: WatchPopup; coach: CoachPopup };
   private ads!: TestAds;
   /** Extra reward waiting for the ad on the result screen. */
   private lastReward: { coins: number; trophies: number } = { coins: 0, trophies: 0 };
@@ -188,11 +190,27 @@ export class GameRoot extends Component {
         this.home.hide();
         this.shop.open(this.profile);
       },
+      calendar: () => this.popups.calendar.open(),
+      watch: () => this.popups.watch.open(),
+      quests: () => this.popups.quests.open(),
+      coach: () => this.popups.coach.open(),
     });
+    const host: PopupHost = {
+      profile: () => this.profile,
+      watchAd: (pl) => this.ads.showRewarded(pl),
+      granted: (g) => {
+        if (g.pack) this.packOpen.open(this.profile, g.pack, g.fresh, g.packId);
+        this.home.setProfile(this.profile);
+      },
+      closed: () => this.home.setProfile(this.profile),
+    };
+    this.popups = { calendar: new CalendarPopup(root, host), quests: new QuestsPopup(root, host), watch: new WatchPopup(root, host), coach: new CoachPopup(root, host) };
     this.shop = new ShopScreen(root, () => this.goHome(), (r, fresh, id) => this.packOpen.open(this.profile, r, fresh, id));
     this.packOpen = new PackOpenScreen(root, () => {
       this.packOpen.hide();
       this.shop.refresh();
+      this.home.setProfile(this.profile);
+      for (const pop of Object.values(this.popups)) if (pop.visible) pop.refresh();
     });
     this.chars = new CharactersScreen(root, () => this.goHome());
     this.search = new SearchScreen(root, () => this.goHome());
@@ -204,7 +222,8 @@ export class GameRoot extends Component {
     });
     this.pause = new PauseScreen(root, () => this.setPaused(false), () => this.goHome());
     // Topmost first for touch routing.
-    this.screens = [this.packOpen, this.pause, this.result, this.search, this.shop, this.chars, this.home];
+    const pops = this.popups;
+    this.screens = [this.packOpen, pops.calendar, pops.quests, pops.watch, pops.coach, this.pause, this.result, this.search, this.shop, this.chars, this.home];
     // Topmost overlay: test rewarded ads (until AdMob, roadmap step 11).
     this.ads = new TestAds(root);
     this.relayout(true);
@@ -410,7 +429,8 @@ export class GameRoot extends Component {
 
     if (this.home.visible) {
       this.home.update(dt);
-      return; // nothing else is visible
+      for (const pop of Object.values(this.popups)) if (pop.visible) pop.update(dt);
+      return; // nothing else runs under the lobby
     }
     if (this.chars.visible) {
       this.chars.update(dt);
@@ -489,6 +509,12 @@ export class GameRoot extends Component {
     const mode: ResultMode = this.mode;
     const reward = mode === 'local' ? null : applyReward(this.profile, rewardFor(mode, won, this.difficulty), mode, won);
     this.lastReward = { coins: reward?.coins ?? 0, trophies: reward?.trophies ?? 0 };
+    // Daily quests + win streak.
+    const mySeat = mode === 'online' && this.online ? this.online.seat : 0;
+    const myPoints = mySeat === 0 ? this.cur[S_SCORE_A] : this.cur[S_SCORE_B];
+    const streakPrize = recordMatch(this.profile, mode, won, myPoints);
+    const granted = streakPrize ? grantPrize(this.profile, streakPrize) : null;
+    const streakText = streakPrize ? `${t('streak.title', { n: daily(this.profile).streakWins })}: ${prizeLook(streakPrize).text}` : '';
     const myName = this.profile.name;
     const oppName = this.online ? this.online.opponent.name : mode === 'bot' ? t(`diff.${this.difficulty}`) : '2';
     const seat = this.online?.seat ?? 0;
@@ -502,13 +528,15 @@ export class GameRoot extends Component {
       lookA: mode === 'online' && seat === 1 ? opp : me,
       lookB: mode === 'online' ? (seat === 1 ? me : opp) : mode === 'bot' ? (me + 1) % ROSTER.length : 1,
       nameA: mode === 'local' ? '1' : mode === 'online' && seat === 1 ? oppName : myName,
+      streak: streakText,
       nameB: mode === 'local' ? '2' : mode === 'online' && seat === 1 ? myName : oppName,
       reward,
     });
+    if (granted?.pack) this.packOpen.open(this.profile, granted.pack, granted.fresh, granted.packId);
     this.closeOnline();
   }
 
-/** Rewarded ad from the result screen: doubles the coins or wins back the trophies. */
+  /** Rewarded ad from the result screen: doubles the coins or wins back the trophies. */
   private async watchAd(kind: 'double' | 'recover'): Promise<boolean> {
     const ok = await this.ads.showRewarded(kind);
     if (!ok) return false;

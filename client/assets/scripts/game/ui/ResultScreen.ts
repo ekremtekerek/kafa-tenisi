@@ -18,6 +18,8 @@ export interface ResultInfo {
   nameA: string;
   nameB: string;
   reward: Reward | null;
+  /** Win-streak line, e.g. "Streak 2/5: +80" (empty = none). */
+  streak?: string;
 }
 
 export interface ResultActions {
@@ -53,6 +55,7 @@ export class ResultScreen extends Screen {
   private readonly recoverBtn: UiButton;
   private readonly recoverText: Label;
   private readonly levelUp: Label;
+  private readonly streakLine: Label;
   private readonly bottom: UiButton[];
   private reward: Reward | null = null;
   private shown = { coins: 0, trophies: 0, xp: 0 };
@@ -121,6 +124,8 @@ export class ResultScreen extends Screen {
 
     this.levelUp = caption(this.panel, t('reward.levelUp'), 34, 500, Kit.gem);
     this.levelUp.node.setPosition(0, -228);
+    this.streakLine = caption(this.panel, '', 30, 600, Kit.amber);
+    this.streakLine.node.setPosition(0, -262);
 
     // Bottom: home, rematch, play.
     const home = textButton(this.group, this.root, '', 110, 96, Tones.amber, () => this.actions.home());
@@ -175,6 +180,7 @@ export class ResultScreen extends Screen {
       }
     }
     setShown(this.levelUp.node, !!rw?.levelUp);
+    this.streakLine.string = r.streak ?? '';
     this.shown = { coins: 0, trophies: 0, xp: 0 };
     this.target = { coins: rw?.coins ?? 0, trophies: rw?.trophies ?? 0, xp: rw?.xp ?? 0 };
     this.countT = 0;

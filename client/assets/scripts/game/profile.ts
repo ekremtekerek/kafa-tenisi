@@ -1,4 +1,5 @@
 import { sys } from 'cc';
+import { type DailyState, type LoginState, type Prize, type QuestId, dayKey, progressQuest, rollDaily, streakWin } from '../meta/daily';
 import { COIN_BUNDLES, PACKS, type PackResult, openPack, rngFrom } from '../meta/economy';
 import { MAX_LEVEL, ROSTER, cardsToUpgrade, clampLevel, coinsToUpgrade } from '../sim/roster';
 
@@ -27,6 +28,11 @@ export interface Profile {
   chars: Record<string, OwnedChar>;
   /** Last results, newest last: "W" / "L" (max 5). */
   form?: string;
+  /** Today's streak / quests / videos (meta/daily.ts). */
+  daily?: DailyState;
+  login?: LoginState;
+  /** When the coach's coins were last collected (ms). */
+  coachSince?: number;
 }
 
 export interface Reward {
@@ -114,6 +120,7 @@ export function upgradeChar(p: Profile, look: number): boolean {
   p.coins -= coinsToUpgrade(c.lvl);
   c.cards -= cardsToUpgrade(c.lvl);
   c.lvl++;
+  progressQuest(daily(p), 'upgrade');
   saveProfile(p);
   return true;
 }
@@ -154,6 +161,7 @@ export function buyPack(p: Profile, packId: number, seed = (Date.now() ^ (Math.r
   const pack = openPack(rngFrom(seed), packId);
   for (const d of pack.drops) addCards(p, d.look, d.cards);
   p.coins += pack.coins;
+  progressQuest(daily(p), 'pack');
   saveProfile(p);
   return { ok: true, pack };
 }
@@ -166,6 +174,63 @@ export function buyCoins(p: Profile, bundle: number): boolean {
   p.coins += b.coins;
   saveProfile(p);
   return true;
+}
+
+/** Today's daily state (rolled over at local midnight). */
+export function daily(p: Profile, now = Date.now()): DailyState {
+  p.daily = rollDaily(p.daily, dayKey(now));
+  return p.daily;
+}
+
+export function login(p: Profile): LoginState {
+  if (!p.login) p.login = { lastDay: '', next: 0 };
+  return p.login;
+}
+
+export interface Granted {
+  coins: number;
+  gems: number;
+  pack: PackResult | null;
+  packId: number;
+  /** Characters unlocked by the pack. */
+  fresh: number[];
+}
+
+/** Gives a prize; packs are opened right away (no payment). */
+export function grantPrize(p: Profile, prize: Prize | null): Granted {
+  const g: Granted = { coins: prize?.coins ?? 0, gems: prize?.gems ?? 0, pack: null, packId: prize?.pack ?? -1, fresh: [] };
+  p.coins += g.coins;
+  p.gems += g.gems;
+  if (prize?.pack !== undefined) {
+    const before = ROSTER.map((_, i) => owns(p, i));
+    g.pack = openPack(rngFrom((Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0), prize.pack);
+    for (const d of g.pack.drops) addCards(p, d.look, d.cards);
+    p.coins += g.pack.coins;
+    g.fresh = g.pack.drops.map((d) => d.look).filter((l) => !before[l]);
+  }
+  saveProfile(p);
+  return g;
+}
+
+/** Match finished: quest progress and, for a win, the streak prize. */
+export function recordMatch(p: Profile, mode: ResultMode, won: boolean, myPoints: number): Prize | null {
+  if (mode === 'local') return null;
+  const d = daily(p);
+  progressQuest(d, 'play');
+  progressQuest(d, 'points', myPoints);
+  if (mode === 'online') progressQuest(d, 'online');
+  let prize: Prize | null = null;
+  if (won) {
+    progressQuest(d, 'win');
+    prize = streakWin(d);
+  }
+  saveProfile(p);
+  return prize;
+}
+
+export function questEvent(p: Profile, id: QuestId): void {
+  progressQuest(daily(p), id);
+  saveProfile(p);
 }
 
 export function saveProfile(p: Profile): void {

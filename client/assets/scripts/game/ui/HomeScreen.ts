@@ -4,9 +4,11 @@ import { FP, HEAD_OY } from '../../sim/constants';
 import { type CharacterNodes, Looks, makeCharacter, makeHead } from '../character';
 import { type IconName, backdrop, hex, icon, makeGraphics, makeNode, setShown } from '../draw';
 import { paintLobby } from '../lobby';
-import { type Profile, xpForLevel } from '../profile';
+import { type Profile, daily, login, xpForLevel } from '../profile';
 import { type Frame, Screen, popIn, pulse } from './screen';
-import { Kit, Tones, block, caption, ctaButton, currencyPill, roundButton, slateButton, textButton } from './kit';
+import { Kit, Tones, badge, block, caption, ctaButton, currencyPill, roundButton, slateButton, textButton } from './kit';
+import { COACH_PER_HOUR, FREE_PACKS_PER_DAY, VIDEO_CHEST_GOAL, canClaimBonus, canClaimCalendar, coachCoins, dayKey, msToMidnight } from '../../meta/daily';
+import { clock } from './DailyPopups';
 import { type UiButton, progressBar } from './widgets';
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
@@ -17,6 +19,10 @@ export interface HomeActions {
   local(): void;
   characters(): void;
   shop(): void;
+  calendar(): void;
+  watch(): void;
+  quests(): void;
+  coach(): void;
 }
 
 // Sizes in design px (1080 high). Proportions follow the genre's lobby.
@@ -64,6 +70,8 @@ export class HomeScreen extends Screen {
   private readonly diffBtn: UiButton;
   private readonly toast: Label;
   private difficulty: Difficulty = 'normal';
+  private streakChecks: Node[] = [];
+  private badges!: Record<'calendar' | 'watch' | 'quests' | 'coach', Node>;
   private time = 0;
 
   constructor(parent: Node, actions: HomeActions) {
@@ -109,7 +117,7 @@ export class HomeScreen extends Screen {
     // Left: offers. Right: rewards and social.
     const side = (name: IconName, key: string, go: () => void = soon) => slateButton(this.group, this.root, name, t(key), SIDE_W, SIDE_H, go, 96, 26);
     this.leftCol.push(side('noads', 'lobby.noAds'), side('crown', 'lobby.clubCard'), side('shop', 'tab.shop', () => actions.shop()));
-    this.rightCol.push(side('calendar', 'lobby.daily'), side('video', 'lobby.watch'), side('news', 'lobby.news'), side('chat', 'lobby.social'));
+    this.rightCol.push(side('calendar', 'lobby.daily', () => actions.calendar()), side('video', 'lobby.watch', () => actions.watch()), side('news', 'lobby.news'), side('chat', 'lobby.social'));
 
     // Mode cards: practice vs bot (big), local 2P and event (small).
     this.modeCard = this.makeModeCard(() => actions.bot(this.difficulty));
@@ -121,8 +129,8 @@ export class HomeScreen extends Screen {
 
     // Bottom-left: win streak strip + PLAY.
     this.streak = makeNode('Streak', this.root);
-    streakStrip(this.streak);
-    this.group.add({ node: this.streak, face: this.streak, label: this.plateName, w: 330, h: 80, enabled: true, onTap: soon });
+    this.streakChecks = streakStrip(this.streak);
+    this.group.add({ node: this.streak, face: this.streak, label: this.plateName, w: 330, h: 80, enabled: true, onTap: () => this.showToast(t('streak.hint', { t: clock(msToMidnight(Date.now())) })) });
     this.cta = ctaButton(this.group, this.root, 'play', t('tab.play'), CTA_W, CTA_H, () => actions.online());
     pulse(this.cta.face, 0.025, 1.4);
 
@@ -137,7 +145,15 @@ export class HomeScreen extends Screen {
       ['album', 'tab.collection'],
       ['career', 'tab.career'],
     ];
-    for (const [n, key] of sys) this.bar.push(slateButton(this.group, this.root, n, t(key), BAR_W, BAR_H, n === 'cards' ? () => actions.characters() : soon, 104, 26));
+    const go: Partial<Record<IconName, () => void>> = { cards: () => actions.characters(), quests: () => actions.quests(), coach: () => actions.coach() };
+    for (const [n, key] of sys) this.bar.push(slateButton(this.group, this.root, n, t(key), BAR_W, BAR_H, go[n] ?? soon, 104, 26));
+    // Real badges: something waiting to be collected.
+    this.badges = {
+      calendar: badge(this.rightCol[0].face, SIDE_W / 2 - 8, SIDE_H / 2 - 4, '!'),
+      watch: badge(this.rightCol[1].face, SIDE_W / 2 - 8, SIDE_H / 2 - 4, '!'),
+      quests: badge(this.bar[2].face, BAR_W / 2 - 10, BAR_H / 2 - 6, '!'),
+      coach: badge(this.bar[4].face, BAR_W / 2 - 10, BAR_H / 2 - 6, '!'),
+    };
 
     this.toast = caption(this.root, '', 40, 900, Kit.amber);
     setShown(this.toast.node, false);
@@ -210,6 +226,13 @@ export class HomeScreen extends Screen {
   }
 
   setProfile(p: Profile): void {
+    const d = daily(p);
+    this.streakChecks.forEach((c, i) => setShown(c, i < d.streakWins));
+    const now = Date.now();
+    setShown(this.badges.calendar, canClaimCalendar(login(p), dayKey(now)));
+    setShown(this.badges.watch, d.freePacks < FREE_PACKS_PER_DAY || (d.videos >= VIDEO_CHEST_GOAL && !d.chestOpened));
+    setShown(this.badges.quests, d.quests.some((q) => !q.claimed && q.prog >= q.goal) || canClaimBonus(d));
+    setShown(this.badges.coach, coachCoins(p.coachSince ?? now, now) >= COACH_PER_HOUR);
     if (p.look !== this.heroLook) {
       // Rebuild the hero for the selected character (keeps its place in the tree).
       const idx = this.hero.root.getSiblingIndex();
@@ -350,8 +373,9 @@ function pedestal(parent: Node): void {
   g.fill();
 }
 
-/** Five daily-win reward cards on a progress rail; the last pays double. */
-function streakStrip(parent: Node): void {
+/** Five daily-win reward cards on a progress rail; the last pays double. Returns the per-card tick overlays. */
+function streakStrip(parent: Node): Node[] {
+  const checks: Node[] = [];
   const rail = makeGraphics('Rail', parent);
   block(rail, 330, 26, { top: hex('#4A4F5C'), mid: hex('#3A3E49'), low: hex('#24262D') }, 8, 3);
   rail.node.setPosition(0, -34);
@@ -363,5 +387,23 @@ function streakStrip(parent: Node): void {
     block(g, 46, 62, { top: hex('#7FE04A'), mid: hex('#4DBA2A'), low: hex('#2D7F15') }, 6, 3);
     const q = caption(c, i === 4 ? '2x' : '?', 32, 50, Kit.amber);
     q.node.setPosition(0, 2);
+    // Won today: the card turns over to a tick.
+    const chk = makeNode('Won', c);
+    const cg = makeGraphics('Tick', chk);
+    block(cg, 46, 62, { top: hex('#FFE07A'), mid: hex('#FFC21A'), low: hex('#C07A00') }, 6, 3);
+    for (const [lw, col] of [
+      [12, Kit.outline],
+      [6, hex('#FFFFFF')],
+    ] as const) {
+      cg.lineWidth = lw;
+      cg.strokeColor = col;
+      cg.moveTo(-12, 2);
+      cg.lineTo(-3, -8);
+      cg.lineTo(13, 12);
+      cg.stroke();
+    }
+    setShown(chk, false);
+    checks.push(chk);
   }
+  return checks;
 }
