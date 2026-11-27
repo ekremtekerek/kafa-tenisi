@@ -53,7 +53,7 @@ import { loadCharacterArt } from './character';
 import { loadCrowd } from './crowd';
 import { isShown, loadBackdrops, loadGameFont, loadUiFrames, makeNode, setShown } from './draw';
 import { MatchView, makeBackground, paintBackground } from './MatchView';
-import { type Profile, type ResultMode, applyReward, charLevel, daily, finishArena, startArena, grantExtra, grantPrize, loadProfile, matchLoadout, recordMatch, rewardFor, spendPowers } from './profile';
+import { type Profile, type ResultMode, adFree, applyReward, charLevel, clubActive, daily, finishArena, grantProduct, startArena, grantExtra, grantPrize, loadProfile, matchLoadout, recordMatch, rewardFor, spendPowers } from './profile';
 import { METER_MAX, POWER_IDS } from '../sim/powers';
 import { TouchControls } from './TouchControls';
 import { type Difficulty, HomeScreen } from './ui/HomeScreen';
@@ -71,7 +71,10 @@ import { Scoreboard } from './ui/Scoreboard';
 import { type Frame, type Screen } from './ui/screen';
 import { SearchScreen } from './ui/SearchScreen';
 import { Kit, caption } from './ui/kit';
-import { TestAds } from './ads';
+import { Ads } from './ads';
+import { Store } from '../platform/store';
+import { ClubPopup, NoAdsPopup } from './ui/OfferPopups';
+import { INTERSTITIAL_EVERY, INTERSTITIAL_FREE_MATCHES } from '../platform/adsConfig';
 import { Audio, setSound } from './audio';
 import { ButtonGroup } from './ui/widgets';
 import { Confetti } from './fx';
@@ -142,8 +145,11 @@ export class GameRoot extends Component {
     arena: ArenaPopup;
     collection: CollectionPopup;
     news: NewsPopup;
+    noAds: NoAdsPopup;
+    club: ClubPopup;
   };
-  private ads!: TestAds;
+  private ads!: Ads;
+  private store!: Store;
   private audio!: Audio;
   /** Extra reward waiting for the ad on the result screen. */
   private lastReward: { coins: number; trophies: number } = { coins: 0, trophies: 0 };
@@ -242,16 +248,34 @@ export class GameRoot extends Component {
       arena: () => this.popups.arena.open(),
       collection: () => this.popups.collection.open(),
       news: () => this.popups.news.open(),
+      noAds: () => this.popups.noAds.open(),
+      club: () => this.popups.club.open(),
     });
     const host: PopupHost = {
       profile: () => this.profile,
-      watchAd: (pl) => this.ads.showRewarded(pl),
+      watchAd: (pl) => (clubActive(this.profile) ? Promise.resolve(true) : this.ads.showRewarded(pl)),
       granted: (g) => {
         if (g.pack) this.packOpen.open(this.profile, g.pack, g.fresh, g.packId);
         this.home.setProfile(this.profile);
       },
       closed: () => this.home.setProfile(this.profile),
+      price: (id) => this.store.price(id),
+      buy: (id) => this.store.buy(id),
     };
+    // Store first: purchases restored at start-up are granted right away.
+    this.store = new Store(
+      (id) => {
+        grantProduct(this.profile, id);
+        this.audio?.play('reward');
+        this.home.setProfile(this.profile);
+        this.shop.refresh();
+        for (const pop of Object.values(this.popups ?? {})) if (pop.visible) pop.refresh();
+      },
+      () => {
+        this.shop.refresh();
+        for (const pop of Object.values(this.popups ?? {})) if (pop.visible) pop.refresh();
+      },
+    );
     this.popups = {
       calendar: new CalendarPopup(root, host),
       quests: new QuestsPopup(root, host),
@@ -268,8 +292,13 @@ export class GameRoot extends Component {
       arena: new ArenaPopup(root, host, (tier) => this.startArenaMatch(tier)),
       collection: new CollectionPopup(root, host),
       news: new NewsPopup(root, host),
+      noAds: new NoAdsPopup(root, host),
+      club: new ClubPopup(root, host),
     };
-    this.shop = new ShopScreen(root, () => this.goHome(), (r, fresh, id) => this.packOpen.open(this.profile, r, fresh, id));
+    this.shop = new ShopScreen(root, () => this.goHome(), (r, fresh, id) => this.packOpen.open(this.profile, r, fresh, id), {
+      price: (id) => this.store.price(id),
+      buy: (id) => this.store.buy(id),
+    });
     this.packOpen = new PackOpenScreen(root, () => {
       this.packOpen.hide();
       this.shop.refresh();
@@ -288,8 +317,8 @@ export class GameRoot extends Component {
     // Topmost first for touch routing.
     const pops = this.popups;
     this.screens = [this.packOpen, ...Object.values(pops), this.pause, this.result, this.search, this.shop, this.chars, this.home];
-    // Topmost overlay: test rewarded ads (until AdMob, roadmap step 11).
-    this.ads = new TestAds(root);
+    // Ads: AdMob on Android, the labelled test placeholder elsewhere (topmost overlay).
+    this.ads = new Ads(root);
     this.audio = new Audio(root);
     setSound(this.audio);
     if (this.profile.sound) this.audio.settings = { ...this.profile.sound };
@@ -628,6 +657,12 @@ export class GameRoot extends Component {
     this.audio.setLoop(null);
     this.audio.play(mode === 'local' || won ? 'win' : 'lose');
     const reward = mode === 'local' ? null : applyReward(this.profile, rewardFor(mode, won, this.difficulty), mode, won);
+    // Club Card: +50% match coins.
+    if (reward && reward.coins > 0 && clubActive(this.profile)) {
+      const extra = Math.floor(reward.coins / 2);
+      grantExtra(this.profile, extra, 0);
+      reward.coins += extra;
+    }
     this.lastReward = { coins: reward?.coins ?? 0, trophies: reward?.trophies ?? 0 };
     // Arena: tokens for a win; the title tells the challenge result.
     if (this.arenaTier >= 0) {
@@ -650,7 +685,7 @@ export class GameRoot extends Component {
     const seat = this.online?.seat ?? 0;
     const me = this.profile.look;
     const opp = this.online ? this.oppLook(this.online.opponent) : 1;
-    this.result.open({
+    const info = {
       won: mode === 'local' ? true : won,
       title: mode === 'local' ? t('msg.playerWins', { n: this.cur[S_WINNER] + 1 }) : title,
       scoreA: this.cur[S_SCORE_A],
@@ -661,14 +696,24 @@ export class GameRoot extends Component {
       streak: streakText,
       nameB: mode === 'local' ? '2' : mode === 'online' && seat === 1 ? myName : oppName,
       reward,
-    });
-    if (granted?.pack) this.packOpen.open(this.profile, granted.pack, granted.fresh, granted.packId);
+    };
+    const show = () => {
+      this.result.open(info);
+      if (granted?.pack) this.packOpen.open(this.profile, granted.pack, granted.fresh, granted.packId);
+    };
+    // Interstitial before the result (genre habit), never in the first matches,
+    // then every other match; never for players who removed ads.
+    const played = this.profile.wins + this.profile.losses;
+    if (mode !== 'local' && !adFree(this.profile) && played > INTERSTITIAL_FREE_MATCHES && played % INTERSTITIAL_EVERY === 0) {
+      void this.ads.showInterstitial().then(show);
+    } else show();
     this.closeOnline();
   }
 
   /** Rewarded ad from the result screen: doubles the coins or wins back the trophies. */
   private async watchAd(kind: 'double' | 'recover'): Promise<boolean> {
-    const ok = await this.ads.showRewarded(kind);
+    // Club Card: rewarded offers without the video.
+    const ok = clubActive(this.profile) || (await this.ads.showRewarded(kind));
     if (!ok) return false;
     const r = this.lastReward;
     if (kind === 'double') grantExtra(this.profile, r.coins, 0);

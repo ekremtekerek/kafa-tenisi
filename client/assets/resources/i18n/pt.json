@@ -190,5 +190,19 @@
   "news.2.title": "A arena abriu",
   "news.2.body": "5 ingressos por dia: 4 pontos em 60 s, ganhe fichas e prêmios.",
   "news.3.title": "A temporada começou",
-  "news.3.body": "Jogue para ganhar pontos de temporada e prêmios em 30 níveis."
+  "news.3.body": "Jogue para ganhar pontos de temporada e prêmios em 30 níveis.",
+  "offer.thanks": "Obrigado!",
+  "offer.pending": "Pagamento pendente",
+  "offer.error": "Não foi possível concluir a compra",
+  "offer.owned": "Adquirido",
+  "offer.loading": "Carregando…",
+  "noads.1": "Sem anúncios entre partidas, para sempre",
+  "noads.2": "Vídeos premiados continuam opcionais",
+  "noads.3": "Compra única",
+  "club.1": "30 dias sem anúncios entre partidas",
+  "club.2": "Prêmios na hora, sem vídeo",
+  "club.3": "50% mais moedas nas partidas",
+  "club.4": "20.000 moedas na hora",
+  "club.5": "100 gemas na hora",
+  "club.active": "Ativo · faltam {t}"
 }

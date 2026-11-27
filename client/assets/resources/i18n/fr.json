@@ -190,5 +190,19 @@
   "news.2.title": "L'arène est ouverte",
   "news.2.body": "5 tickets par jour : 4 points en 60 s, gagne des jetons et des prix.",
   "news.3.title": "La saison a commencé",
-  "news.3.body": "Joue pour gagner des points de saison et des prix sur 30 paliers."
+  "news.3.body": "Joue pour gagner des points de saison et des prix sur 30 paliers.",
+  "offer.thanks": "Merci !",
+  "offer.pending": "Paiement en attente",
+  "offer.error": "Achat impossible",
+  "offer.owned": "Acquis",
+  "offer.loading": "Chargement…",
+  "noads.1": "Plus de pubs entre les matchs, pour toujours",
+  "noads.2": "Les vidéos à récompense restent facultatives",
+  "noads.3": "Achat unique",
+  "club.1": "Pas de pubs entre les matchs pendant 30 jours",
+  "club.2": "Récompenses instantanées, sans vidéo",
+  "club.3": "50 % de pièces en plus",
+  "club.4": "20 000 pièces tout de suite",
+  "club.5": "100 gemmes tout de suite",
+  "club.active": "Actif · reste {t}"
 }

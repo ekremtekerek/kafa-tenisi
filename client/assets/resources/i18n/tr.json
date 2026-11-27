@@ -190,5 +190,19 @@
   "news.2.title": "Arena açıldı",
   "news.2.body": "Günde 5 bilet: 60 saniyede 4 sayıya ulaş, jeton topla, ödül yolunda ilerle.",
   "news.3.title": "Sezon başladı",
-  "news.3.body": "Maç oynayarak sezon puanı topla, 30 kademede ödülleri al."
+  "news.3.body": "Maç oynayarak sezon puanı topla, 30 kademede ödülleri al.",
+  "offer.thanks": "Teşekkürler!",
+  "offer.pending": "Ödeme onay bekliyor",
+  "offer.error": "Satın alma tamamlanamadı",
+  "offer.owned": "Sahipsin",
+  "offer.loading": "Yükleniyor…",
+  "noads.1": "Maç arası reklamlar kalıcı olarak kalkar",
+  "noads.2": "Ödüllü videolar isteğe bağlı kalır",
+  "noads.3": "Tek seferlik satın alma",
+  "club.1": "30 gün maç arası reklam yok",
+  "club.2": "Ödüllü teklifler videosuz, anında",
+  "club.3": "Maçlardan %50 fazla altın",
+  "club.4": "Hemen 20.000 altın",
+  "club.5": "Hemen 100 elmas",
+  "club.active": "Aktif · kalan {t}"
 }

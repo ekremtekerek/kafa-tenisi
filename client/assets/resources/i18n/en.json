@@ -190,5 +190,19 @@
   "news.2.title": "Arena is open",
   "news.2.body": "5 tickets a day: reach 4 points in 60s, collect tokens, climb the road.",
   "news.3.title": "The season has begun",
-  "news.3.body": "Play matches for season points and claim prizes on 30 tiers."
+  "news.3.body": "Play matches for season points and claim prizes on 30 tiers.",
+  "offer.thanks": "Thank you!",
+  "offer.pending": "Payment is pending",
+  "offer.error": "Purchase could not be completed",
+  "offer.owned": "Owned",
+  "offer.loading": "Loading…",
+  "noads.1": "No more ads between matches, forever",
+  "noads.2": "Rewarded videos stay optional",
+  "noads.3": "One-time purchase",
+  "club.1": "No ads between matches for 30 days",
+  "club.2": "Rewarded offers instantly, no video",
+  "club.3": "50% more coins from matches",
+  "club.4": "20,000 coins right away",
+  "club.5": "100 gems right away",
+  "club.active": "Active · {t} left"
 }

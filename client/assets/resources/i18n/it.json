@@ -190,5 +190,19 @@
   "news.2.title": "L'arena è aperta",
   "news.2.body": "5 biglietti al giorno: 4 punti in 60 s, gettoni e premi.",
   "news.3.title": "La stagione è iniziata",
-  "news.3.body": "Gioca per i punti stagione e i premi su 30 livelli."
+  "news.3.body": "Gioca per i punti stagione e i premi su 30 livelli.",
+  "offer.thanks": "Grazie!",
+  "offer.pending": "Pagamento in attesa",
+  "offer.error": "Acquisto non completato",
+  "offer.owned": "Acquistato",
+  "offer.loading": "Caricamento…",
+  "noads.1": "Niente più pubblicità tra le partite",
+  "noads.2": "I video premio restano facoltativi",
+  "noads.3": "Acquisto unico",
+  "club.1": "30 giorni senza pubblicità tra le partite",
+  "club.2": "Premi subito, senza video",
+  "club.3": "50% di monete in più",
+  "club.4": "Subito 20.000 monete",
+  "club.5": "Subito 100 gemme",
+  "club.active": "Attivo · restano {t}"
 }

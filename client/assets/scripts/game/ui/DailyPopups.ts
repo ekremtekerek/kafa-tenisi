@@ -22,6 +22,7 @@ import {
 import { type IconName, hex, icon, makeGraphics, makeNode, setShown } from '../draw';
 import { type Granted, type Profile, daily, grantPrize, login, questEvent, saveProfile } from '../profile';
 import { closeButton } from './CharactersScreen';
+import type { BuyResult, ProductId } from '../../platform/store';
 import { sound } from '../audio';
 import { type Frame, Screen, popIn } from './screen';
 import { Kit, Tones, block, caption, textButton } from './kit';
@@ -50,6 +51,9 @@ export interface PopupHost {
   granted(g: Granted): void;
   /** A popup was closed (refresh the lobby). */
   closed(): void;
+  /** Store: localised price ('' while unknown) and purchase. */
+  price(id: ProductId): string;
+  buy(id: ProductId): Promise<BuyResult>;
 }
 
 /**

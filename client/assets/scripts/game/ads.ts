@@ -2,6 +2,8 @@ import { Graphics, Label, Node, UITransform } from 'cc';
 import { t } from '../i18n/i18n';
 import { hex, makeGraphics, makeNode, setShown } from './draw';
 import { Kit, caption } from './ui/kit';
+import { ADMOB } from '../platform/adsConfig';
+import { call, callBool, isAndroid, on, once } from '../platform/native';
 
 /**
  * Rewarded ads behind one interface. Every "watch an ad for X" button calls
@@ -72,5 +74,89 @@ export class TestAds implements RewardedAds {
 
   get active(): boolean {
     return this.done !== null;
+  }
+}
+
+/** AdMob through the Android bridge (platform/native.ts). Keeps one rewarded and one interstitial loaded. */
+export class AdMobAds implements RewardedAds {
+  private ready = false;
+
+  constructor() {
+    on('ads.ready', (ok) => {
+      this.ready = ok === '1';
+      if (this.ready) {
+        call('loadRewarded', ADMOB.rewarded);
+        call('loadInterstitial', ADMOB.interstitial);
+      }
+    });
+    on('ads.rewardedFailed', () => {
+      // Retry later (network / fill); the next request waits for the load.
+      setTimeout(() => this.ready && call('loadRewarded', ADMOB.rewarded), 15_000);
+    });
+    call('initAds');
+  }
+
+  available(): boolean {
+    return this.ready;
+  }
+
+  async showRewarded(_placement: string): Promise<boolean> {
+    if (!this.ready) return false;
+    if (!callBool('rewardedReady')) {
+      call('loadRewarded', ADMOB.rewarded);
+      const loaded = await Promise.race([once('ads.rewardedLoaded').then(() => true), wait(6000).then(() => false)]);
+      if (!loaded) return false;
+    }
+    const done = once('ads.rewardedDone');
+    call('showRewarded');
+    const earned = (await done) === '1';
+    call('loadRewarded', ADMOB.rewarded);
+    return earned;
+  }
+
+  async showInterstitial(): Promise<void> {
+    if (!this.ready) return;
+    const done = once('ads.interstitialDone');
+    call('showInterstitial');
+    await Promise.race([done, wait(60_000)]);
+    call('loadInterstitial', ADMOB.interstitial);
+  }
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+/**
+ * What the game uses: AdMob on Android, the labelled test placeholder
+ * elsewhere (web / editor). Interstitials only happen on Android.
+ */
+export class Ads implements RewardedAds {
+  private readonly admob: AdMobAds | null;
+  readonly test: TestAds;
+
+  constructor(parent: Node) {
+    this.test = new TestAds(parent);
+    this.admob = isAndroid() ? new AdMobAds() : null;
+  }
+
+  available(): boolean {
+    return this.admob ? this.admob.available() : true;
+  }
+
+  showRewarded(placement: string): Promise<boolean> {
+    return this.admob ? this.admob.showRewarded(placement) : this.test.showRewarded(placement);
+  }
+
+  showInterstitial(): Promise<void> {
+    return this.admob ? this.admob.showInterstitial() : Promise.resolve();
+  }
+
+  update(dt: number): void {
+    this.test.update(dt);
+  }
+
+  get active(): boolean {
+    return this.test.active;
   }
 }

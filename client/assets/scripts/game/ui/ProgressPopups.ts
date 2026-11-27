@@ -15,6 +15,7 @@ import {
   tiersReached,
 } from '../../meta/progress';
 import { type IconName, hex, icon, makeGraphics, makeNode, setShown } from '../draw';
+import { PRODUCTS } from '../../platform/store';
 import { claimAchievement, claimCareer, claimLeague, saveProfile, season, statValue, totalPower } from '../profile';
 import { Popup, type PopupHost, prizeLook } from './DailyPopups';
 import { Kit, Tones, block, caption, textButton } from './kit';
@@ -257,8 +258,14 @@ export class SeasonPopup extends Popup {
     this.claimFree.node.setPosition(400, 260);
     this.claimPrem = textButton(this.group, this.body, t('btn.collect'), 200, 64, Tones.amber, () => this.claim(true));
     this.claimPrem.node.setPosition(400, 260);
-    this.activate = textButton(this.group, this.body, t('season.activate'), 260, 64, Tones.amber, () => this.say(t('ui.soon')));
+    this.activate = textButton(this.group, this.body, t('season.activate'), 300, 64, Tones.amber, () => void this.buyPass());
     this.activate.node.setPosition(400, 260);
+  }
+
+  private async buyPass(): Promise<void> {
+    const r = await this.host.buy(PRODUCTS.goldpass);
+    if (r === 'error') this.say(t('offer.error'));
+    this.refresh();
   }
 
   private claim(premium: boolean): void {
@@ -306,6 +313,8 @@ export class SeasonPopup extends Popup {
     setShown(this.claimFree.node, freeReady);
     setShown(this.claimPrem.node, !freeReady && premReady);
     setShown(this.activate.node, !freeReady && !premReady && !s.hasPremium);
+    const price = this.host.price(PRODUCTS.goldpass);
+    this.activate.label.string = price ? `${t('season.activate')} · ${price}` : t('season.activate');
   }
 }
 

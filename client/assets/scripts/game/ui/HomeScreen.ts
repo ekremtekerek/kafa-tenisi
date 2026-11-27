@@ -37,6 +37,8 @@ export interface HomeActions {
   arena(): void;
   collection(): void;
   news(): void;
+  noAds(): void;
+  club(): void;
 }
 
 // Sizes in design px (1080 high). Proportions follow the genre's lobby.
@@ -133,7 +135,7 @@ export class HomeScreen extends Screen {
 
     // Left: offers. Right: rewards and social.
     const side = (name: IconName, key: string, go: () => void = soon) => slateButton(this.group, this.root, name, t(key), SIDE_W, SIDE_H, go, 96, 26);
-    this.leftCol.push(side('noads', 'lobby.noAds'), side('crown', 'lobby.clubCard'), side('shop', 'tab.shop', () => actions.shop()), side('event', 'lobby.event', () => actions.event()), side('arena', 'arena.title', () => actions.arena()));
+    this.leftCol.push(side('noads', 'lobby.noAds', () => actions.noAds()), side('crown', 'lobby.clubCard', () => actions.club()), side('shop', 'tab.shop', () => actions.shop()), side('event', 'lobby.event', () => actions.event()), side('arena', 'arena.title', () => actions.arena()));
     this.rightCol.push(side('calendar', 'lobby.daily', () => actions.calendar()), side('video', 'lobby.watch', () => actions.watch()), side('news', 'lobby.news', () => actions.news()), side('chat', 'lobby.social'));
 
     // Mode cards: practice vs bot (big), local 2P and event (small).

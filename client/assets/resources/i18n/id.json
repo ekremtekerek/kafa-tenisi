@@ -190,5 +190,19 @@
   "news.2.title": "Arena dibuka",
   "news.2.body": "5 tiket sehari: capai 4 poin dalam 60 dtk, kumpulkan token dan hadiah.",
   "news.3.title": "Musim dimulai",
-  "news.3.body": "Main untuk poin musim dan klaim hadiah di 30 tingkat."
+  "news.3.body": "Main untuk poin musim dan klaim hadiah di 30 tingkat.",
+  "offer.thanks": "Terima kasih!",
+  "offer.pending": "Pembayaran tertunda",
+  "offer.error": "Pembelian gagal",
+  "offer.owned": "Dimiliki",
+  "offer.loading": "Memuat…",
+  "noads.1": "Tanpa iklan di antara pertandingan, selamanya",
+  "noads.2": "Video berhadiah tetap opsional",
+  "noads.3": "Pembelian sekali",
+  "club.1": "30 hari tanpa iklan di antara pertandingan",
+  "club.2": "Hadiah langsung, tanpa video",
+  "club.3": "50% koin lebih banyak",
+  "club.4": "Langsung 20.000 koin",
+  "club.5": "Langsung 100 permata",
+  "club.active": "Aktif · sisa {t}"
 }

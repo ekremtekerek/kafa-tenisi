@@ -55,6 +55,10 @@ export interface Profile {
   arena?: ArenaState;
   /** Collection indices already rewarded. */
   collections?: number[];
+  /** Bought "remove ads" (no interstitials). */
+  noAds?: boolean;
+  /** Club Card active until (ms). */
+  clubUntil?: number;
 }
 
 export interface Reward {
@@ -449,6 +453,31 @@ export function claimCollection(p: Profile, i: number): Prize | null {
   p.collections = (p.collections ?? []).concat(i);
   saveProfile(p);
   return COLLECTIONS[i].prize;
+}
+
+const DAY_MS = 86_400_000;
+/** Gems in each gem product. */
+export const GEM_PRODUCTS: Record<string, number> = { kt_gems_80: 80, kt_gems_500: 500, kt_gems_1200: 1200 };
+
+export function clubActive(p: Profile, now = Date.now()): boolean {
+  return (p.clubUntil ?? 0) > now;
+}
+
+/** No interstitials for buyers of either product. */
+export function adFree(p: Profile): boolean {
+  return !!p.noAds || clubActive(p);
+}
+
+/** Applies a completed store purchase. */
+export function grantProduct(p: Profile, id: string, now = Date.now()): void {
+  if (id === 'kt_noads') p.noAds = true;
+  else if (id === 'kt_club30') {
+    p.clubUntil = Math.max(now, p.clubUntil ?? 0) + 30 * DAY_MS;
+    p.coins += 20_000;
+    p.gems += 100;
+  } else if (id === 'kt_goldpass') season(p, now).hasPremium = true;
+  else if (GEM_PRODUCTS[id]) p.gems += GEM_PRODUCTS[id];
+  saveProfile(p);
 }
 
 export function saveProfile(p: Profile): void {

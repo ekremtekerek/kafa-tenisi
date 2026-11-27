@@ -190,5 +190,19 @@
   "news.2.title": "Die Arena ist offen",
   "news.2.body": "5 Tickets pro Tag: 4 Punkte in 60 s, Marken sammeln, Belohnungen holen.",
   "news.3.title": "Die Saison hat begonnen",
-  "news.3.body": "Spiele Matches für Saisonpunkte und hol dir Preise auf 30 Stufen."
+  "news.3.body": "Spiele Matches für Saisonpunkte und hol dir Preise auf 30 Stufen.",
+  "offer.thanks": "Danke!",
+  "offer.pending": "Zahlung ausstehend",
+  "offer.error": "Kauf nicht abgeschlossen",
+  "offer.owned": "Gekauft",
+  "offer.loading": "Lädt…",
+  "noads.1": "Keine Werbung mehr zwischen Matches",
+  "noads.2": "Belohnungsvideos bleiben freiwillig",
+  "noads.3": "Einmaliger Kauf",
+  "club.1": "30 Tage keine Werbung zwischen Matches",
+  "club.2": "Belohnungen sofort, ohne Video",
+  "club.3": "50 % mehr Münzen aus Matches",
+  "club.4": "Sofort 20.000 Münzen",
+  "club.5": "Sofort 100 Juwelen",
+  "club.active": "Aktiv · noch {t}"
 }

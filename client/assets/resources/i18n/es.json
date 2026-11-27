@@ -190,5 +190,19 @@
   "news.2.title": "La arena está abierta",
   "news.2.body": "5 tickets al día: 4 puntos en 60 s, consigue fichas y premios.",
   "news.3.title": "Empezó la temporada",
-  "news.3.body": "Juega para ganar puntos de temporada y premios en 30 niveles."
+  "news.3.body": "Juega para ganar puntos de temporada y premios en 30 niveles.",
+  "offer.thanks": "¡Gracias!",
+  "offer.pending": "Pago pendiente",
+  "offer.error": "No se pudo completar la compra",
+  "offer.owned": "Comprado",
+  "offer.loading": "Cargando…",
+  "noads.1": "Sin anuncios entre partidos, para siempre",
+  "noads.2": "Los vídeos con premio siguen siendo opcionales",
+  "noads.3": "Compra única",
+  "club.1": "30 días sin anuncios entre partidos",
+  "club.2": "Premios al instante, sin vídeo",
+  "club.3": "50 % más monedas en partidos",
+  "club.4": "20 000 monedas al momento",
+  "club.5": "100 gemas al momento",
+  "club.active": "Activo · quedan {t}"
 }

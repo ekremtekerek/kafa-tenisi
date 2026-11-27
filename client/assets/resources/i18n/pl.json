@@ -190,5 +190,19 @@
   "news.2.title": "Arena otwarta",
   "news.2.body": "5 biletów dziennie: 4 punkty w 60 s, zbieraj żetony i nagrody.",
   "news.3.title": "Sezon wystartował",
-  "news.3.body": "Graj po punkty sezonu i odbieraj nagrody na 30 poziomach."
+  "news.3.body": "Graj po punkty sezonu i odbieraj nagrody na 30 poziomach.",
+  "offer.thanks": "Dziękujemy!",
+  "offer.pending": "Płatność oczekuje",
+  "offer.error": "Nie udało się dokończyć zakupu",
+  "offer.owned": "Kupione",
+  "offer.loading": "Ładowanie…",
+  "noads.1": "Koniec reklam między meczami, na zawsze",
+  "noads.2": "Filmy z nagrodą pozostają opcjonalne",
+  "noads.3": "Jednorazowy zakup",
+  "club.1": "30 dni bez reklam między meczami",
+  "club.2": "Nagrody od razu, bez filmu",
+  "club.3": "50% więcej monet z meczów",
+  "club.4": "Od razu 20 000 monet",
+  "club.5": "Od razu 100 klejnotów",
+  "club.active": "Aktywna · zostało {t}"
 }

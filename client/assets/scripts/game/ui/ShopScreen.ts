@@ -6,6 +6,7 @@ import { Looks, makeHead } from '../character';
 import { type IconName, backdrop, hex, icon, makeGraphics, makeNode, setShown } from '../draw';
 import { type Profile, buyCoins, buyPack, charLevel, owns } from '../profile';
 import { RARITY_COLOR, closeButton } from './CharactersScreen';
+import { type BuyResult, PRODUCTS, type ProductId } from '../../platform/store';
 import { sound } from '../audio';
 import { type Frame, Screen, popIn } from './screen';
 import { Kit, Tones, block, caption, currencyPill, textButton } from './kit';
@@ -14,8 +15,12 @@ import { type UiButton, progressBar } from './widgets';
 type Tab = 'packs' | 'coins' | 'gems';
 const CARD_W = 300;
 const CARD_H = 440;
-/** Gem bundles shown for real money (store purchase arrives with step 11). */
-const GEM_BUNDLES = [80, 500, 1200];
+/** Gem bundles for real money (Play products). */
+const GEM_BUNDLES: { gems: number; id: ProductId }[] = [
+  { gems: 80, id: PRODUCTS.gems80 },
+  { gems: 500, id: PRODUCTS.gems500 },
+  { gems: 1200, id: PRODUCTS.gems1200 },
+];
 
 interface Offer {
   btn: UiButton;
@@ -41,7 +46,14 @@ export class ShopScreen extends Screen {
   private tab: Tab = 'packs';
   private profile: Profile | null = null;
 
-  constructor(parent: Node, private readonly onClose: () => void, private readonly onOpened: (r: PackResult, newLooks: number[], packId: number) => void) {
+  private readonly gemPrices: Label[] = [];
+
+  constructor(
+    parent: Node,
+    private readonly onClose: () => void,
+    private readonly onOpened: (r: PackResult, newLooks: number[], packId: number) => void,
+    private readonly store: { price(id: ProductId): string; buy(id: ProductId): Promise<BuyResult> },
+  ) {
     super('Shop', parent);
     this.painted = backdrop('lobbyblur', this.root);
     this.shade = makeGraphics('Shade', this.root);
@@ -65,7 +77,11 @@ export class ShopScreen extends Screen {
       band.node.setSiblingIndex(1);
     });
     COIN_BUNDLES.forEach((b, i) => this.offer('coins', 'coins', b.coins.toLocaleString(), '', 'gem', b.gems, () => this.buyCoins(i)));
-    GEM_BUNDLES.forEach((g) => this.offer('gems', 'gems', g.toLocaleString(), '', null, 0, () => this.showToast(t('ui.soon'))));
+    GEM_BUNDLES.forEach((g) => {
+      const o = this.offer('gems', 'gems', g.gems.toLocaleString(), '', null, 0, () => void this.buyGems(g.id));
+      const tag = o.btn.face.getChildByName('Price')!;
+      this.gemPrices.push(tag.getComponentInChildren(Label)!);
+    });
 
     this.toast = caption(this.root, '', 44, 900, Kit.amber);
     setShown(this.toast.node, false);
@@ -125,6 +141,15 @@ export class ShopScreen extends Screen {
     this.onOpened(r.pack, fresh, packId);
   }
 
+  private async buyGems(id: ProductId): Promise<void> {
+    const r = await this.store.buy(id);
+    if (r === 'ok') {
+      this.refresh();
+      popIn(this.gems.node, 0, 0.8);
+    } else if (r === 'error') this.showToast(t('offer.error'));
+    else if (r === 'pending') this.showToast(t('offer.pending'));
+  }
+
   private buyCoins(i: number): void {
     const p = this.profile;
     if (!p) return;
@@ -138,6 +163,7 @@ export class ShopScreen extends Screen {
     if (!p) return;
     this.coins.value.string = p.coins.toLocaleString();
     this.gems.value.string = p.gems.toLocaleString();
+    GEM_BUNDLES.forEach((g, i) => (this.gemPrices[i].string = this.store.price(g.id) || t('offer.loading')));
   }
 
   private showToast(msg: string): void {

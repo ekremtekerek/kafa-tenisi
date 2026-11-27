@@ -190,5 +190,19 @@
   "news.2.title": "Đấu trường mở cửa",
   "news.2.body": "Mỗi ngày 5 vé: 4 điểm trong 60 giây, nhận xu và quà.",
   "news.3.title": "Mùa giải bắt đầu",
-  "news.3.body": "Chơi để tích điểm mùa và nhận quà ở 30 bậc."
+  "news.3.body": "Chơi để tích điểm mùa và nhận quà ở 30 bậc.",
+  "offer.thanks": "Cảm ơn!",
+  "offer.pending": "Thanh toán đang chờ",
+  "offer.error": "Không thể hoàn tất giao dịch",
+  "offer.owned": "Đã sở hữu",
+  "offer.loading": "Đang tải…",
+  "noads.1": "Không còn quảng cáo giữa các trận",
+  "noads.2": "Video thưởng vẫn tùy chọn",
+  "noads.3": "Mua một lần",
+  "club.1": "30 ngày không quảng cáo giữa trận",
+  "club.2": "Nhận thưởng ngay, không cần video",
+  "club.3": "Thêm 50% xu từ trận đấu",
+  "club.4": "Nhận ngay 20.000 xu",
+  "club.5": "Nhận ngay 100 đá quý",
+  "club.active": "Đang hoạt động · còn {t}"
 }

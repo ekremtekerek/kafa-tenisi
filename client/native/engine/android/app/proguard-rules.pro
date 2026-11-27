@@ -52,3 +52,5 @@
 -dontwarn android.hardware.lights.LightsRequest
 -dontwarn android.net.ssl.SSLSockets
 -dontwarn android.os.VibratorManager
+# JS bridge (native.reflection.callStaticMethod)
+-keep class com.cocos.game.KtPlatform { *; }

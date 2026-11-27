@@ -190,5 +190,19 @@
   "news.2.title": "De arena is open",
   "news.2.body": "5 tickets per dag: 4 punten in 60 s, verzamel munten en prijzen.",
   "news.3.title": "Het seizoen is begonnen",
-  "news.3.body": "Speel voor seizoenspunten en pak prijzen op 30 treden."
+  "news.3.body": "Speel voor seizoenspunten en pak prijzen op 30 treden.",
+  "offer.thanks": "Bedankt!",
+  "offer.pending": "Betaling in behandeling",
+  "offer.error": "Aankoop niet gelukt",
+  "offer.owned": "Gekocht",
+  "offer.loading": "Laden…",
+  "noads.1": "Nooit meer advertenties tussen wedstrijden",
+  "noads.2": "Beloningsvideo’s blijven vrijwillig",
+  "noads.3": "Eenmalige aankoop",
+  "club.1": "30 dagen geen advertenties tussen wedstrijden",
+  "club.2": "Beloningen direct, zonder video",
+  "club.3": "50% meer munten uit wedstrijden",
+  "club.4": "Direct 20.000 munten",
+  "club.5": "Direct 100 edelstenen",
+  "club.active": "Actief · nog {t}"
 }
