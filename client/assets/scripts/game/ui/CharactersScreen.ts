@@ -4,7 +4,7 @@ import { FP, HEAD_OY } from '../../sim/constants';
 import { MAX_LEVEL, ROSTER, type Stats, cardsToUpgrade, coinsToUpgrade, powerOf, statsFor } from '../../sim/roster';
 import { type CharacterNodes, Looks, makeCharacter, makeHead } from '../character';
 import { type IconName, backdrop, hex, icon, makeGraphics, makeNode, setShown } from '../draw';
-import { type Profile, canUpgrade, charLevel, owns, selectChar, upgradeChar } from '../profile';
+import { type Profile, buyMissingCards, canUpgrade, charLevel, missingCards, missingCardsPrice, owns, selectChar, upgradeChar } from '../profile';
 import { type Frame, Screen, popIn } from './screen';
 import { Kit, Tones, block, caption, currencyPill, textButton } from './kit';
 import { type UiButton, progressBar } from './widgets';
@@ -55,6 +55,8 @@ export class CharactersScreen extends Screen {
   private readonly cardsText: Label;
   private readonly upgradeBtn: UiButton;
   private readonly upgradeCost: Label;
+  private readonly cardsBtn: UiButton;
+  private readonly cardsCost: Label;
   private readonly selectBtn: UiButton;
   private readonly lockedHint: Label;
   private readonly panel: Node;
@@ -106,6 +108,15 @@ export class CharactersScreen extends Screen {
     icon('coin', cost, 34).setPosition(-46, 0);
     this.upgradeCost = caption(cost, '', 24, 120, Kit.coin);
     this.upgradeCost.node.setPosition(12, 0);
+    // Missing cards for coins (genre: finish a level without waiting for packs).
+    this.cardsBtn = textButton(this.group, this.upgradePanel, '', 250, 74, Tones.amber, () => this.tryBuyCards());
+    this.cardsBtn.node.setPosition(0, -178);
+    this.cardsBtn.label.node.setPosition(0, 12);
+    const cc = makeNode('Cost', this.cardsBtn.face);
+    cc.setPosition(0, -18);
+    icon('coin', cc, 34).setPosition(-46, 0);
+    this.cardsCost = caption(cc, '', 24, 120, Kit.coin);
+    this.cardsCost.node.setPosition(12, 0);
 
     this.selectBtn = textButton(this.group, this.root, t('chars.select'), 230, 74, Tones.amber, () => this.trySelect());
     this.lockedHint = caption(this.root, '', 28, 420, hex('#FFFFFF'));
@@ -194,6 +205,14 @@ export class CharactersScreen extends Screen {
     popIn(this.selectBtn.face, 0, 0.8);
   }
 
+  private tryBuyCards(): void {
+    const p = this.profile;
+    if (!p) return;
+    if (!buyMissingCards(p, this.look)) return this.showToast(t('chars.needCoins'));
+    this.refresh();
+    popIn(this.upgradePanel, 0, 0.9);
+  }
+
   private tryUpgrade(): void {
     const p = this.profile;
     if (!p) return;
@@ -243,6 +262,10 @@ export class CharactersScreen extends Screen {
       this.cardsText.string = max ? t('chars.max') : `${c.cards}/${need}`;
       this.upgradeCost.string = max ? '-' : coinsToUpgrade(lvl).toLocaleString();
       this.upgradeBtn.enabled = !max;
+      const miss = missingCards(p, look);
+      setShown(this.cardsBtn.node, miss > 0);
+      this.cardsBtn.label.string = t('pack.cards', { n: miss });
+      this.cardsCost.string = missingCardsPrice(p, look).toLocaleString();
     }
     setShown(this.selectBtn.node, mine);
     this.selectBtn.label.string = p.look === look ? t('chars.selected') : t('chars.select');

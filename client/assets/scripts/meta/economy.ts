@@ -57,6 +57,19 @@ export interface PackResult {
   coins: number;
 }
 
+/** Character cards for coins, by rarity: a bundle in the shop, or per card to finish a level. */
+export const CARD_SHOP: readonly { cards: number; price: number }[] = [
+  { cards: 5, price: 500 },
+  { cards: 3, price: 900 },
+  { cards: 2, price: 1800 },
+  { cards: 1, price: 3000 },
+];
+
+export function cardPrice(rarity: number): number {
+  const c = CARD_SHOP[rarity] ?? CARD_SHOP[0];
+  return Math.ceil(c.price / c.cards);
+}
+
 /** Shop: this many copies of one power for POWER_PRICE coins. */
 export const POWER_BUNDLE = 5;
 export const POWER_PRICE = 600;

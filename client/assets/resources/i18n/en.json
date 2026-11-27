@@ -204,5 +204,6 @@
   "club.3": "50% more coins from matches",
   "club.4": "20,000 coins right away",
   "club.5": "100 gems right away",
-  "club.active": "Active · {t} left"
+  "club.active": "Active · {t} left",
+  "shop.cards": "Cards"
 }

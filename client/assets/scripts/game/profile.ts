@@ -2,6 +2,7 @@ import { sys } from 'cc';
 import { type DailyState, type LoginState, type Prize, type QuestId, dayKey, progressQuest, rollDaily, streakWin } from '../meta/daily';
 import { ACHIEVEMENTS, CAREER, LEAGUES, type SeasonState, type StatKey, achievementPrize, leagueOf, rollSeason, seasonPoints } from '../meta/progress';
 import { ARENA_TICKETS, ARENA_TIERS, type ArenaState, COLLECTIONS, type EventState, rollArena, rollEvent } from '../meta/content';
+import { CARD_SHOP, cardPrice } from '../meta/economy';
 import { COIN_BUNDLES, PACKS, POWER_BUNDLE, POWER_PRICE, type PackResult, STARTER_POWERS, openPack, rngFrom } from '../meta/economy';
 import { validPower } from '../sim/powers';
 import { MAX_LEVEL, ROSTER, cardsToUpgrade, clampLevel, coinsToUpgrade, powerOf, statsFor } from '../sim/roster';
@@ -478,6 +479,39 @@ export function grantProduct(p: Profile, id: string, now = Date.now()): void {
   } else if (id === 'kt_goldpass') season(p, now).hasPremium = true;
   else if (GEM_PRODUCTS[id]) p.gems += GEM_PRODUCTS[id];
   saveProfile(p);
+}
+
+/** Shop bundle of cards for one character (unlocks it if new). */
+export function buyCardBundle(p: Profile, look: number): boolean {
+  const def = ROSTER[look];
+  if (!def) return false;
+  const offer = CARD_SHOP[def.rarity];
+  if (p.coins < offer.price) return false;
+  p.coins -= offer.price;
+  addCards(p, look, offer.cards);
+  return true;
+}
+
+/** Cards still missing for the next level of an owned character (0 if none / max). */
+export function missingCards(p: Profile, look: number): number {
+  const c = p.chars[String(look)];
+  if (!c || c.lvl >= MAX_LEVEL) return 0;
+  return Math.max(0, cardsToUpgrade(c.lvl) - c.cards);
+}
+
+export function missingCardsPrice(p: Profile, look: number): number {
+  return missingCards(p, look) * cardPrice(ROSTER[look]?.rarity ?? 0);
+}
+
+/** Buys exactly the missing cards for the next level with coins. */
+export function buyMissingCards(p: Profile, look: number): boolean {
+  const n = missingCards(p, look);
+  const price = missingCardsPrice(p, look);
+  if (n <= 0 || p.coins < price) return false;
+  p.coins -= price;
+  p.chars[String(look)].cards += n;
+  saveProfile(p);
+  return true;
 }
 
 export function saveProfile(p: Profile): void {

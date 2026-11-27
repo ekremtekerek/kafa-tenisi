@@ -9,7 +9,7 @@ import { arenaBadge } from './ContentPopups';
 import { type Profile, collectionDone, weeklyEvent, claimableAchievement, claimableCareer, claimableLeague, daily, login, season, xpForLevel } from '../profile';
 import { tiersReached } from '../../meta/progress';
 import { type Frame, Screen, popIn, pulse } from './screen';
-import { Kit, Tones, badge, block, caption, ctaButton, currencyPill, roundButton, slateButton, textButton } from './kit';
+import { Kit, Tones, sideButton, badge, block, caption, ctaButton, currencyPill, roundButton, slateButton, textButton } from './kit';
 import { COACH_PER_HOUR, FREE_PACKS_PER_DAY, VIDEO_CHEST_GOAL, canClaimBonus, canClaimCalendar, coachCoins, dayKey, msToMidnight } from '../../meta/daily';
 import { clock } from './DailyPopups';
 import { type UiButton, progressBar } from './widgets';
@@ -44,8 +44,8 @@ export interface HomeActions {
 // Sizes in design px (1080 high). Proportions follow the genre's lobby.
 const PILL_H = 52;
 const ROUND = 80;
-const SIDE_W = 196;
-const SIDE_H = 100;
+const SIDE_W = 230;
+const SIDE_H = 78;
 const BAR_W = 178;
 const BAR_H = 104;
 const CTA_W = 360;
@@ -134,7 +134,7 @@ export class HomeScreen extends Screen {
     for (const n of ['gift', 'medal', 'gear'] as const) this.rounds.push(roundButton(this.group, this.top, n, ROUND, roundGo[n]));
 
     // Left: offers. Right: rewards and social.
-    const side = (name: IconName, key: string, go: () => void = soon) => slateButton(this.group, this.root, name, t(key), SIDE_W, SIDE_H, go, 96, 26);
+    const side = (name: IconName, key: string, go: () => void = soon) => sideButton(this.group, this.root, name, t(key), SIDE_W, SIDE_H, go);
     this.leftCol.push(side('noads', 'lobby.noAds', () => actions.noAds()), side('crown', 'lobby.clubCard', () => actions.club()), side('shop', 'tab.shop', () => actions.shop()), side('event', 'lobby.event', () => actions.event()), side('arena', 'arena.title', () => actions.arena()));
     this.rightCol.push(side('calendar', 'lobby.daily', () => actions.calendar()), side('video', 'lobby.watch', () => actions.watch()), side('news', 'lobby.news', () => actions.news()), side('chat', 'lobby.social'));
 
@@ -332,8 +332,9 @@ export class HomeScreen extends Screen {
     this.rounds.forEach((b, i) => b.node.setPosition(R - ROUND / 2 - 10 - (this.rounds.length - 1 - i) * (ROUND + 22), 0));
 
     // Side columns.
-    const colTop = f.top - 190 * k;
-    const step = (SIDE_H + 28) * k;
+    // Fixed-height rows with a clear gap between them.
+    const colTop = f.top - 150 * k;
+    const step = (SIDE_H + 24) * k;
     this.leftCol.forEach((b, i) => {
       b.node.setScale(k, k);
       b.node.setPosition(f.left + (SIDE_W / 2 + 18) * k, colTop - i * step);
@@ -352,7 +353,7 @@ export class HomeScreen extends Screen {
     const barL = f.left + (CTA_W + 50) * k;
     const avail = f.right - 14 * k - barL;
     const n = this.bar.length;
-    const gap = 12 * k;
+    const gap = 22 * k;
     const bw = Math.min(BAR_W * k, (avail - gap * (n - 1)) / n);
     const bs = bw / BAR_W;
     this.bar.forEach((b, i) => {

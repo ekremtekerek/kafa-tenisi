@@ -4,7 +4,8 @@ import { COIN_BUNDLES, PACKS, type PackResult } from '../../meta/economy';
 import { ROSTER, cardsToUpgrade } from '../../sim/roster';
 import { Looks, makeHead } from '../character';
 import { type IconName, backdrop, hex, icon, makeGraphics, makeNode, setShown } from '../draw';
-import { type Profile, buyCoins, buyPack, charLevel, owns } from '../profile';
+import { type Profile, buyCardBundle, buyCoins, buyPack, charLevel, owns } from '../profile';
+import { CARD_SHOP } from '../../meta/economy';
 import { RARITY_COLOR, closeButton } from './CharactersScreen';
 import { type BuyResult, PRODUCTS, type ProductId } from '../../platform/store';
 import { sound } from '../audio';
@@ -12,7 +13,7 @@ import { type Frame, Screen, popIn } from './screen';
 import { Kit, Tones, block, caption, currencyPill, textButton } from './kit';
 import { type UiButton, progressBar } from './widgets';
 
-type Tab = 'packs' | 'coins' | 'gems';
+type Tab = 'packs' | 'cards' | 'coins' | 'gems';
 const CARD_W = 300;
 const CARD_H = 440;
 /** Gem bundles for real money (Play products). */
@@ -40,7 +41,7 @@ export class ShopScreen extends Screen {
   private readonly close: UiButton;
   private readonly tabs: Record<Tab, UiButton>;
   private readonly pages: Record<Tab, Node>;
-  private readonly offers: Record<Tab, Offer[]> = { packs: [], coins: [], gems: [] };
+  private readonly offers: Record<Tab, Offer[]> = { packs: [], cards: [], coins: [], gems: [] };
   private readonly toast: Label;
   private toastT = 0;
   private tab: Tab = 'packs';
@@ -62,9 +63,9 @@ export class ShopScreen extends Screen {
     this.gems = currencyPill(this.group, this.root, 'gem', Kit.gem, 220, 52, null);
     this.close = closeButton(this.group, this.root, () => this.onClose());
 
-    const tab = (k: Tab, key: string) => textButton(this.group, this.root, t(key).toLocaleUpperCase(), 240, 70, Tones.slate, () => this.setTab(k));
-    this.tabs = { packs: tab('packs', 'shop.packs'), coins: tab('coins', 'shop.coins'), gems: tab('gems', 'shop.gems') };
-    this.pages = { packs: makeNode('Packs', this.root), coins: makeNode('Coins', this.root), gems: makeNode('Gems', this.root) };
+    const tab = (k: Tab, key: string) => textButton(this.group, this.root, t(key).toLocaleUpperCase(), 210, 66, Tones.slate, () => this.setTab(k));
+    this.tabs = { packs: tab('packs', 'shop.packs'), cards: tab('cards', 'shop.cards'), coins: tab('coins', 'shop.coins'), gems: tab('gems', 'shop.gems') };
+    this.pages = { packs: makeNode('Packs', this.root), cards: makeNode('Cards', this.root), coins: makeNode('Coins', this.root), gems: makeNode('Gems', this.root) };
 
     PACKS.forEach((p) => {
       const o = this.offer('packs', `pack${p.id}` as IconName, t(`pack.${p.id}`), `${t('pack.info', { n: p.drops })}`, p.currency === 'coins' ? 'coin' : 'gem', p.price, () =>
@@ -75,6 +76,27 @@ export class ShopScreen extends Screen {
       band.roundRect(-CARD_W / 2 + 8, CARD_H / 2 - 52, CARD_W - 16, 44, 12);
       band.fill();
       band.node.setSiblingIndex(1);
+    });
+    // Character cards for coins: every character, priced by rarity (unlocks new ones).
+    ROSTER.forEach((def, look) => {
+      const offer = CARD_SHOP[def.rarity];
+      const btn = textButton(this.group, this.pages.cards, '', CARD_W, CARD_H, Tones.slate, () => this.buyCards(look));
+      const band = makeGraphics('Band', btn.face);
+      band.fillColor = RARITY_COLOR[def.rarity];
+      band.roundRect(-CARD_W / 2 + 8, CARD_H / 2 - 52, CARD_W - 16, 44, 12);
+      band.fill();
+      caption(btn.face, (def.id.charAt(0).toLocaleUpperCase() + def.id.slice(1)).toLocaleUpperCase(), 32, CARD_W - 30).node.setPosition(0, CARD_H / 2 - 30);
+      const h = makeNode('Head', btn.face);
+      h.setPosition(0, 50);
+      h.setScale(2.2, 2.2);
+      makeHead(h, Looks[look], 1);
+      caption(btn.face, t('pack.cards', { n: offer.cards }), 34, CARD_W - 30, Kit.lime).node.setPosition(0, -100);
+      const tag = makeNode('Price', btn.face, CARD_W - 40, 70);
+      tag.setPosition(0, -CARD_H / 2 + 52);
+      block(makeGraphics('Bg', tag), CARD_W - 40, 66, Tones.lime, 14, 5);
+      icon('coin', tag, 58).setPosition(-60, 2);
+      caption(tag, offer.price.toLocaleString(), 36, 160).node.setPosition(30, 0);
+      this.offers.cards.push({ btn, root: btn.node });
     });
     COIN_BUNDLES.forEach((b, i) => this.offer('coins', 'coins', b.coins.toLocaleString(), '', 'gem', b.gems, () => this.buyCoins(i)));
     GEM_BUNDLES.forEach((g) => {
@@ -150,6 +172,16 @@ export class ShopScreen extends Screen {
     else if (r === 'pending') this.showToast(t('offer.pending'));
   }
 
+  private buyCards(look: number): void {
+    const p = this.profile;
+    if (!p) return;
+    const isNew = !owns(p, look);
+    if (!buyCardBundle(p, look)) return this.showToast(t('shop.notEnough'));
+    sound?.play('card');
+    this.refresh();
+    this.showToast(isNew ? t('pack.new') : t('pack.cards', { n: CARD_SHOP[ROSTER[look].rarity].cards }));
+  }
+
   private buyCoins(i: number): void {
     const p = this.profile;
     if (!p) return;
@@ -202,18 +234,25 @@ export class ShopScreen extends Screen {
     this.coins.node.setPosition(f.right - (110 + 220 + 70 + 130 + 30) * k, f.top - 54 * k);
     const tabs = Object.values(this.tabs);
     tabs.forEach((b, i) => {
-      b.node.setPosition((i - 1) * 270 * k, f.top - 150 * k);
+      b.node.setPosition((i - (tabs.length - 1) / 2) * 250 * k, f.top - 150 * k);
     });
     tabs.forEach((b) => b.node.setScale(b.node.scale.x > 1 ? 1.08 * k : k, b.node.scale.x > 1 ? 1.08 * k : k));
     const cy = (f.top - 200 * k + f.bottom) / 2;
     for (const tab of Object.keys(this.pages) as Tab[]) {
       const list = this.offers[tab];
       const gap = 34;
-      const total = list.length * CARD_W + (list.length - 1) * gap;
-      const s = Math.min(k, (f.right - f.left - 40) / total, (f.top - f.bottom - 260 * k) / (CARD_H + 20));
+      const cols = tab === 'cards' ? 4 : list.length;
+      const rows = Math.ceil(list.length / cols);
+      const total = cols * CARD_W + (cols - 1) * gap;
+      const height = rows * CARD_H + (rows - 1) * gap;
+      const s = Math.min(k, (f.right - f.left - 40) / total, (f.top - f.bottom - 230 * k) / (height + 20));
       this.pages[tab].setScale(s, s);
-      this.pages[tab].setPosition(0, cy);
-      list.forEach((o, i) => o.root.setPosition(-total / 2 + CARD_W / 2 + i * (CARD_W + gap), 0));
+      this.pages[tab].setPosition(0, cy - 10 * k);
+      list.forEach((o, i) => {
+        const c = i % cols;
+        const r = Math.floor(i / cols);
+        o.root.setPosition(-total / 2 + CARD_W / 2 + c * (CARD_W + gap), height / 2 - CARD_H / 2 - r * (CARD_H + gap));
+      });
     }
     this.toast.node.setPosition(0, 0);
   }

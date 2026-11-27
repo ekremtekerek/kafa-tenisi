@@ -204,5 +204,6 @@
   "club.3": "50 % más monedas en partidos",
   "club.4": "20 000 monedas al momento",
   "club.5": "100 gemas al momento",
-  "club.active": "Activo · quedan {t}"
+  "club.active": "Activo · quedan {t}",
+  "shop.cards": "Cartas"
 }

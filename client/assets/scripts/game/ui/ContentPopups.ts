@@ -34,6 +34,12 @@ const rng = () => rngFrom((Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0);
 const SEG_COLORS = ['#FF5A5F', '#3A86FF', '#FFC21A', '#8BE428', '#B04CFF', '#2EC4B6', '#FF8C1A', '#E83E8C'];
 
 export class MiniGamesPopup extends Popup {
+  open(): void {
+    this.cover.setScale(1, 1, 1);
+    this.scratchArt.removeAllChildren();
+    super.open();
+  }
+
   private readonly wheel: Node;
   private readonly spinBtn: UiButton;
   private readonly spinLeft: Label;
@@ -152,6 +158,9 @@ export class MiniGamesPopup extends Popup {
     const p = this.host.profile();
     const d = daily(p);
     if ((d.scratches ?? 0) >= SCRATCH_PER_DAY) return;
+    // Cover back on for this round (the last prize stays visible until now).
+    this.cover.setScale(1, 1, 1);
+    this.scratchArt.removeAllChildren();
     if (!(await this.host.watchAd('scratch'))) return;
     d.scratches = (d.scratches ?? 0) + 1;
     saveProfile(p);
@@ -181,7 +190,6 @@ export class MiniGamesPopup extends Popup {
     this.scratchBtn.label.string = `▶ ${t('mini.scratchBtn')}`;
     setShown(this.scratchBtn.node, sLeft > 0);
     this.scratchLeft.string = t('watch.left', { n: sLeft });
-    if (!this.busy) this.cover.setScale(1, 1, 1);
   }
 }
 
@@ -230,8 +238,8 @@ export class ArenaPopup extends Popup {
     this.tokens = caption(this.body, '', 34, 260, Kit.amber);
     this.tokens.node.setPosition(450, 250);
     ARENA_TIERS.forEach((tr, i) => {
-      const b = textButton(this.group, this.body, `${t(`arena.tier.${i}`)}  +${tr.tokens}`, 280, 76, Tones.slate, () => this.pickTier(i));
-      b.node.setPosition(-340 + i * 300, 130);
+      const b = textButton(this.group, this.body, `${t(`arena.tier.${i}`)}  +${tr.tokens}`, 260, 76, Tones.slate, () => this.pickTier(i));
+      b.node.setPosition(-330 + i * 330, 130);
       this.tierBtns.push(b);
     });
     this.play = textButton(this.group, this.body, t('arena.play'), 340, 84, Tones.lime, () => this.go());

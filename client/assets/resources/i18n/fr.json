@@ -204,5 +204,6 @@
   "club.3": "50 % de pièces en plus",
   "club.4": "20 000 pièces tout de suite",
   "club.5": "100 gemmes tout de suite",
-  "club.active": "Actif · reste {t}"
+  "club.active": "Actif · reste {t}",
+  "shop.cards": "Cartes"
 }

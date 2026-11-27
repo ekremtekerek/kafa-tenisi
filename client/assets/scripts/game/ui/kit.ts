@@ -249,3 +249,21 @@ export function badge(parent: Node, x: number, y: number, s: string, color: Colo
   l.node.setPosition(0, 1);
   return n;
 }
+
+/**
+ * Side-column button: icon on the left (slightly overhanging), caption on the
+ * right in up to two lines. Fixed height, so stacked buttons never overlap.
+ */
+export function sideButton(group: ButtonGroup, parent: Node, iconName: IconName, label: string, w: number, h: number, onTap: () => void): UiButton {
+  const b = pressable(group, parent, 'Side_' + iconName, w, h, Tones.slate, onTap, 16);
+  const s = h * 1.15;
+  icon(iconName, b.face, s).setPosition(-w / 2 + s * 0.38, 2);
+  const size = Math.round(h * 0.3);
+  const capW = w - s * 0.85 - 10;
+  const c = caption(b.face, twoLines(label.toLocaleUpperCase(), size, capW), size, capW);
+  c.enableWrapText = false;
+  c.lineHeight = Math.round(c.fontSize * 1.02);
+  c.node.getComponent(UITransform)!.setContentSize(capW, h - 8);
+  c.node.setPosition(-w / 2 + s * 0.85 + capW / 2, 0);
+  return b;
+}
