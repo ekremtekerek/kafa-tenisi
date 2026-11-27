@@ -16,10 +16,11 @@ import {
   NET_X,
 } from '../sim/constants';
 import { headRadius, kickFrame, swingFootX, swingFootY } from '../sim/match';
-import { B_X, B_Y, P_T_FIRE, P_T_FREEZE, P_T_SLOW, P_VX, P_VY, P_X, P_Y, S_BALL, facing, playerBase } from '../sim/state';
+import { B_X, B_Y, P_GROUNDED, P_T_FIRE, P_T_FREEZE, P_T_SLOW, P_VX, P_VY, P_X, P_Y, S_BALL, S_LAST_TOUCHER, facing, playerBase } from '../sim/state';
 import { type CharacterNodes, Looks, makeCharacter } from './character';
 import { paintArena } from './arena';
 import { Crowd } from './crowd';
+import { BallTrail, GearFx } from './gearfx';
 import { backdrop, circle, disc, hex, label, makeGraphics, makeNode, setShown } from './draw';
 
 const BODY_OY_PX = BODY_OY / FP;
@@ -183,8 +184,27 @@ export class MatchView {
   private sizes = [100, 100];
   /** Smoothed drawn head scale per player (size stat + big head / shrink). */
   private readonly headScale = [1, 1];
+  /** Accessory effect variants per player (0 = none). */
+  private readonly gear = [
+    { trail: 0, shoefx: 0, celebrate: 0, glasses: 0 },
+    { trail: 0, shoefx: 0, celebrate: 0, glasses: 0 },
+  ];
+  private trail: BallTrail | null = null;
+  private gearFx: GearFx | null = null;
 
   /** Shows the given character looks on the left (A) and right (B) side. */
+  /** Accessory looks/effects for both players (variants; 0 = none). */
+  setGear(p: number, g: { trail: number; shoefx: number; celebrate: number; glasses: number }): void {
+    this.gear[p] = { ...g };
+    this.players[p].setGlasses(g.glasses);
+  }
+
+  /** Point celebration in the winner's style, above their head. */
+  celebrate(p: number, cur: Int32Array): void {
+    const o = playerBase(p);
+    this.gearFx?.celebrate(cur[o + P_X] / FP, cur[o + P_Y] / FP + 160, Math.max(1, this.gear[p].celebrate));
+  }
+
   setLooks(a: number, b: number, sizeA = 100, sizeB = 100): void {
     const sizes = [sizeA, sizeB];
     [a, b].forEach((look, p) => {
@@ -195,6 +215,7 @@ export class MatchView {
       const c = this.makePlayer(p, look, sizes[p]);
       c.root.setSiblingIndex(idx);
       this.players[p] = c;
+      c.setGlasses(this.gear[p].glasses);
       this.looks[p] = look;
       this.sizes[p] = sizes[p];
     });
@@ -233,9 +254,18 @@ export class MatchView {
   render(prev: Int32Array, cur: Int32Array, alpha: number, dt: number): void {
     this.time += dt;
     this.crowd?.update(dt);
+    if (!this.trail) {
+      // Behind the ball and players: created on first render, under the world root.
+      this.trail = new BallTrail(this.root);
+      this.trail.root?.setSiblingIndex(this.ball.getSiblingIndex());
+      this.gearFx = new GearFx(this.root);
+    }
     const bx = lerp(prev[S_BALL + B_X], cur[S_BALL + B_X], alpha) / FP;
     const by = lerp(prev[S_BALL + B_Y], cur[S_BALL + B_Y], alpha) / FP;
     this.ball.setPosition(bx, by);
+    const hitter = cur[S_LAST_TOUCHER];
+    this.trail.update(bx, by, hitter >= 0 ? this.gear[hitter].trail : 0);
+    this.gearFx!.update(dt);
     // Roll visually with horizontal speed (render-only state).
     const vx = bx - this.lastBallX;
     this.lastBallX = bx;
@@ -263,6 +293,7 @@ export class MatchView {
       this.headScale[p] = hs;
       v.head.setScale(hs, hs);
       v.setTint(cur[o + P_T_FREEZE] > 0 ? TINT_FREEZE : cur[o + P_T_SLOW] > 0 ? TINT_SLOW : cur[o + P_T_FIRE] > 0 ? TINT_FIRE : TINT_NONE);
+      if (cur[o + P_GROUNDED] === 1 && cur[o + P_VX] !== 0) this.gearFx!.run(p, px, py, cur[o + P_VX] > 0 ? 1 : -1, this.gear[p].shoefx, dt);
       // Shoe: follows the swing path and tips up through the kick. Scale keeps
       // the facing sign so painted shoes stay mirrored for the right player.
       if (kf >= 0) {

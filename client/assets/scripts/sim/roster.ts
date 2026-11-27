@@ -59,6 +59,12 @@ export function statsFor(look: number, level: number): Stats {
   return { spd: c(def.base.spd), jmp: c(def.base.jmp), pwr: c(def.base.pwr), size: Math.max(MIN_PCT, Math.min(MAX_PCT, def.base.size + (bonus >> 1))) };
 }
 
+/** Adds accessory bonuses (percent points) and clamps to safe physics. */
+export function withBonus(s: Stats, b: Stats): Stats {
+  const c = (v: number) => Math.max(MIN_PCT, Math.min(MAX_PCT + 15, Math.round(v)));
+  return { spd: c(s.spd + b.spd), jmp: c(s.jmp + b.jmp), pwr: c(s.pwr + b.pwr), size: c(s.size + b.size) };
+}
+
 /** Power score shown in the UI (sum of stats above the 400 base, one decimal). */
 export function powerOf(s: Stats): number {
   return Math.round((s.spd + s.jmp + s.pwr + s.size - 300) * 10) / 10;

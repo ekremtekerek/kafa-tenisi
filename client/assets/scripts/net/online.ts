@@ -1,5 +1,5 @@
 import { resetMatch } from '../sim/match';
-import { statsFor } from '../sim/roster';
+import { statsFor, withBonus } from '../sim/roster';
 import { createState } from '../sim/state';
 import { NetClient } from './client';
 import { CHECKSUM_EVERY, type PlayerCard } from './protocol';
@@ -79,7 +79,11 @@ export class OnlineMatch {
     this.opponent = opponent;
     const a = seat === 0 ? this.me : opponent;
     const b = seat === 0 ? opponent : this.me;
-    resetMatch(this.state, statsFor(a.look, a.lvl), statsFor(b.look, b.lvl), a.pw ?? [0, 0], b.pw ?? [0, 0]);
+    const bonus = (c: PlayerCard) => {
+      const v = c.acc ?? [0, 0, 0, 0];
+      return { spd: v[0], jmp: v[1], pwr: v[2], size: v[3] };
+    };
+    resetMatch(this.state, withBonus(statsFor(a.look, a.lvl), bonus(a)), withBonus(statsFor(b.look, b.lvl), bonus(b)), a.pw ?? [0, 0], b.pw ?? [0, 0]);
     this.nextChecksum = CHECKSUM_EVERY;
     this.session = new RollbackSession(this.state, {
       localPlayer: seat,

@@ -1,9 +1,14 @@
 import { Color, Graphics, Label, Node, UITransform } from 'cc';
 import { t } from '../../i18n/i18n';
 import { FP, HEAD_OY } from '../../sim/constants';
-import { MAX_LEVEL, ROSTER, type Stats, cardsToUpgrade, coinsToUpgrade, powerOf, statsFor } from '../../sim/roster';
+import { MAX_LEVEL, ROSTER, type Stats, cardsToUpgrade, coinsToUpgrade, powerOf, statsFor, withBonus } from '../../sim/roster';
 import { type CharacterNodes, Looks, makeCharacter, makeHead } from '../character';
 import { type IconName, backdrop, hex, icon, makeGraphics, makeNode, setShown } from '../draw';
+import { ACCESSORIES, ACC_CATEGORIES, ACC_MAX_LEVEL, ACC_STAT, type AccCategory, type AccDef, accBonus, accCards, accCoins } from '../../meta/accessories';
+import { glassesFrame } from '../character';
+import { gearColors } from '../gearfx';
+import { accStats, accs, buyMissingAccCards, canUpgradeAcc, equipAcc, missingAccCards, missingAccPrice, upgradeAcc, wear } from '../profile';
+import { Sprite } from 'cc';
 import { type Profile, buyMissingCards, canUpgrade, charLevel, missingCards, missingCardsPrice, owns, selectChar, upgradeChar } from '../profile';
 import { type Frame, Screen, popIn } from './screen';
 import { Kit, Tones, block, caption, currencyPill, textButton } from './kit';
@@ -69,6 +74,12 @@ export class CharactersScreen extends Screen {
   private readonly toast: Label;
   private profile: Profile | null = null;
   private look = 0;
+  /** Which tab: the characters, or an accessory category. */
+  private tab: 'char' | AccCategory = 'char';
+  private accId = '';
+  private readonly tabs: { key: 'char' | AccCategory; btn: UiButton }[] = [];
+  private readonly accStrip: Node;
+  private readonly accCards: { def: AccDef; btn: UiButton; dim: Graphics; lock: Node; gate: Label; lvl: Label; sel: Graphics; prog: Label }[] = [];
   private time = 0;
 
   constructor(parent: Node, private readonly onClose: () => void) {
@@ -150,6 +161,17 @@ export class CharactersScreen extends Screen {
     this.strip = makeNode('Strip', this.root);
     ROSTER.forEach((_, look) => this.cards.push(this.makeCard(look)));
 
+    // Tabs (genre: the character and each accessory category).
+    for (const key of ['char', ...ACC_CATEGORIES] as const) {
+      const b = textButton(this.group, this.root, t(key === 'char' ? 'tab.characters' : `acc.cat.${key}`).toLocaleUpperCase(), 186, 58, Tones.slate, () => this.setTab(key));
+      // Smaller caption: long category names must fit the tab.
+      b.label.fontSize = Math.round(b.label.fontSize * 0.6);
+      b.label.lineHeight = Math.round(b.label.fontSize * 1.1);
+      this.tabs.push({ key, btn: b });
+    }
+    this.accStrip = makeNode('AccStrip', this.root);
+    ACCESSORIES.forEach((def) => this.accCards.push(this.makeAccCard(def)));
+
     this.toast = caption(this.root, '', 40, 900, Kit.amber);
     setShown(this.toast.node, false);
   }
@@ -184,6 +206,93 @@ export class CharactersScreen extends Screen {
     return { btn, dim, lock, lvl, sel };
   }
 
+  private makeAccCard(def: AccDef) {
+    const btn = textButton(this.group, this.accStrip, '', CARD_W, CARD_H, Tones.slate, () => this.pickAcc(def.id));
+    const g = makeGraphics('Band', btn.face);
+    g.fillColor = RARITY_COLOR[def.rarity];
+    g.roundRect(-CARD_W / 2 + 6, -CARD_H / 2 + 6, CARD_W - 12, 40, 10);
+    g.fill();
+    caption(btn.face, t(`rarity.${def.rarity}`).toLocaleUpperCase(), 22, CARD_W - 20).node.setPosition(0, -CARD_H / 2 + 26);
+    const art = makeNode('Art', btn.face);
+    art.setPosition(0, 22);
+    if (def.cat === 'glasses') {
+      const f = glassesFrame(def.n);
+      if (f) {
+        const sp = makeNode('G', art, 140, 140).addComponent(Sprite);
+        sp.sizeMode = Sprite.SizeMode.CUSTOM;
+        sp.trim = false;
+        sp.spriteFrame = f;
+      }
+    } else {
+      // Effect swatch: its colours as a little burst.
+      const sw = makeGraphics('Swatch', art);
+      const cs = gearColors(def.cat === 'trail' ? 'trail' : def.cat === 'shoefx' ? 'shoefx' : 'celebrate', def.n);
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
+        const r = i === 0 ? 0 : 34;
+        sw.fillColor = Kit.outline;
+        sw.circle(Math.cos(a) * r, Math.sin(a) * r, i === 0 ? 30 : 15);
+        sw.fill();
+        sw.fillColor = cs[i % cs.length];
+        sw.circle(Math.cos(a) * r, Math.sin(a) * r, i === 0 ? 26 : 12);
+        sw.fill();
+      }
+    }
+    const prog = caption(btn.face, '', 22, CARD_W - 20);
+    prog.node.setPosition(0, -38);
+    const dim = makeGraphics('Dim', btn.face);
+    dim.fillColor = hex('#0B0D12', 150);
+    dim.roundRect(-CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H, 16);
+    dim.fill();
+    const lock = icon('lock', btn.face, 56);
+    lock.setPosition(CARD_W / 2 - 32, CARD_H / 2 - 32);
+    const gate = caption(btn.face, '', 26, CARD_W - 20, Kit.amber);
+    gate.node.setPosition(0, 20);
+    const star = icon('star', btn.face, 54);
+    star.setPosition(-CARD_W / 2 + 26, CARD_H / 2 - 24);
+    const lvl = caption(star, '1', 22, 40);
+    lvl.node.setPosition(0, -2);
+    const sel = makeGraphics('Sel', btn.node);
+    sel.lineWidth = 7;
+    sel.strokeColor = Kit.lime;
+    sel.roundRect(-CARD_W / 2 - 9, -CARD_H / 2 - 9, CARD_W + 18, CARD_H + 18, 22);
+    sel.stroke();
+    return { def, btn, dim, lock, gate, lvl, sel, prog };
+  }
+
+  private setTab(key: 'char' | AccCategory): void {
+    this.tab = key;
+    if (key !== 'char') {
+      const p = this.profile;
+      const worn = p ? wear(p)[key] : undefined;
+      this.accId = worn ?? ACCESSORIES.find((a) => a.cat === key)!.id;
+    }
+    this.relayoutStrips();
+    this.refresh();
+  }
+
+  private pickAcc(id: string): void {
+    this.accId = id;
+    this.refresh();
+    popIn(this.stage, 0, 0.92);
+  }
+
+  /** Tak / Çıkar for the selected accessory. */
+  private toggleWear(): void {
+    const p = this.profile;
+    if (!p || this.tab === 'char') return;
+    const worn = wear(p)[this.tab] === this.accId;
+    equipAcc(p, this.tab, worn ? null : this.accId);
+    this.refresh();
+  }
+
+  private lastFrame: Frame | null = null;
+
+  /** Lays the accessory cards of the current tab out like the roster strip. */
+  private relayoutStrips(): void {
+    if (this.lastFrame) this.layout(this.lastFrame);
+  }
+
   open(p: Profile): void {
     this.profile = p;
     this.look = p.look;
@@ -199,6 +308,7 @@ export class CharactersScreen extends Screen {
   }
 
   private trySelect(): void {
+    if (this.tab !== 'char') return this.toggleWear();
     const p = this.profile;
     if (!p || !selectChar(p, this.look)) return;
     this.refresh();
@@ -208,6 +318,11 @@ export class CharactersScreen extends Screen {
   private tryBuyCards(): void {
     const p = this.profile;
     if (!p) return;
+    if (this.tab !== 'char') {
+      if (!buyMissingAccCards(p, this.accId)) return this.showToast(t('chars.needCoins'));
+      this.refresh();
+      return;
+    }
     if (!buyMissingCards(p, this.look)) return this.showToast(t('chars.needCoins'));
     this.refresh();
     popIn(this.upgradePanel, 0, 0.9);
@@ -216,6 +331,15 @@ export class CharactersScreen extends Screen {
   private tryUpgrade(): void {
     const p = this.profile;
     if (!p) return;
+    if (this.tab !== 'char') {
+      const w = canUpgradeAcc(p, this.accId);
+      if (w === 'cards') return this.showToast(t('chars.needCards'));
+      if (w === 'coins') return this.showToast(t('chars.needCoins'));
+      if (!upgradeAcc(p, this.accId)) return;
+      this.showToast(t('chars.levelUp'));
+      this.refresh();
+      return;
+    }
     const why = canUpgrade(p, this.look);
     if (why === 'cards') return this.showToast(t('chars.needCards'));
     if (why === 'coins') return this.showToast(t('chars.needCoins'));
@@ -228,6 +352,14 @@ export class CharactersScreen extends Screen {
   private refresh(): void {
     const p = this.profile;
     if (!p) return;
+    this.tabs.forEach((tb) => {
+      tb.btn.node.setScale(tb.key === this.tab ? 1.06 : 1, tb.key === this.tab ? 1.06 : 1);
+      tb.btn.label.color = tb.key === this.tab ? Kit.amber : hex('#FFFFFF');
+    });
+    setShown(this.strip, this.tab === 'char');
+    setShown(this.accStrip, this.tab !== 'char');
+    if (this.tab !== 'char') return this.refreshAcc(p);
+    this.figure?.setGlasses(this.wornGlasses(p));
     const look = this.look;
     const def = ROSTER[look];
     const mine = owns(p, look);
@@ -283,6 +415,75 @@ export class CharactersScreen extends Screen {
     });
   }
 
+  private wornGlasses(p: Profile): number {
+    const id = wear(p).glasses;
+    return id ? Number(id.split('.')[1]) || 0 : 0;
+  }
+
+  /** The accessory view: same panels, filled from the selected item. */
+  private refreshAcc(p: Profile): void {
+    const cat = this.tab as AccCategory;
+    const def = ACCESSORIES.find((a) => a.id === this.accId)!;
+    const own = accs(p)[def.id];
+    const open = p.level >= def.gate;
+    const lvl = own?.lvl ?? 1;
+    this.title.string = `${t(`acc.cat.${cat}`)} · ${t(`acc.${def.id}`)}`;
+    this.sub.string = own ? t('ui.level', { n: lvl }) : open ? t('acc.notOwned') : t('acc.gate', { n: def.gate });
+    this.rarityTag.string = t(`rarity.${def.rarity}`).toLocaleUpperCase();
+    this.rarityTag.color = RARITY_COLOR[def.rarity];
+    // Right panel: your selected character with all accessory bonuses.
+    const st = withBonus(statsFor(p.look, charLevel(p, p.look)), accStats(p));
+    const stat = ACC_STAT[cat];
+    this.power.string = `${t(`stat.${stat}`)} +${accBonus(def, lvl)}`;
+    STATS.forEach((s, i) => {
+      const v = st[s.key];
+      this.rows[i].bar.set((v - 80) / 55);
+      this.rows[i].value.string = String(v);
+    });
+    // Preview: the selected glasses on the figure (effects keep what you wear).
+    if (this.figureLook !== p.look) {
+      this.figure?.root.destroy();
+      this.figure = makeCharacter(this.stage, Looks[p.look], 1, 'Figure');
+      this.figure.root.setScale(2.7, 2.7);
+      this.figureLook = p.look;
+    }
+    this.figure?.setGlasses(cat === 'glasses' ? def.n : this.wornGlasses(p));
+    setShown(this.upgradePanel, !!own);
+    if (own) {
+      const max = own.lvl >= ACC_MAX_LEVEL;
+      const need = accCards(own.lvl);
+      this.cardsBar.set(max ? 1 : own.cards / Math.max(1, need));
+      this.cardsText.string = max ? t('chars.max') : `${own.cards}/${need}`;
+      this.upgradeCost.string = max ? '-' : accCoins(own.lvl).toLocaleString();
+      this.upgradeBtn.enabled = !max;
+      const miss = missingAccCards(p, def.id);
+      setShown(this.cardsBtn.node, miss > 0);
+      this.cardsBtn.label.string = t('pack.cards', { n: miss });
+      this.cardsCost.string = missingAccPrice(p, def.id).toLocaleString();
+    }
+    setShown(this.selectBtn.node, !!own);
+    const worn = wear(p)[cat] === def.id;
+    this.selectBtn.label.string = worn ? t('acc.remove') : t('acc.wear');
+    setShown(this.lockedHint.node, !own);
+    this.lockedHint.string = open ? t('acc.earnHint') : t('acc.gate', { n: def.gate });
+    this.coins.value.string = p.coins.toLocaleString();
+    for (const c of this.accCards) {
+      const inCat = c.def.cat === cat;
+      setShown(c.btn.node, inCat);
+      if (!inCat) continue;
+      const o = accs(p)[c.def.id];
+      const unlocked = p.level >= c.def.gate;
+      setShown(c.dim.node, !o);
+      setShown(c.lock, !unlocked);
+      setShown(c.gate.node, !unlocked);
+      c.gate.string = t('acc.gateShort', { n: c.def.gate });
+      setShown(c.lvl.node.parent!, !!o);
+      c.lvl.string = String(o?.lvl ?? 1);
+      c.prog.string = o ? (o.lvl >= ACC_MAX_LEVEL ? t('chars.max') : `${o.cards}/${accCards(o.lvl)}`) : '';
+      setShown(c.sel.node, c.def.id === def.id);
+    }
+  }
+
   private showToast(msg: string): void {
     this.toast.string = msg;
     setShown(this.toast.node, true);
@@ -305,6 +506,7 @@ export class CharactersScreen extends Screen {
   }
 
   layout(fr: Frame): void {
+    this.lastFrame = fr;
     const { w, h } = fr;
     if (this.painted) {
       const s = Math.max(w / 2048, h / 1152);
@@ -343,10 +545,24 @@ export class CharactersScreen extends Screen {
     this.strip.setScale(sk, sk);
     this.strip.setPosition(0, fr.bottom + (CARD_H / 2 + 30) * sk);
     this.cards.forEach((c, i) => c.btn.node.setPosition(-total / 2 + CARD_W / 2 + i * (CARD_W + gap), 0));
+    // Accessory strip: the current category's items, same card size.
+    const items = this.accCards.filter((c) => this.tab !== 'char' && c.def.cat === this.tab);
+    const an = Math.max(1, items.length);
+    const atotal = an * CARD_W + (an - 1) * gap;
+    const ak = Math.min(k, (R - L - 40) / atotal);
+    this.accStrip.setScale(ak, ak);
+    this.accStrip.setPosition(0, fr.bottom + (CARD_H / 2 + 30) * ak);
+    items.forEach((c, i) => c.btn.node.setPosition(-atotal / 2 + CARD_W / 2 + i * (CARD_W + gap), 0));
+    // Tabs just above the strip.
+    const tabY = fr.bottom + (CARD_H + 80) * Math.min(sk, ak);
+    this.tabs.forEach((tb, i) => {
+      tb.btn.node.setScale(k * (tb.key === this.tab ? 1.06 : 1), k * (tb.key === this.tab ? 1.06 : 1));
+      tb.btn.node.setPosition((i - (this.tabs.length - 1) / 2) * 310 * k, tabY);
+    });
 
     // Middle band: upgrade panel left, figure centre, power panel right.
     const midTop = fr.top - 200 * k;
-    const midBot = fr.bottom + (CARD_H + 70) * sk;
+    const midBot = fr.bottom + (CARD_H + 140) * sk;
     const midY = (midTop + midBot) / 2;
     this.upgradePanel.setScale(k, k);
     this.upgradePanel.setPosition(L + (150 + 40) * k, midY);

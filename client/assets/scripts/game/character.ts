@@ -44,6 +44,35 @@ interface Art {
 }
 const arts = new Map<string, Art>();
 
+/** Eye midpoint of each character in its idle art (0..1 from the left / top). */
+const EYES: Record<string, [number, number]> = {
+  deniz: [0.53, 0.4],
+  kofi: [0.58, 0.46],
+  ravi: [0.54, 0.375],
+  yuki: [0.54, 0.36],
+  bruno: [0.58, 0.36],
+  lena: [0.555, 0.39],
+  anya: [0.575, 0.39],
+  mateo: [0.575, 0.38],
+};
+/** Glasses art: lens blocks cut from a 256 px sheet cell drawn at 230/512 of the figure. */
+const GLASSES_SCALE = 230 / 256 / 512;
+const glassesArt = new Map<number, SpriteFrame>();
+
+/** Glasses art for UI cards (null if missing). */
+export function glassesFrame(n: number): SpriteFrame | null {
+  return glassesArt.get(n) ?? null;
+}
+
+export async function loadAccessoryArt(): Promise<void> {
+  await Promise.all(
+    Array.from({ length: 12 }, (_, i) => i + 1).map(async (n) => {
+      const f = await loadFrame(`acc/glasses/${n}`);
+      if (f) glassesArt.set(n, f);
+    }),
+  );
+}
+
 function loadFrame(path: string): Promise<SpriteFrame | null> {
   return new Promise((resolve) => resources.load(`${path}/spriteFrame`, SpriteFrame, (err, sf) => resolve(err ? null : sf)));
 }
@@ -86,6 +115,8 @@ export interface CharacterNodes {
   setEffort(on: boolean): void;
   /** Colour wash for power effects (white = none). */
   setTint(c: Color): void;
+  /** Wears glasses variant n (0 = none). */
+  setGlasses(n: number): void;
 }
 
 function sprite(name: string, parent: Node, frame: SpriteFrame, size: number): Sprite {
@@ -99,7 +130,7 @@ function sprite(name: string, parent: Node, frame: SpriteFrame, size: number): S
 }
 
 /** Builds a character facing `facing` (+1 right, -1 left). Feet point is the node origin. */
-export function makeCharacter(parent: Node, look: CharacterLook, facing: number, name = 'Character'): CharacterNodes {
+export function makeCharacter(parent: Node, look: CharacterLook, facing: number, name = 'Character', glasses = 0): CharacterNodes {
   const root = makeNode(name, parent);
   const art = arts.get(look.id);
   if (art) {
@@ -113,7 +144,24 @@ export function makeCharacter(parent: Node, look: CharacterLook, facing: number,
     fig.node.setPosition(0, -HEAD_OY / FP);
     fig.node.setScale(facing, 1);
     let kick = false;
+    // Glasses hang on the head pivot (the head stays put in both poses), at the
+    // eye midpoint measured on the idle art, mirrored with the facing.
+    let glassesNode: Node | null = null;
+    const setGlasses = (n: number) => {
+      glassesNode?.destroy();
+      glassesNode = null;
+      const gf = glassesArt.get(n);
+      const eye = EYES[look.id];
+      if (!gf || !eye) return;
+      const side = gf.originalSize.width * GLASSES_SCALE * FIGURE_ART;
+      const gs = sprite('Glasses', pivot, gf, side);
+      gs.node.setPosition(facing * (eye[0] - 0.5) * FIGURE_ART, -HEAD_OY / FP + (1 - eye[1]) * FIGURE_ART);
+      gs.node.setScale(facing, 1);
+      glassesNode = gs.node;
+    };
+    setGlasses(glasses);
     return {
+      setGlasses,
       root,
       head: pivot,
       body: makeNode('Body', root),
@@ -138,7 +186,7 @@ export function makeCharacter(parent: Node, look: CharacterLook, facing: number,
   body.setPosition(0, BODY_OY / FP);
   const head = makeHead(root, look, facing);
   head.node.setPosition(0, HEAD_OY / FP);
-  return { root, head: head.node, body, pupil: head.pupil, foot, setEffort: () => {}, setTint: () => {} };
+  return { root, head: head.node, body, pupil: head.pupil, foot, setEffort: () => {}, setTint: () => {}, setGlasses: () => {} };
 }
 
 /** Just the head (avatars, scoreboard). Uses the painted head when loaded. */

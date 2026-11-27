@@ -20,6 +20,8 @@ export interface ResultInfo {
   reward: Reward | null;
   /** Win-streak line, e.g. "Streak 2/5: +80" (empty = none). */
   streak?: string;
+  /** Cards earned for playing, e.g. "Deniz +2 · Glasses +1". */
+  cards?: string;
 }
 
 export interface ResultActions {
@@ -180,7 +182,7 @@ export class ResultScreen extends Screen {
       }
     }
     setShown(this.levelUp.node, !!rw?.levelUp);
-    this.streakLine.string = r.streak ?? '';
+    this.streakLine.string = [r.streak, r.cards].filter((x) => !!x).join('   ·   ');
     this.shown = { coins: 0, trophies: 0, xp: 0 };
     this.target = { coins: rw?.coins ?? 0, trophies: rw?.trophies ?? 0, xp: rw?.xp ?? 0 };
     this.countT = 0;

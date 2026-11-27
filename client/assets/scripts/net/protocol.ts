@@ -30,12 +30,16 @@ export interface PlayerCard {
   form?: string;
   /** Equipped super powers (sim/powers.ts ids). */
   pw?: [number, number];
+  /** Accessory stat bonus [spd, jmp, pwr, size] (validated on the server). */
+  acc?: [number, number, number, number];
+  /** Accessory looks [glasses, trail, shoefx, celebrate] (variants, 0 = none). */
+  gear?: [number, number, number, number];
 }
 
 /** Client -> server control messages. */
 export type ClientMsg =
   | { t: 'hello'; v: number }
-  | { t: 'queue'; name?: string; trophies?: number; look?: number; lvl?: number; form?: string; pw?: [number, number] }
+  | { t: 'queue'; name?: string; trophies?: number; look?: number; lvl?: number; form?: string; pw?: [number, number]; acc?: number[]; gear?: number[] }
   | { t: 'leave' }
   | { t: 'ping'; c: number };
 

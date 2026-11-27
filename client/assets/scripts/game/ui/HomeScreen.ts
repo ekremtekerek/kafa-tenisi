@@ -6,7 +6,8 @@ import { type IconName, backdrop, hex, icon, makeGraphics, makeNode, setShown } 
 import { paintLobby } from '../lobby';
 import { COLLECTIONS, EVENT_STEPS } from '../../meta/content';
 import { arenaBadge } from './ContentPopups';
-import { type Profile, collectionDone, weeklyEvent, claimableAchievement, claimableCareer, claimableLeague, daily, login, season, xpForLevel } from '../profile';
+import { accDef } from '../../meta/accessories';
+import { type Profile, wear, collectionDone, weeklyEvent, claimableAchievement, claimableCareer, claimableLeague, daily, login, season, xpForLevel } from '../profile';
 import { tiersReached } from '../../meta/progress';
 import { type Frame, Screen, popIn, pulse } from './screen';
 import { Kit, Tones, sideButton, badge, block, caption, ctaButton, currencyPill, roundButton, slateButton, textButton } from './kit';
@@ -283,6 +284,8 @@ export class HomeScreen extends Screen {
       this.heroLook = p.look;
     }
     this.plateName.string = p.name;
+    const gl = wear(p).glasses;
+    this.hero.setGlasses(gl ? accDef(gl)?.n ?? 0 : 0);
     this.levelNum.string = String(p.level);
     const need = xpForLevel(p.level);
     this.xpBar.set(p.xp / need);

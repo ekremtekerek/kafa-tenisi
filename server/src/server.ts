@@ -208,7 +208,7 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}):
 }
 
 /** Never trust client text: trim, strip control characters, cap length. */
-function sanitizeCard(m: { name?: unknown; trophies?: unknown; look?: unknown; lvl?: unknown; form?: unknown; pw?: unknown }): PlayerCard {
+function sanitizeCard(m: { name?: unknown; trophies?: unknown; look?: unknown; lvl?: unknown; form?: unknown; pw?: unknown; acc?: unknown; gear?: unknown }): PlayerCard {
   const raw = typeof m.name === 'string' ? m.name : '';
   const name = [...raw.replace(/[\p{Cc}\p{Cf}]/gu, '').trim()].slice(0, 16).join('') || 'Player';
   const trophies = Number.isFinite(m.trophies) ? Math.max(0, Math.min(1_000_000, Math.floor(m.trophies as number))) : 0;
@@ -217,5 +217,10 @@ function sanitizeCard(m: { name?: unknown; trophies?: unknown; look?: unknown; l
   const form = typeof m.form === 'string' ? m.form.replace(/[^WL]/g, '').slice(-5) : '';
   const okPw = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 6 ? (v as number) : 0);
   const pw: [number, number] = Array.isArray(m.pw) ? [okPw(m.pw[0]), okPw(m.pw[1])] : [0, 0];
-  return { name, trophies, look, lvl, form, pw };
+  const four = (v: unknown, max: number): [number, number, number, number] => {
+    const a = Array.isArray(v) ? v : [];
+    const c = (x: unknown) => (Number.isInteger(x) ? Math.max(0, Math.min(max, x as number)) : 0);
+    return [c(a[0]), c(a[1]), c(a[2]), c(a[3])];
+  };
+  return { name, trophies, look, lvl, form, pw, acc: four(m.acc, 10), gear: four(m.gear, 12) };
 }

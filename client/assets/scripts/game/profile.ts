@@ -3,6 +3,8 @@ import { type DailyState, type LoginState, type Prize, type QuestId, dayKey, pro
 import { ACHIEVEMENTS, CAREER, LEAGUES, type SeasonState, type StatKey, achievementPrize, leagueOf, rollSeason, seasonPoints } from '../meta/progress';
 import { ARENA_TICKETS, ARENA_TIERS, type ArenaState, COLLECTIONS, type EventState, rollArena, rollEvent } from '../meta/content';
 import { CARD_SHOP, cardPrice } from '../meta/economy';
+import { ACCESSORIES, ACC_MAX_LEVEL, type AccCategory, LEVEL_GATES, type OwnedAcc, accBonuses, accCards, accCoins, accDef, unlockedAccs } from '../meta/accessories';
+import type { Stats } from '../sim/roster';
 import { COIN_BUNDLES, PACKS, POWER_BUNDLE, POWER_PRICE, type PackResult, STARTER_POWERS, openPack, rngFrom } from '../meta/economy';
 import { validPower } from '../sim/powers';
 import { MAX_LEVEL, ROSTER, cardsToUpgrade, clampLevel, coinsToUpgrade, powerOf, statsFor } from '../sim/roster';
@@ -63,6 +65,10 @@ export interface Profile {
   /** Gift box: prizes waiting to be collected (welcome, level-ups). */
   inbox?: InboxItem[];
   welcomed?: boolean;
+  /** Owned accessories by id (meta/accessories.ts). */
+  acc?: Record<string, OwnedAcc>;
+  /** Worn accessory id per category (the look only). */
+  wear?: Partial<Record<AccCategory, string>>;
 }
 
 export interface InboxItem {
@@ -550,6 +556,116 @@ export function takeInbox(p: Profile, id: number): Prize | null {
   return item.prize;
 }
 
+/** Owned accessories; everyone starts with the level-1 effects (and one pair of glasses, not worn). */
+export function accs(p: Profile): Record<string, OwnedAcc> {
+  if (!p.acc) {
+    p.acc = {};
+    for (const id of ['glasses.1', 'trail.1', 'shoefx.1', 'celebrate.1']) p.acc[id] = { lvl: 1, cards: 0 };
+    p.wear = { trail: 'trail.1', shoefx: 'shoefx.1', celebrate: 'celebrate.1' };
+  }
+  return p.acc;
+}
+
+export function wear(p: Profile): Partial<Record<AccCategory, string>> {
+  accs(p);
+  return p.wear ?? (p.wear = {});
+}
+
+/** Adds accessory cards; the first card unlocks the item. */
+export function addAccCards(p: Profile, id: string, n: number): void {
+  if (!accDef(id) || n <= 0) return;
+  const a = accs(p);
+  if (!a[id]) a[id] = { lvl: 1, cards: n - 1 };
+  else a[id].cards += n;
+  saveProfile(p);
+}
+
+/** Bonus stats from accessories (best owned per category). */
+export function accStats(p: Profile): Stats {
+  return accBonuses(accs(p));
+}
+
+export function equipAcc(p: Profile, cat: AccCategory, id: string | null): void {
+  const w = wear(p);
+  if (id && !accs(p)[id]) return;
+  if (id) w[cat] = id;
+  else delete w[cat];
+  saveProfile(p);
+}
+
+export type AccUpgrade = 'ok' | 'max' | 'cards' | 'coins' | 'locked';
+
+export function canUpgradeAcc(p: Profile, id: string): AccUpgrade {
+  const o = accs(p)[id];
+  if (!o) return 'locked';
+  if (o.lvl >= ACC_MAX_LEVEL) return 'max';
+  if (o.cards < accCards(o.lvl)) return 'cards';
+  if (p.coins < accCoins(o.lvl)) return 'coins';
+  return 'ok';
+}
+
+export function upgradeAcc(p: Profile, id: string): boolean {
+  if (canUpgradeAcc(p, id) !== 'ok') return false;
+  const o = accs(p)[id];
+  p.coins -= accCoins(o.lvl);
+  o.cards -= accCards(o.lvl);
+  o.lvl++;
+  counters(p).upgrades++;
+  saveProfile(p);
+  return true;
+}
+
+export function missingAccCards(p: Profile, id: string): number {
+  const o = accs(p)[id];
+  if (!o || o.lvl >= ACC_MAX_LEVEL) return 0;
+  return Math.max(0, accCards(o.lvl) - o.cards);
+}
+
+export function missingAccPrice(p: Profile, id: string): number {
+  return missingAccCards(p, id) * cardPrice(accDef(id)?.rarity ?? 0);
+}
+
+export function buyMissingAccCards(p: Profile, id: string): boolean {
+  const n = missingAccCards(p, id);
+  const price = missingAccPrice(p, id);
+  if (n <= 0 || p.coins < price) return false;
+  p.coins -= price;
+  accs(p)[id].cards += n;
+  saveProfile(p);
+  return true;
+}
+
+export interface CardDrop {
+  /** "char:<look>" or an accessory id. */
+  key: string;
+  n: number;
+}
+
+/**
+ * Cards for playing a match (the play-based path): 2 for a win, 1 for a loss.
+ * Each goes to an owned character or an accessory your level has unlocked
+ * (an unowned one is unlocked by its first card).
+ */
+export function matchCards(p: Profile, won: boolean, rng: () => number = Math.random): CardDrop[] {
+  const pool: string[] = [];
+  ROSTER.forEach((_, i) => {
+    if (owns(p, i) && charLevel(p, i) < MAX_LEVEL) pool.push('char:' + i);
+  });
+  for (const a of unlockedAccs(p.level)) if ((accs(p)[a.id]?.lvl ?? 0) < ACC_MAX_LEVEL) pool.push(a.id);
+  const drops: CardDrop[] = [];
+  for (let i = 0; i < (won ? 2 : 1) && pool.length; i++) {
+    const key = pool[Math.floor(rng() * pool.length)];
+    const n = key.startsWith('char:') ? 1 + Math.floor(rng() * 2) : 1;
+    if (key.startsWith('char:')) addCards(p, Number(key.slice(5)), n);
+    else addAccCards(p, key, n);
+    const same = drops.find((d) => d.key === key);
+    if (same) same.n += n;
+    else drops.push({ key, n });
+  }
+  saveProfile(p);
+  return drops;
+}
+
 export function saveProfile(p: Profile): void {
   sys.localStorage.setItem(KEY, JSON.stringify(p));
 }
@@ -574,6 +690,14 @@ export function applyReward(p: Profile, r: Reward, mode: ResultMode, won: boolea
     levelUp = true;
     // Level-up gift: coins every level, gems on every fifth.
     addInbox(p, 'inbox.level', { coins: 100 + p.level * 25, gems: p.level % 5 === 0 ? 25 : undefined }, p.level);
+    // New accessory group: one item of it as a gift.
+    if ((LEVEL_GATES as readonly number[]).includes(p.level)) {
+      const gift = ACCESSORIES.find((a) => a.gate === p.level && !accs(p)[a.id]);
+      if (gift) {
+        addAccCards(p, gift.id, 1);
+        addInbox(p, 'inbox.accGate', { coins: 200 }, p.level);
+      }
+    }
   }
   if (mode !== 'local') {
     if (won) p.wins++;

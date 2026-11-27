@@ -27,7 +27,7 @@ import { Bot, BotLevels } from '../sim/bot';
 import { READY_TICKS, TICK_RATE } from '../sim/constants';
 import { In } from '../sim/input';
 import { resetMatch, step } from '../sim/match';
-import { BASE_STATS, ROSTER, statsFor } from '../sim/roster';
+import { BASE_STATS, ROSTER, statsFor, withBonus } from '../sim/roster';
 import {
   Ev,
   Phase,
@@ -49,11 +49,12 @@ import {
   S_WINNER,
   createState,
 } from '../sim/state';
-import { loadCharacterArt } from './character';
+import { loadAccessoryArt, loadCharacterArt } from './character';
+import { accDef } from '../meta/accessories';
 import { loadCrowd } from './crowd';
 import { isShown, loadBackdrops, loadGameFont, loadUiFrames, makeNode, setShown } from './draw';
 import { MatchView, makeBackground, paintBackground } from './MatchView';
-import { type Profile, type ResultMode, adFree, ensureWelcome, applyReward, charLevel, clubActive, daily, finishArena, grantProduct, startArena, grantExtra, grantPrize, loadProfile, matchLoadout, recordMatch, rewardFor, spendPowers } from './profile';
+import { type Profile, type ResultMode, adFree, ensureWelcome, accStats, matchCards, wear, applyReward, charLevel, clubActive, daily, finishArena, grantProduct, startArena, grantExtra, grantPrize, loadProfile, matchLoadout, recordMatch, rewardFor, spendPowers } from './profile';
 import { METER_MAX, POWER_IDS } from '../sim/powers';
 import { TouchControls } from './TouchControls';
 import { type Difficulty, HomeScreen } from './ui/HomeScreen';
@@ -90,6 +91,7 @@ const STEP = 1 / TICK_RATE;
 const MAX_STEPS_PER_FRAME = 5;
 /** VS card stays up this long before the online match starts (both peers wait the same). */
 const VS_INTRO_S = 1.6;
+const NO_GEAR = { glasses: 0, trail: 0, shoefx: 0, celebrate: 0 };
 /** Shown in Settings; bump with each store release. */
 const APP_VERSION = '0.4.0';
 
@@ -185,7 +187,7 @@ export class GameRoot extends Component {
     profiler.hideStats(); // F3 toggles it
 
     const locale = await initI18n();
-    await Promise.all([loadUiFrames(), loadGameFont(locale), loadCharacterArt(), loadBackdrops(), loadCrowd()]);
+    await Promise.all([loadUiFrames(), loadGameFont(locale), loadCharacterArt(), loadAccessoryArt(), loadBackdrops(), loadCrowd()]);
     this.profile = loadProfile((n) => t('profile.defaultName', { n }));
     ensureWelcome(this.profile);
     this.build();
@@ -405,8 +407,10 @@ export class GameRoot extends Component {
     const myLvl = charLevel(p, p.look);
     // The bot plays another character at the player's level (difficulty is separate).
     const other = (p.look + 1) % ROSTER.length;
-    const sa = mode === 'bot' ? statsFor(p.look, myLvl) : BASE_STATS;
-    const sb = mode === 'bot' ? statsFor(other, myLvl) : BASE_STATS;
+    // Accessory bonus is yours; the bot gets the same so the match stays fair.
+    const bonus = accStats(p);
+    const sa = mode === 'bot' ? withBonus(statsFor(p.look, myLvl), bonus) : BASE_STATS;
+    const sb = mode === 'bot' ? withBonus(statsFor(other, myLvl), bonus) : BASE_STATS;
     // Powers: yours from the inventory, the bot gets two random ones.
     this.myLoad = mode === 'bot' ? matchLoadout(p) : [0, 0];
     const r = (Date.now() >>> 3) % POWER_IDS.length;
@@ -414,6 +418,10 @@ export class GameRoot extends Component {
     const rules = this.arenaTier >= 0 ? { ticks: ARENA_RULES.seconds * TICK_RATE, target: ARENA_RULES.target } : undefined;
     resetMatch(this.state, sa, sb, this.myLoad, botLoad, rules);
     this.touch.setPowers(this.myLoad, this.visW, this.visH);
+    // Looks: yours from what you wear, the bot picks some at random.
+    const rnd = (n: number) => 1 + ((Date.now() >>> (n * 3)) % 3);
+    this.matchView.setGear(0, mode === 'bot' ? this.myGear() : NO_GEAR);
+    this.matchView.setGear(1, mode === 'bot' ? { glasses: (Date.now() >>> 9) % 2 ? rnd(1) : 0, trail: rnd(2), shoefx: rnd(3), celebrate: rnd(4) } : NO_GEAR);
     this.prev.set(this.state);
     this.showWorld();
     this.touch.layout(this.visW, this.visH, mode === 'local');
@@ -427,7 +435,25 @@ export class GameRoot extends Component {
   }
 
   private myCard(): PlayerCard {
-    return { name: this.profile.name, trophies: this.profile.trophies, look: this.profile.look, lvl: charLevel(this.profile, this.profile.look), form: this.profile.form ?? '', pw: matchLoadout(this.profile) };
+    const b = accStats(this.profile);
+    const g = this.myGear();
+    return {
+      name: this.profile.name,
+      trophies: this.profile.trophies,
+      look: this.profile.look,
+      lvl: charLevel(this.profile, this.profile.look),
+      form: this.profile.form ?? '',
+      pw: matchLoadout(this.profile),
+      acc: [b.spd, b.jmp, b.pwr, b.size],
+      gear: [g.glasses, g.trail, g.shoefx, g.celebrate],
+    };
+  }
+
+  /** What I wear, as effect variants (0 = nothing). */
+  private myGear(): { glasses: number; trail: number; shoefx: number; celebrate: number } {
+    const w = wear(this.profile);
+    const n = (id?: string) => (id ? accDef(id)?.n ?? 0 : 0);
+    return { glasses: n(w.glasses), trail: n(w.trail), shoefx: n(w.shoefx), celebrate: n(w.celebrate) };
   }
 
   /** Arena challenge: uses a ticket, then a short first-to-4 match vs the tier's bot. */
@@ -471,6 +497,9 @@ export class GameRoot extends Component {
     const sMe = statsFor(me.look, me.lvl).size;
     const sOpp = statsFor(opp.look, opp.lvl).size;
     this.matchView.setLooks(seat === 0 ? me.look : opp.look, seat === 0 ? opp.look : me.look, seat === 0 ? sMe : sOpp, seat === 0 ? sOpp : sMe);
+    const og = opp.gear ?? [0, 0, 0, 0];
+    this.matchView.setGear(seat, this.myGear());
+    this.matchView.setGear(1 - seat, { glasses: og[0], trail: og[1], shoefx: og[2], celebrate: og[3] });
   }
 
   /** Called when the VS intro ends: switch to the live rollback state. */
@@ -642,6 +671,8 @@ export class GameRoot extends Component {
     else if (ev & Ev.KICK_HIT) this.kick(5, 0.12);
     else if (ev & Ev.POINT) this.kick(8, 0.18);
     if (ev & Ev.POINT) {
+      const pw = this.cur[S_POINT_WINNER];
+      if (pw >= 0) this.matchView.celebrate(pw, this.cur);
       this.confetti.burst(0, this.visH / 2 - 140);
       this.matchView.crowd?.celebrate();
     }
@@ -684,6 +715,14 @@ export class GameRoot extends Component {
       spendPowers(this.profile, this.myLoad, [this.cur[mb + P_USES], this.cur[mb + P_USES2]]);
     }
     const granted = streakPrize ? grantPrize(this.profile, streakPrize) : null;
+    // Cards for playing (the play-based path): owned characters and unlocked accessories.
+    const drops = mode === 'local' ? [] : matchCards(this.profile, won);
+    const cardsText = drops
+      .map((d) => {
+        const name = d.key.startsWith('char:') ? ROSTER[Number(d.key.slice(5))].id : t(`acc.cat.${accDef(d.key)?.cat ?? 'glasses'}`);
+        return `${name.charAt(0).toLocaleUpperCase()}${name.slice(1)} +${d.n}`;
+      })
+      .join(', ');
     const streakText = streakPrize ? `${t('streak.title', { n: daily(this.profile).streakWins })}: ${prizeLook(streakPrize).text}` : '';
     const myName = this.profile.name;
     const oppName = this.online ? this.online.opponent.name : mode === 'bot' ? t(`diff.${this.difficulty}`) : '2';
@@ -699,6 +738,7 @@ export class GameRoot extends Component {
       lookB: mode === 'online' ? (seat === 1 ? me : opp) : mode === 'bot' ? (me + 1) % ROSTER.length : 1,
       nameA: mode === 'local' ? '1' : mode === 'online' && seat === 1 ? oppName : myName,
       streak: streakText,
+      cards: cardsText ? `${t('result.cards')}: ${cardsText}` : '',
       nameB: mode === 'local' ? '2' : mode === 'online' && seat === 1 ? myName : oppName,
       reward,
     };
