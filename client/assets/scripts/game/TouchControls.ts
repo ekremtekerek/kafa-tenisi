@@ -10,11 +10,17 @@ interface Button {
   x: number;
   y: number;
   r: number;
+  /** Half extents: a pill when hw > r (move buttons), a disc otherwise. */
+  hw: number;
+  hh: number;
 }
 
 const MAX_TOUCHES = 10;
 /** Radii in design px; the action buttons are bigger, like in the genre's best games. */
-const R_MOVE = 70;
+/** Move buttons are long pills: the thumb slides between them with no dead gap. */
+const MOVE_HW = 115;
+const MOVE_HH = 70;
+const R_MOVE = MOVE_HH;
 const R_JUMP = 78;
 const R_SHOT = 70;
 const R_LOB = 58;
@@ -58,28 +64,35 @@ export class TouchControls {
   }
 
   private add(player: number, bit: number, r: number): void {
-    const node = makeNode(`Btn${player}_${bit}`, this.root, r * 2, r * 2);
+    const pill = bit === In.LEFT || bit === In.RIGHT;
+    const hw = pill ? MOVE_HW : r;
+    const hh = r;
+    const node = makeNode(`Btn${player}_${bit}`, this.root, hw * 2, hh * 2);
     const [face, depth] = COLORS[bit];
+    const shape = (g: Graphics, dy: number, grow: number) => {
+      if (pill) g.roundRect(-hw - grow, -hh - grow + dy, (hw + grow) * 2, (hh + grow) * 2, hh + grow);
+      else g.circle(0, dy, r + grow);
+    };
     const base = makeGraphics('Base', node);
     base.fillColor = INK;
-    base.circle(0, -DEPTH, r + 5);
+    shape(base, -DEPTH, 5);
     base.fill();
     base.fillColor = depth;
-    base.circle(0, -DEPTH, r);
+    shape(base, -DEPTH, 0);
     base.fill();
     const faceNode = makeNode('Face', node);
     const f = makeGraphics('Disc', faceNode);
     f.fillColor = INK;
-    f.circle(0, 0, r + 5);
+    shape(f, 0, 5);
     f.fill();
     f.fillColor = face;
-    f.circle(0, 0, r);
+    shape(f, 0, 0);
     f.fill();
     f.fillColor = hex('#FFFFFF', 70);
-    f.ellipse(0, r * 0.38, r * 0.72, r * 0.42);
+    f.ellipse(0, hh * 0.38, hw * 0.72, hh * 0.42);
     f.fill();
     drawIcon(makeGraphics('Icon', faceNode), bit, r);
-    this.buttons.push({ player, bit, node, face: faceNode, x: 0, y: 0, r });
+    this.buttons.push({ player, bit, node, face: faceNode, x: 0, y: 0, r, hw, hh });
   }
 
   /**
@@ -99,26 +112,27 @@ export class TouchControls {
         // Thumbs rest well inside the edges (curved screens, phone cases):
         // the clusters start ~15% of the width in, never closer than 230 px.
         const inset = Math.max(230, visibleW * 0.15);
-        // One row at the arrows' height. Right thumb, left to right:
-        // lob (from below) | drive/smash (from above) | jump.
+        // One row at the arrows' height. Left thumb: two long move pills
+        // side by side. Right thumb, left to right: smash/drive | lob | jump.
         const y0 = bottom + 110;
         const gap = 172;
+        const padL = Math.max(40, visibleW * 0.07);
         switch (b.bit) {
-          case In.LEFT: x = left + inset; y = y0; break;
-          case In.RIGHT: x = left + inset + gap; y = y0; break;
-          case In.LOB: x = right - inset - gap * 2; y = y0; break;
-          case In.KICK: x = right - inset - gap; y = y0; break;
+          case In.LEFT: x = left + padL + MOVE_HW; y = y0; break;
+          case In.RIGHT: x = left + padL + MOVE_HW * 3 + 10; y = y0; break;
+          case In.KICK: x = right - inset - gap * 2; y = y0; break;
+          case In.LOB: x = right - inset - gap; y = y0; break;
           case In.JUMP: x = right - inset; y = y0; break;
         }
       } else {
         const s = b.player === 0 ? 1 : -1;
         const edge = b.player === 0 ? left : right;
         switch (b.bit) {
-          case In.LEFT: x = edge + s * (b.player === 0 ? 86 : 230); y = bottom + 86; break;
-          case In.RIGHT: x = edge + s * (b.player === 0 ? 230 : 86); y = bottom + 86; break;
-          case In.JUMP: x = edge + s * 86; y = bottom + 236; break;
-          case In.KICK: x = edge + s * 230; y = bottom + 236; break;
-          case In.LOB: x = edge + s * 360; y = bottom + 160; break;
+          case In.LEFT: x = edge + s * (b.player === 0 ? 125 : 365); y = bottom + 86; break;
+          case In.RIGHT: x = edge + s * (b.player === 0 ? 365 : 125); y = bottom + 86; break;
+          case In.KICK: x = edge + s * 86; y = bottom + 250; break;
+          case In.LOB: x = edge + s * 230; y = bottom + 250; break;
+          case In.JUMP: x = edge + s * 370; y = bottom + 250; break;
         }
       }
       b.x = x;
@@ -178,18 +192,24 @@ export class TouchControls {
     return -1;
   }
 
-  /** Nearest button whose (enlarged) circle contains the point. */
+  /**
+   * Nearest button whose enlarged shape contains the point. Distance is
+   * measured to the shape (not its centre), so neighbouring pills split the
+   * gap between them evenly: no dead zone.
+   */
   private hit(x: number, y: number): number {
     let best = -1;
     let bestD = Infinity;
     for (let i = 0; i < this.buttons.length; i++) {
       const b = this.buttons[i];
       if (b.player === 1 && !this.twoPlayers) continue;
-      const dx = x - b.x;
+      // Distance from the point to the button's core segment (pill axis).
+      const core = b.hw - b.hh;
+      const dx = Math.max(0, Math.abs(x - b.x) - core);
       const dy = y - b.y;
-      const d = dx * dx + dy * dy;
-      const rr = b.r * HIT_SCALE;
-      if (d < rr * rr && d < bestD) {
+      const d = Math.sqrt(dx * dx + dy * dy) - b.hh;
+      const slop = b.hh * (HIT_SCALE - 1) + (core > 0 ? 24 : 0);
+      if (d < slop && d < bestD) {
         bestD = d;
         best = i;
       }
