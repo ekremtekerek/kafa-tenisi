@@ -81,5 +81,17 @@
   "vs.loading": "試合を読み込み中",
   "ad.test": "テスト広告",
   "ad.recover": "トロフィーを取り戻す",
-  "hud.go": "スタート！"
+  "hud.go": "スタート！",
+  "shop.packs": "パック",
+  "shop.coins": "コイン",
+  "shop.gems": "ジェム",
+  "pack.0": "コモンパック",
+  "pack.1": "レアパック",
+  "pack.2": "エピックパック",
+  "pack.3": "レジェンドパック",
+  "pack.info": "カード{n}枚",
+  "shop.notEnough": "残高不足",
+  "pack.new": "NEW!",
+  "pack.cards": "+{n}枚",
+  "btn.collect": "受け取る"
 }

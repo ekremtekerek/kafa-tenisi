@@ -81,5 +81,17 @@
   "vs.loading": "Maç Yükleniyor",
   "ad.test": "Test reklamı",
   "ad.recover": "Kupaları Geri Kazan",
-  "hud.go": "Başla!"
+  "hud.go": "Başla!",
+  "shop.packs": "Paketler",
+  "shop.coins": "Altın",
+  "shop.gems": "Elmas",
+  "pack.0": "Sıradan Paket",
+  "pack.1": "Nadir Paket",
+  "pack.2": "Epik Paket",
+  "pack.3": "Efsanevi Paket",
+  "pack.info": "{n} kart",
+  "shop.notEnough": "Yetersiz bakiye",
+  "pack.new": "YENİ!",
+  "pack.cards": "+{n} kart",
+  "btn.collect": "Topla"
 }

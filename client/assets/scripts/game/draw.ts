@@ -156,7 +156,7 @@ const frames: { disc: SpriteFrame | null; ring: SpriteFrame | null; white: Sprit
 
 /** Toon-shaded icons rendered by tools/blender/icons.py (resources/icons). */
 /** Painted icon set (tools/art/icons-gen.mjs): one style family. */
-export const ICONS = ['coin', 'gem', 'trophy', 'star', 'ball', 'chest', 'lock', 'shield', 'cards', 'gear', 'gift', 'medal', 'noads', 'crown', 'shop', 'calendar', 'video', 'news', 'friends', 'powers', 'quests', 'wheel', 'coach', 'team', 'album', 'career', 'play', 'energy', 'chat', 'spd', 'jmp', 'pwr', 'size'] as const;
+export const ICONS = ['coin', 'gem', 'trophy', 'star', 'ball', 'chest', 'lock', 'shield', 'cards', 'gear', 'gift', 'medal', 'noads', 'crown', 'shop', 'calendar', 'video', 'news', 'friends', 'powers', 'quests', 'wheel', 'coach', 'team', 'album', 'career', 'play', 'energy', 'chat', 'spd', 'jmp', 'pwr', 'size', 'pack0', 'pack1', 'pack2', 'pack3', 'coins', 'gems'] as const;
 export type IconName = (typeof ICONS)[number];
 const iconFrames = new Map<IconName, SpriteFrame>();
 

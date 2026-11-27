@@ -51,6 +51,7 @@ import { type Profile, type ResultMode, applyReward, charLevel, grantExtra, load
 import { TouchControls } from './TouchControls';
 import { type Difficulty, HomeScreen } from './ui/HomeScreen';
 import { CharactersScreen } from './ui/CharactersScreen';
+import { PackOpenScreen, ShopScreen } from './ui/ShopScreen';
 import { PauseScreen } from './ui/PauseScreen';
 import { ResultScreen } from './ui/ResultScreen';
 import { Scoreboard } from './ui/Scoreboard';
@@ -106,6 +107,8 @@ export class GameRoot extends Component {
   private pauseBtn!: Node;
   private home!: HomeScreen;
   private chars!: CharactersScreen;
+  private shop!: ShopScreen;
+  private packOpen!: PackOpenScreen;
   private ads!: TestAds;
   /** Extra reward waiting for the ad on the result screen. */
   private lastReward: { coins: number; trophies: number } = { coins: 0, trophies: 0 };
@@ -181,6 +184,15 @@ export class GameRoot extends Component {
         this.home.hide();
         this.chars.open(this.profile);
       },
+      shop: () => {
+        this.home.hide();
+        this.shop.open(this.profile);
+      },
+    });
+    this.shop = new ShopScreen(root, () => this.goHome(), (r, fresh, id) => this.packOpen.open(this.profile, r, fresh, id));
+    this.packOpen = new PackOpenScreen(root, () => {
+      this.packOpen.hide();
+      this.shop.refresh();
     });
     this.chars = new CharactersScreen(root, () => this.goHome());
     this.search = new SearchScreen(root, () => this.goHome());
@@ -192,7 +204,7 @@ export class GameRoot extends Component {
     });
     this.pause = new PauseScreen(root, () => this.setPaused(false), () => this.goHome());
     // Topmost first for touch routing.
-    this.screens = [this.pause, this.result, this.search, this.chars, this.home];
+    this.screens = [this.packOpen, this.pause, this.result, this.search, this.shop, this.chars, this.home];
     // Topmost overlay: test rewarded ads (until AdMob, roadmap step 11).
     this.ads = new TestAds(root);
     this.relayout(true);
@@ -402,6 +414,10 @@ export class GameRoot extends Component {
     }
     if (this.chars.visible) {
       this.chars.update(dt);
+      return;
+    }
+    if (this.shop.visible || this.packOpen.visible) {
+      this.shop.update(dt);
       return;
     }
     if (this.search.visible) {

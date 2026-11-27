@@ -81,5 +81,17 @@
   "vs.loading": "比赛加载中",
   "ad.test": "测试广告",
   "ad.recover": "赢回奖杯",
-  "hud.go": "开始！"
+  "hud.go": "开始！",
+  "shop.packs": "卡包",
+  "shop.coins": "金币",
+  "shop.gems": "宝石",
+  "pack.0": "普通卡包",
+  "pack.1": "稀有卡包",
+  "pack.2": "史诗卡包",
+  "pack.3": "传说卡包",
+  "pack.info": "{n}张卡",
+  "shop.notEnough": "余额不足",
+  "pack.new": "新！",
+  "pack.cards": "+{n}张",
+  "btn.collect": "领取"
 }

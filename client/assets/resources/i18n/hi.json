@@ -81,5 +81,17 @@
   "vs.loading": "मैच लोड हो रहा है",
   "ad.test": "टेस्ट विज्ञापन",
   "ad.recover": "ट्रॉफी वापस जीतें",
-  "hud.go": "शुरू!"
+  "hud.go": "शुरू!",
+  "shop.packs": "पैक",
+  "shop.coins": "सिक्के",
+  "shop.gems": "रत्न",
+  "pack.0": "साधारण पैक",
+  "pack.1": "दुर्लभ पैक",
+  "pack.2": "एपिक पैक",
+  "pack.3": "लेजेंडरी पैक",
+  "pack.info": "{n} कार्ड",
+  "shop.notEnough": "बैलेंस कम है",
+  "pack.new": "नया!",
+  "pack.cards": "+{n} कार्ड",
+  "btn.collect": "लें"
 }

@@ -81,5 +81,17 @@
   "vs.loading": "Loading Match",
   "ad.test": "Test ad",
   "ad.recover": "Win Back Trophies",
-  "hud.go": "Go!"
+  "hud.go": "Go!",
+  "shop.packs": "Packs",
+  "shop.coins": "Coins",
+  "shop.gems": "Gems",
+  "pack.0": "Common Pack",
+  "pack.1": "Rare Pack",
+  "pack.2": "Epic Pack",
+  "pack.3": "Legendary Pack",
+  "pack.info": "{n} cards",
+  "shop.notEnough": "Not enough funds",
+  "pack.new": "NEW!",
+  "pack.cards": "+{n} cards",
+  "btn.collect": "Collect"
 }

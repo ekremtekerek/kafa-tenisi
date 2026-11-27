@@ -1,4 +1,5 @@
 import { sys } from 'cc';
+import { COIN_BUNDLES, PACKS, type PackResult, openPack, rngFrom } from '../meta/economy';
 import { MAX_LEVEL, ROSTER, cardsToUpgrade, clampLevel, coinsToUpgrade } from '../sim/roster';
 
 /**
@@ -67,8 +68,9 @@ export function loadProfile(defaultName: (n: number) => string): Profile {
     name: defaultName(1000 + Math.floor(Math.random() * 9000)),
     level: 1,
     xp: 0,
-    coins: 0,
-    gems: 0,
+    // Starter purse: enough to try the shop once.
+    coins: 300,
+    gems: 60,
     trophies: 0,
     wins: 0,
     losses: 0,
@@ -140,6 +142,30 @@ export function grantExtra(p: Profile, coins: number, trophies: number): void {
   p.coins += Math.max(0, coins);
   p.trophies = Math.max(0, p.trophies + Math.max(0, trophies));
   saveProfile(p);
+}
+
+export type BuyResult = { ok: true; pack: PackResult } | { ok: false };
+
+/** Buys and opens a pack: pays, adds the cards (unlocking new characters) and coins. */
+export function buyPack(p: Profile, packId: number, seed = (Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0): BuyResult {
+  const def = PACKS[packId];
+  if (!def || p[def.currency] < def.price) return { ok: false };
+  p[def.currency] -= def.price;
+  const pack = openPack(rngFrom(seed), packId);
+  for (const d of pack.drops) addCards(p, d.look, d.cards);
+  p.coins += pack.coins;
+  saveProfile(p);
+  return { ok: true, pack };
+}
+
+/** Gems -> coins. */
+export function buyCoins(p: Profile, bundle: number): boolean {
+  const b = COIN_BUNDLES[bundle];
+  if (!b || p.gems < b.gems) return false;
+  p.gems -= b.gems;
+  p.coins += b.coins;
+  saveProfile(p);
+  return true;
 }
 
 export function saveProfile(p: Profile): void {

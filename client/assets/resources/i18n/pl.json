@@ -81,5 +81,17 @@
   "vs.loading": "Ładowanie meczu",
   "ad.test": "Reklama testowa",
   "ad.recover": "Odzyskaj puchary",
-  "hud.go": "Start!"
+  "hud.go": "Start!",
+  "shop.packs": "Paczki",
+  "shop.coins": "Monety",
+  "shop.gems": "Klejnoty",
+  "pack.0": "Zwykła paczka",
+  "pack.1": "Rzadka paczka",
+  "pack.2": "Epicka paczka",
+  "pack.3": "Legendarna paczka",
+  "pack.info": "{n} kart",
+  "shop.notEnough": "Za mało środków",
+  "pack.new": "NOWOŚĆ!",
+  "pack.cards": "+{n} kart",
+  "btn.collect": "Odbierz"
 }

@@ -81,5 +81,17 @@
   "vs.loading": "Caricamento partita",
   "ad.test": "Pubblicità di prova",
   "ad.recover": "Riprendi i trofei",
-  "hud.go": "Via!"
+  "hud.go": "Via!",
+  "shop.packs": "Pacchetti",
+  "shop.coins": "Monete",
+  "shop.gems": "Gemme",
+  "pack.0": "Pacchetto comune",
+  "pack.1": "Pacchetto raro",
+  "pack.2": "Pacchetto epico",
+  "pack.3": "Pacchetto leggendario",
+  "pack.info": "{n} carte",
+  "shop.notEnough": "Saldo insufficiente",
+  "pack.new": "NUOVO!",
+  "pack.cards": "+{n} carte",
+  "btn.collect": "Raccogli"
 }

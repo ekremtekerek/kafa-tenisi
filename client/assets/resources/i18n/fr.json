@@ -81,5 +81,17 @@
   "vs.loading": "Chargement du match",
   "ad.test": "Pub de test",
   "ad.recover": "Récupère tes trophées",
-  "hud.go": "Go !"
+  "hud.go": "Go !",
+  "shop.packs": "Paquets",
+  "shop.coins": "Pièces",
+  "shop.gems": "Gemmes",
+  "pack.0": "Paquet commun",
+  "pack.1": "Paquet rare",
+  "pack.2": "Paquet épique",
+  "pack.3": "Paquet légendaire",
+  "pack.info": "{n} cartes",
+  "shop.notEnough": "Solde insuffisant",
+  "pack.new": "NOUVEAU !",
+  "pack.cards": "+{n} cartes",
+  "btn.collect": "Récupérer"
 }

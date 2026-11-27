@@ -81,5 +81,17 @@
   "vs.loading": "Match lädt",
   "ad.test": "Testwerbung",
   "ad.recover": "Pokale zurückholen",
-  "hud.go": "Los!"
+  "hud.go": "Los!",
+  "shop.packs": "Packs",
+  "shop.coins": "Münzen",
+  "shop.gems": "Juwelen",
+  "pack.0": "Gewöhnliches Pack",
+  "pack.1": "Seltenes Pack",
+  "pack.2": "Episches Pack",
+  "pack.3": "Legendäres Pack",
+  "pack.info": "{n} Karten",
+  "shop.notEnough": "Nicht genug Guthaben",
+  "pack.new": "NEU!",
+  "pack.cards": "+{n} Karten",
+  "btn.collect": "Einsammeln"
 }

@@ -16,6 +16,7 @@ export interface HomeActions {
   bot(d: Difficulty): void;
   local(): void;
   characters(): void;
+  shop(): void;
 }
 
 // Sizes in design px (1080 high). Proportions follow the genre's lobby.
@@ -100,14 +101,14 @@ export class HomeScreen extends Screen {
     icon('star', this.levelNode, 96).setPosition(-92, 2);
     this.levelNum = caption(this.levelNode, '1', 34, 70);
     this.levelNum.node.setPosition(-92, -2);
-    this.coins = currencyPill(this.group, this.top, 'coin', Kit.coin, 300, PILL_H, soon);
-    this.gems = currencyPill(this.group, this.top, 'gem', Kit.gem, 250, PILL_H, soon);
+    this.coins = currencyPill(this.group, this.top, 'coin', Kit.coin, 300, PILL_H, () => actions.shop());
+    this.gems = currencyPill(this.group, this.top, 'gem', Kit.gem, 250, PILL_H, () => actions.shop());
     this.trophies = currencyPill(this.group, this.top, 'trophy', hex('#FFFFFF'), 220, PILL_H, null);
     for (const n of ['gift', 'medal', 'gear'] as const) this.rounds.push(roundButton(this.group, this.top, n, ROUND, soon));
 
     // Left: offers. Right: rewards and social.
-    const side = (name: IconName, key: string) => slateButton(this.group, this.root, name, t(key), SIDE_W, SIDE_H, soon, 96, 26);
-    this.leftCol.push(side('noads', 'lobby.noAds'), side('crown', 'lobby.clubCard'), side('shop', 'tab.shop'));
+    const side = (name: IconName, key: string, go: () => void = soon) => slateButton(this.group, this.root, name, t(key), SIDE_W, SIDE_H, go, 96, 26);
+    this.leftCol.push(side('noads', 'lobby.noAds'), side('crown', 'lobby.clubCard'), side('shop', 'tab.shop', () => actions.shop()));
     this.rightCol.push(side('calendar', 'lobby.daily'), side('video', 'lobby.watch'), side('news', 'lobby.news'), side('chat', 'lobby.social'));
 
     // Mode cards: practice vs bot (big), local 2P and event (small).

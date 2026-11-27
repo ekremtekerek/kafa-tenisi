@@ -81,5 +81,17 @@
   "vs.loading": "Đang tải trận",
   "ad.test": "Quảng cáo thử",
   "ad.recover": "Lấy lại cúp",
-  "hud.go": "Bắt đầu!"
+  "hud.go": "Bắt đầu!",
+  "shop.packs": "Gói",
+  "shop.coins": "Xu",
+  "shop.gems": "Đá quý",
+  "pack.0": "Gói Thường",
+  "pack.1": "Gói Hiếm",
+  "pack.2": "Gói Sử thi",
+  "pack.3": "Gói Huyền thoại",
+  "pack.info": "{n} thẻ",
+  "shop.notEnough": "Không đủ số dư",
+  "pack.new": "MỚI!",
+  "pack.cards": "+{n} thẻ",
+  "btn.collect": "Nhận"
 }

@@ -81,5 +81,17 @@
   "vs.loading": "Memuat Pertandingan",
   "ad.test": "Iklan uji",
   "ad.recover": "Rebut Kembali Trofi",
-  "hud.go": "Mulai!"
+  "hud.go": "Mulai!",
+  "shop.packs": "Paket",
+  "shop.coins": "Koin",
+  "shop.gems": "Permata",
+  "pack.0": "Paket Biasa",
+  "pack.1": "Paket Langka",
+  "pack.2": "Paket Epik",
+  "pack.3": "Paket Legendaris",
+  "pack.info": "{n} kartu",
+  "shop.notEnough": "Saldo kurang",
+  "pack.new": "BARU!",
+  "pack.cards": "+{n} kartu",
+  "btn.collect": "Ambil"
 }

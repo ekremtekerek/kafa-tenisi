@@ -81,5 +81,17 @@
   "vs.loading": "Carregando partida",
   "ad.test": "Anúncio de teste",
   "ad.recover": "Recupere os troféus",
-  "hud.go": "Já!"
+  "hud.go": "Já!",
+  "shop.packs": "Pacotes",
+  "shop.coins": "Moedas",
+  "shop.gems": "Gemas",
+  "pack.0": "Pacote comum",
+  "pack.1": "Pacote raro",
+  "pack.2": "Pacote épico",
+  "pack.3": "Pacote lendário",
+  "pack.info": "{n} cartas",
+  "shop.notEnough": "Saldo insuficiente",
+  "pack.new": "NOVO!",
+  "pack.cards": "+{n} cartas",
+  "btn.collect": "Coletar"
 }

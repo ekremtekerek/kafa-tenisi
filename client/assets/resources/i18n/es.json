@@ -81,5 +81,17 @@
   "vs.loading": "Cargando partido",
   "ad.test": "Anuncio de prueba",
   "ad.recover": "Recupera los trofeos",
-  "hud.go": "¡Ya!"
+  "hud.go": "¡Ya!",
+  "shop.packs": "Sobres",
+  "shop.coins": "Monedas",
+  "shop.gems": "Gemas",
+  "pack.0": "Sobre común",
+  "pack.1": "Sobre raro",
+  "pack.2": "Sobre épico",
+  "pack.3": "Sobre legendario",
+  "pack.info": "{n} cartas",
+  "shop.notEnough": "Saldo insuficiente",
+  "pack.new": "¡NUEVO!",
+  "pack.cards": "+{n} cartas",
+  "btn.collect": "Recoger"
 }

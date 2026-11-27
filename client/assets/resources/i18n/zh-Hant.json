@@ -81,5 +81,17 @@
   "vs.loading": "比賽載入中",
   "ad.test": "測試廣告",
   "ad.recover": "贏回獎盃",
-  "hud.go": "開始！"
+  "hud.go": "開始！",
+  "shop.packs": "卡包",
+  "shop.coins": "金幣",
+  "shop.gems": "寶石",
+  "pack.0": "普通卡包",
+  "pack.1": "稀有卡包",
+  "pack.2": "史詩卡包",
+  "pack.3": "傳說卡包",
+  "pack.info": "{n}張卡",
+  "shop.notEnough": "餘額不足",
+  "pack.new": "新！",
+  "pack.cards": "+{n}張",
+  "btn.collect": "領取"
 }

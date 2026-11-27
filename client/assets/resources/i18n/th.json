@@ -81,5 +81,17 @@
   "vs.loading": "กำลังโหลดแมตช์",
   "ad.test": "โฆษณาทดสอบ",
   "ad.recover": "ชิงถ้วยคืน",
-  "hud.go": "เริ่ม!"
+  "hud.go": "เริ่ม!",
+  "shop.packs": "แพ็ก",
+  "shop.coins": "เหรียญ",
+  "shop.gems": "เพชร",
+  "pack.0": "แพ็กธรรมดา",
+  "pack.1": "แพ็กหายาก",
+  "pack.2": "แพ็กมหากาพย์",
+  "pack.3": "แพ็กตำนาน",
+  "pack.info": "{n} การ์ด",
+  "shop.notEnough": "ยอดเงินไม่พอ",
+  "pack.new": "ใหม่!",
+  "pack.cards": "+{n} การ์ด",
+  "btn.collect": "รับ"
 }

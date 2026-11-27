@@ -81,5 +81,17 @@
   "vs.loading": "Wedstrijd laden",
   "ad.test": "Testadvertentie",
   "ad.recover": "Win bekers terug",
-  "hud.go": "Start!"
+  "hud.go": "Start!",
+  "shop.packs": "Pakketten",
+  "shop.coins": "Munten",
+  "shop.gems": "Edelstenen",
+  "pack.0": "Gewoon pakket",
+  "pack.1": "Zeldzaam pakket",
+  "pack.2": "Episch pakket",
+  "pack.3": "Legendarisch pakket",
+  "pack.info": "{n} kaarten",
+  "shop.notEnough": "Onvoldoende saldo",
+  "pack.new": "NIEUW!",
+  "pack.cards": "+{n} kaarten",
+  "btn.collect": "Ophalen"
 }

@@ -81,5 +81,17 @@
   "vs.loading": "경기 불러오는 중",
   "ad.test": "테스트 광고",
   "ad.recover": "트로피 되찾기",
-  "hud.go": "시작!"
+  "hud.go": "시작!",
+  "shop.packs": "팩",
+  "shop.coins": "코인",
+  "shop.gems": "보석",
+  "pack.0": "일반 팩",
+  "pack.1": "희귀 팩",
+  "pack.2": "에픽 팩",
+  "pack.3": "전설 팩",
+  "pack.info": "카드 {n}장",
+  "shop.notEnough": "잔액 부족",
+  "pack.new": "NEW!",
+  "pack.cards": "+{n}장",
+  "btn.collect": "받기"
 }
