@@ -303,5 +303,13 @@
   "room.err.full": "房間已滿",
   "room.err.teams": "隊伍必須是 2 對 2",
   "powers.buyN": "{n} 個",
-  "powers.stock": "庫存：x{n} · 每場比賽使用一次扣 1 個"
+  "powers.stock": "庫存：x{n} · 每場比賽使用一次扣 1 個",
+  "stadium.0": "夜間球場",
+  "stadium.1": "城市競技場",
+  "stadium.2": "國家體育場",
+  "stadium.3": "冠軍競技場",
+  "stadium.next": "下一個：{name}（{league}聯賽或 {lvl} 級）",
+  "inbox.stadium1": "新球場解鎖：城市競技場！",
+  "inbox.stadium2": "新球場解鎖：國家體育場！",
+  "inbox.stadium3": "新球場解鎖：冠軍競技場！"
 }

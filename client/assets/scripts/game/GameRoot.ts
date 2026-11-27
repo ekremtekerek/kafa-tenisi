@@ -76,6 +76,7 @@ import { Ads } from './ads';
 import { Store } from '../platform/store';
 import { ClubPopup, NoAdsPopup } from './ui/OfferPopups';
 import { TeamPopup } from './ui/TeamPopup';
+import { stadiumFor } from '../meta/progress';
 import { RoomPopup } from './ui/RoomPopup';
 import type { Entry } from '../net/online';
 import type { MatchMode, RoomKind } from '../net/protocol';
@@ -542,6 +543,7 @@ export class GameRoot extends Component {
     this.matchView.setGear(0, mode === 'bot' ? this.myGear() : NO_GEAR);
     this.matchView.setGear(1, mode === 'bot' ? { glasses: (Date.now() >>> 9) % 2 ? rnd(1) : 0, trail: rnd(2), shoefx: rnd(3), celebrate: rnd(4), kit: (Date.now() >>> 11) % 3 ? rnd(5) : 0 } : NO_GEAR);
     this.prev.set(this.state);
+    this.matchView.setStadium(stadiumFor(p.trophies, p.level));
     this.showWorld();
     this.touch.layout(this.visW, this.visH, mode === 'local');
     setShown(this.pauseBtn, true);
@@ -673,6 +675,8 @@ export class GameRoot extends Component {
     if (!this.search.visible) this.search.begin(this.myCard());
     this.search.found(opp);
     this.vsTimer = VS_INTRO_S;
+    // Online you play in the grander stadium of the two sides.
+    const myTier = stadiumFor(this.profile.trophies, this.profile.level);
     const me = this.myCard();
     if (om.mode === '2v2' && om.players.length === 4) {
       this.useView(4);
@@ -684,9 +688,11 @@ export class GameRoot extends Component {
         this.matchView.setGear(p, p === seat ? this.myGear() : { glasses: g[0], trail: g[1], shoefx: g[2], celebrate: g[3], kit: card.kit ?? 0 });
       });
       this.board.setPlayers(this.sideName(0), this.oppLook(om.players[0]), this.sideName(1), this.oppLook(om.players[1]));
+      this.matchView.setStadium(Math.max(myTier, ...om.players.map((c) => stadiumFor(c.trophies, 1))));
       return;
     }
     this.useView(2);
+    this.matchView.setStadium(Math.max(myTier, stadiumFor(opp.trophies, 1)));
     if (seat === 0) this.board.setPlayers(me.name, me.look, opp.name, opp.look);
     else this.board.setPlayers(opp.name, opp.look, me.name, me.look);
     const sMe = statsFor(me.look, me.lvl).size;

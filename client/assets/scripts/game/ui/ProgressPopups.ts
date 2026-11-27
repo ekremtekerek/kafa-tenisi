@@ -13,6 +13,8 @@ import {
   seasonEndsAt,
   seasonPrize,
   tiersReached,
+  STADIUMS,
+  stadiumFor,
 } from '../../meta/progress';
 import { type IconName, hex, icon, makeGraphics, makeNode, setShown } from '../draw';
 import { PRODUCTS } from '../../platform/store';
@@ -185,7 +187,11 @@ export class LeaguePopup extends RoadPopup {
   }
   protected header(): string {
     const p = this.host.profile();
-    return `${t(`league.${leagueOf(p.trophies)}`)} · ${t('league.trophies', { n: p.trophies })}`;
+    // Current stadium, and what opens the next one.
+    const tier = stadiumFor(p.trophies, p.level);
+    const next = STADIUMS[tier + 1];
+    const nextText = next ? ` · ${t('stadium.next', { name: t(`stadium.${tier + 1}`), league: t(`league.${next.league}`), lvl: next.level })}` : '';
+    return `${t(`league.${leagueOf(p.trophies)}`)} · ${t('league.trophies', { n: p.trophies })} · ${t(`stadium.${tier}`)}${nextText}`;
   }
 }
 

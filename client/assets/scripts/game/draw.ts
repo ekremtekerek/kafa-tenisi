@@ -194,7 +194,7 @@ export function loadUiFrames(): Promise<void> {
 }
 
 /** Painted backgrounds (AI art, JPG in resources/bg); null when missing. */
-export type BackdropName = 'lobby' | 'lobbyblur' | 'arena';
+export type BackdropName = 'lobby' | 'lobbyblur' | 'arena' | 'arena1' | 'arena2' | 'arena3';
 const backdrops = new Map<BackdropName, SpriteFrame>();
 
 export function loadBackdrops(): Promise<void> {
@@ -210,6 +210,18 @@ export function loadBackdrops(): Promise<void> {
         ),
     ),
   ).then(() => undefined);
+}
+
+/** Loads one backdrop on demand (stadium tiers): resolves null if missing. */
+export function loadBackdrop(name: BackdropName): Promise<SpriteFrame | null> {
+  const have = backdrops.get(name);
+  if (have) return Promise.resolve(have);
+  return new Promise((resolve) =>
+    resources.load(`bg/${name}/spriteFrame`, SpriteFrame, (err, sf) => {
+      if (!err && sf) backdrops.set(name, sf);
+      resolve(err ? null : sf);
+    }),
+  );
 }
 
 /** A backdrop sprite node (size set by the caller), or null if not loaded. */

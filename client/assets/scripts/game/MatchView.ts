@@ -1,4 +1,4 @@
-import { Color, Graphics, Label, Node, UITransform } from 'cc';
+import { Color, Graphics, Label, Node, Sprite, UITransform } from 'cc';
 import {
   BALL_R,
   BODY_OY,
@@ -19,11 +19,13 @@ import { headRadius, kickFrame, swingFootX, swingFootY } from '../sim/match';
 import { B_X, B_Y, P_GROUNDED, P_T_FIRE, P_T_FREEZE, P_T_SLOW, P_VX, P_VY, P_X, P_Y, S_BALL, S_LAST_TOUCHER, facing, playerBase } from '../sim/state';
 import { type CharacterNodes, Looks, makeCharacter } from './character';
 import { paintArena } from './arena';
-import { Crowd } from './crowd';
+import { Crowd, type CrowdLayout } from './crowd';
 import { BallTrail, GearFx, kitColor } from './gearfx';
-import { backdrop, circle, disc, hex, label, makeGraphics, makeNode, setShown } from './draw';
+import { backdrop, circle, loadBackdrop, disc, hex, label, makeGraphics, makeNode, setShown } from './draw';
 
 const BODY_OY_PX = BODY_OY / FP;
+/** Crowd fill per stadium tier: the local court is half empty, the champions' arena sold out. */
+const STADIUM_FILL = [0.55, 0.72, 0.88, 0.97];
 
 /** Painted arena placement: 2048x1152 art drawn ART_W wide; image row ART_GROUND on y = 0. */
 const ART_W = 1760;
@@ -72,6 +74,9 @@ export class MatchView {
   private time = 0;
   private ballAngle = 0;
   crowd: Crowd | null = null;
+  private art: Node | null = null;
+  private crowdLayout: CrowdLayout | null = null;
+  private stadium = 0;
   private lastBallX = 0;
   private baseX = 0;
   private baseY = 0;
@@ -106,8 +111,9 @@ export class MatchView {
       // the boards) sits on the ground line y = 0.
       art.getComponent(UITransform)!.setContentSize(ART_W, ART_H);
       art.setPosition(W / 2, artTop() - ART_H / 2);
-      // Animated crowd on the painted (empty) seat rows.
-      this.crowd = new Crowd(this.root, {
+      this.art = art;
+      // Animated crowd on the painted (empty) seat rows (all stadium arts share the layout).
+      this.crowdLayout = {
         rows: [
           { y: imgY(380), size: 40, shade: 150 },
           { y: imgY(440), size: 42, shade: 165 },
@@ -124,7 +130,8 @@ export class MatchView {
           [imgX(975), imgX(1065)],
           [imgX(1435), imgX(1530)],
         ],
-      });
+      };
+      this.crowd = new Crowd(this.root, { ...this.crowdLayout, fill: STADIUM_FILL[0] });
     }
     // Glass end walls (the ball bounces off them).
     g.fillColor = hex('#BFE9FF', 45);
@@ -247,6 +254,24 @@ export class MatchView {
     }
     this.marker.string = `▼ ${text}`;
     setShown(this.marker.node, true);
+  }
+
+  /**
+   * Stadium tier 0..3 (meta/progress.ts stadiumFor): a grander painting and a
+   * fuller crowd. The art loads on demand; tier 0 is the boot arena.
+   */
+  setStadium(tier: number): void {
+    if (tier === this.stadium || !this.art || !this.crowdLayout) return;
+    this.stadium = tier;
+    const art = this.art;
+    void loadBackdrop(tier === 0 ? 'arena' : (`arena${tier}` as 'arena1')).then((sf) => {
+      if (sf && art.isValid && this.stadium === tier) art.getComponent(Sprite)!.spriteFrame = sf;
+    });
+    const old = this.crowd;
+    const idx = old ? old.root.getSiblingIndex() : -1;
+    old?.root.destroy();
+    this.crowd = new Crowd(this.root, { ...this.crowdLayout, fill: STADIUM_FILL[tier] ?? 0.88 });
+    if (idx >= 0) this.crowd.root.setSiblingIndex(idx);
   }
 
   /** Places the field box inside the visible area (contain-fit) and returns the scale. */

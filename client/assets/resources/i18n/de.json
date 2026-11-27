@@ -303,5 +303,13 @@
   "room.err.full": "Der Raum ist voll",
   "room.err.teams": "Teams müssen 2 gegen 2 sein",
   "powers.buyN": "{n} Stück",
-  "powers.stock": "Vorrat: x{n} · Jedes Match, in dem du sie einsetzt, kostet 1"
+  "powers.stock": "Vorrat: x{n} · Jedes Match, in dem du sie einsetzt, kostet 1",
+  "stadium.0": "Nachtplatz",
+  "stadium.1": "Stadtarena",
+  "stadium.2": "Nationalstadion",
+  "stadium.3": "Champions-Arena",
+  "stadium.next": "Nächstes: {name} (Liga {league} oder Level {lvl})",
+  "inbox.stadium1": "Neues Stadion freigeschaltet: Stadtarena!",
+  "inbox.stadium2": "Neues Stadion freigeschaltet: Nationalstadion!",
+  "inbox.stadium3": "Neues Stadion freigeschaltet: Champions-Arena!"
 }

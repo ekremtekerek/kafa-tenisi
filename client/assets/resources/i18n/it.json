@@ -303,5 +303,13 @@
   "room.err.full": "La stanza è piena",
   "room.err.teams": "Le squadre devono essere 2 contro 2",
   "powers.buyN": "{n} pz",
-  "powers.stock": "Scorta: x{n} · Ogni partita in cui lo usi ne consuma 1"
+  "powers.stock": "Scorta: x{n} · Ogni partita in cui lo usi ne consuma 1",
+  "stadium.0": "Campo notturno",
+  "stadium.1": "Arena cittadina",
+  "stadium.2": "Stadio nazionale",
+  "stadium.3": "Arena dei campioni",
+  "stadium.next": "Prossimo: {name} (lega {league} o livello {lvl})",
+  "inbox.stadium1": "Nuovo stadio sbloccato: Arena cittadina!",
+  "inbox.stadium2": "Nuovo stadio sbloccato: Stadio nazionale!",
+  "inbox.stadium3": "Nuovo stadio sbloccato: Arena dei campioni!"
 }

@@ -303,5 +303,13 @@
   "room.err.full": "De kamer is vol",
   "room.err.teams": "Teams moeten 2 tegen 2 zijn",
   "powers.buyN": "{n} st.",
-  "powers.stock": "Voorraad: x{n} · Elke wedstrijd waarin je hem gebruikt kost 1"
+  "powers.stock": "Voorraad: x{n} · Elke wedstrijd waarin je hem gebruikt kost 1",
+  "stadium.0": "Nachtbaan",
+  "stadium.1": "Stadsarena",
+  "stadium.2": "Nationaal stadion",
+  "stadium.3": "Kampioensarena",
+  "stadium.next": "Volgende: {name} ({league}-competitie of level {lvl})",
+  "inbox.stadium1": "Nieuw stadion ontgrendeld: Stadsarena!",
+  "inbox.stadium2": "Nieuw stadion ontgrendeld: Nationaal stadion!",
+  "inbox.stadium3": "Nieuw stadion ontgrendeld: Kampioensarena!"
 }

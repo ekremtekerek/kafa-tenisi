@@ -303,5 +303,13 @@
   "room.err.full": "Phòng đã đầy",
   "room.err.teams": "Hai đội phải là 2 đấu 2",
   "powers.buyN": "{n} cái",
-  "powers.stock": "Còn: x{n} · Mỗi trận bạn dùng sẽ trừ 1"
+  "powers.stock": "Còn: x{n} · Mỗi trận bạn dùng sẽ trừ 1",
+  "stadium.0": "Sân đêm",
+  "stadium.1": "Đấu trường thành phố",
+  "stadium.2": "Sân vận động quốc gia",
+  "stadium.3": "Đấu trường nhà vô địch",
+  "stadium.next": "Tiếp theo: {name} (giải {league} hoặc cấp {lvl})",
+  "inbox.stadium1": "Mở khóa sân mới: Đấu trường thành phố!",
+  "inbox.stadium2": "Mở khóa sân mới: Sân vận động quốc gia!",
+  "inbox.stadium3": "Mở khóa sân mới: Đấu trường nhà vô địch!"
 }

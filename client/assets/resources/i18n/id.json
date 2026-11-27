@@ -303,5 +303,13 @@
   "room.err.full": "Ruang penuh",
   "room.err.teams": "Tim harus 2 lawan 2",
   "powers.buyN": "{n} buah",
-  "powers.stock": "Stok: x{n} · Tiap pertandingan yang kamu pakai mengurangi 1"
+  "powers.stock": "Stok: x{n} · Tiap pertandingan yang kamu pakai mengurangi 1",
+  "stadium.0": "Lapangan Malam",
+  "stadium.1": "Arena Kota",
+  "stadium.2": "Stadion Nasional",
+  "stadium.3": "Arena Juara",
+  "stadium.next": "Berikutnya: {name} (liga {league} atau level {lvl})",
+  "inbox.stadium1": "Stadion baru terbuka: Arena Kota!",
+  "inbox.stadium2": "Stadion baru terbuka: Stadion Nasional!",
+  "inbox.stadium3": "Stadion baru terbuka: Arena Juara!"
 }

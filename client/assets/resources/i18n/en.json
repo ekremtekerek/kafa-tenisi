@@ -303,5 +303,13 @@
   "room.err.full": "The room is full",
   "room.err.teams": "Teams must be 2 vs 2",
   "powers.buyN": "{n} pcs",
-  "powers.stock": "In stock: x{n} · Each match you fire it uses 1"
+  "powers.stock": "In stock: x{n} · Each match you fire it uses 1",
+  "stadium.0": "Night Court",
+  "stadium.1": "City Arena",
+  "stadium.2": "National Stadium",
+  "stadium.3": "Champions Arena",
+  "stadium.next": "Next: {name} ({league} league or level {lvl})",
+  "inbox.stadium1": "New stadium unlocked: City Arena!",
+  "inbox.stadium2": "New stadium unlocked: National Stadium!",
+  "inbox.stadium3": "New stadium unlocked: Champions Arena!"
 }

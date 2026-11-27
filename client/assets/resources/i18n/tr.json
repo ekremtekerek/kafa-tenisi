@@ -303,5 +303,13 @@
   "room.err.full": "Oda dolu",
   "room.err.teams": "Takımlar 2'ye 2 olmalı",
   "powers.buyN": "{n} adet",
-  "powers.stock": "Stokta: x{n} · Maçta kullandığında stoktan 1 düşer"
+  "powers.stock": "Stokta: x{n} · Maçta kullandığında stoktan 1 düşer",
+  "stadium.0": "Gece Kortu",
+  "stadium.1": "Şehir Arenası",
+  "stadium.2": "Ulusal Stadyum",
+  "stadium.3": "Şampiyonlar Arenası",
+  "stadium.next": "Sıradaki: {name} ({league} ligi ya da {lvl}. seviye)",
+  "inbox.stadium1": "Yeni stadyum açıldı: Şehir Arenası!",
+  "inbox.stadium2": "Yeni stadyum açıldı: Ulusal Stadyum!",
+  "inbox.stadium3": "Yeni stadyum açıldı: Şampiyonlar Arenası!"
 }

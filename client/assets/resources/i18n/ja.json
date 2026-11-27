@@ -303,5 +303,13 @@
   "room.err.full": "ルームが満員です",
   "room.err.teams": "チームは2対2にしてください",
   "powers.buyN": "{n}個",
-  "powers.stock": "在庫: x{n} · 試合で使うたびに1つ減ります"
+  "powers.stock": "在庫: x{n} · 試合で使うたびに1つ減ります",
+  "stadium.0": "ナイトコート",
+  "stadium.1": "シティアリーナ",
+  "stadium.2": "ナショナルスタジアム",
+  "stadium.3": "チャンピオンズアリーナ",
+  "stadium.next": "次: {name}（{league}リーグ または Lv{lvl}）",
+  "inbox.stadium1": "新しいスタジアムが解放: シティアリーナ！",
+  "inbox.stadium2": "新しいスタジアムが解放: ナショナルスタジアム！",
+  "inbox.stadium3": "新しいスタジアムが解放: チャンピオンズアリーナ！"
 }

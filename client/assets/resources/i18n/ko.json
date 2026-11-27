@@ -303,5 +303,13 @@
   "room.err.full": "방이 꽉 찼어요",
   "room.err.teams": "팀은 2대2여야 해요",
   "powers.buyN": "{n}개",
-  "powers.stock": "보유: x{n} · 경기에서 쓸 때마다 1개 줄어요"
+  "powers.stock": "보유: x{n} · 경기에서 쓸 때마다 1개 줄어요",
+  "stadium.0": "나이트 코트",
+  "stadium.1": "시티 아레나",
+  "stadium.2": "내셔널 스타디움",
+  "stadium.3": "챔피언스 아레나",
+  "stadium.next": "다음: {name} ({league} 리그 또는 레벨 {lvl})",
+  "inbox.stadium1": "새 경기장 개방: 시티 아레나!",
+  "inbox.stadium2": "새 경기장 개방: 내셔널 스타디움!",
+  "inbox.stadium3": "새 경기장 개방: 챔피언스 아레나!"
 }

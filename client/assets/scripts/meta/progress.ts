@@ -22,6 +22,27 @@ export const LEAGUES: readonly { min: number; prize: Prize }[] = [
   { min: 3000, prize: { pack: 3 } },
 ];
 
+/**
+ * Stadiums grow with you: each opens at a league (trophies, online) OR a
+ * player level (so offline players get there too), whichever comes first.
+ */
+export const STADIUMS: readonly { league: number; level: number }[] = [
+  { league: 0, level: 1 },
+  { league: 2, level: 8 },
+  { league: 4, level: 16 },
+  { league: 6, level: 25 },
+];
+
+/** Stadium tier 0..3 for this progress. */
+export function stadiumFor(trophies: number, level: number): number {
+  const league = leagueOf(trophies);
+  let tier = 0;
+  STADIUMS.forEach((s, i) => {
+    if (league >= s.league || level >= s.level) tier = i;
+  });
+  return tier;
+}
+
 export function leagueOf(trophies: number): number {
   let l = 0;
   for (let i = 0; i < LEAGUES.length; i++) if (trophies >= LEAGUES[i].min) l = i;

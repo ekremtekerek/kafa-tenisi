@@ -1,6 +1,6 @@
 import { sys } from 'cc';
 import { type DailyState, type LoginState, type Prize, type QuestId, dayKey, progressQuest, rollDaily, streakWin } from '../meta/daily';
-import { ACHIEVEMENTS, CAREER, LEAGUES, type SeasonState, type StatKey, achievementPrize, leagueOf, rollSeason, seasonPoints } from '../meta/progress';
+import { ACHIEVEMENTS, CAREER, LEAGUES, type SeasonState, type StatKey, achievementPrize, leagueOf, rollSeason, seasonPoints, stadiumFor } from '../meta/progress';
 import { ARENA_TICKETS, ARENA_TIERS, type ArenaState, COLLECTIONS, type EventState, rollArena, rollEvent } from '../meta/content';
 import { CARD_SHOP, cardPrice } from '../meta/economy';
 import { ACCESSORIES, ACC_MAX_LEVEL, type AccCategory, LEVEL_GATES, type OwnedAcc, accBonuses, accCards, accCoins, accDef, unlockedAccs } from '../meta/accessories';
@@ -684,6 +684,7 @@ export function rewardFor(mode: ResultMode, won: boolean, difficulty: 'easy' | '
 
 /** Applies a reward to the profile (and saves it). Returns the reward with levelUp filled. */
 export function applyReward(p: Profile, r: Reward, mode: ResultMode, won: boolean): Reward {
+  const stadiumBefore = stadiumFor(p.trophies, p.level);
   p.coins += r.coins;
   p.trophies = Math.max(0, p.trophies + r.trophies);
   p.xp += r.xp;
@@ -709,5 +710,8 @@ export function applyReward(p: Profile, r: Reward, mode: ResultMode, won: boolea
     p.form = ((p.form ?? '') + (won ? 'W' : 'L')).slice(-5);
   }
   saveProfile(p);
+  // A grander stadium opened (by trophies or level): tell the player, with a small gift.
+  const stadiumNow = stadiumFor(p.trophies, p.level);
+  if (stadiumNow > stadiumBefore) addInbox(p, `inbox.stadium${stadiumNow}`, { gems: 10 * stadiumNow });
   return { ...r, levelUp };
 }

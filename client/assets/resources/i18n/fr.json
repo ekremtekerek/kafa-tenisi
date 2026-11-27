@@ -303,5 +303,13 @@
   "room.err.full": "Le salon est plein",
   "room.err.teams": "Les équipes doivent être 2 contre 2",
   "powers.buyN": "{n} pcs",
-  "powers.stock": "En stock : x{n} · Chaque match où tu l'utilises en consomme 1"
+  "powers.stock": "En stock : x{n} · Chaque match où tu l'utilises en consomme 1",
+  "stadium.0": "Court de nuit",
+  "stadium.1": "Arène urbaine",
+  "stadium.2": "Stade national",
+  "stadium.3": "Arène des champions",
+  "stadium.next": "Suivant : {name} (ligue {league} ou niveau {lvl})",
+  "inbox.stadium1": "Nouveau stade débloqué : Arène urbaine !",
+  "inbox.stadium2": "Nouveau stade débloqué : Stade national !",
+  "inbox.stadium3": "Nouveau stade débloqué : Arène des champions !"
 }

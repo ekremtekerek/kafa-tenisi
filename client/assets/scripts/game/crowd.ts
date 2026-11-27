@@ -46,6 +46,8 @@ export interface CrowdLayout {
   xTo: number;
   step: number;
   aisles: [number, number][];
+  /** Share of seats taken, 0..1 (bigger stadiums fill up more). */
+  fill?: number;
 }
 
 export class Crowd {
@@ -69,7 +71,7 @@ export class Crowd {
       const c = new Color(row.shade, row.shade, Math.min(255, row.shade + 18), 255);
       for (let x = layout.xFrom; x <= layout.xTo; x += layout.step) {
         if (layout.aisles.some(([a, b]) => x > a && x < b)) continue;
-        if (rand() < 0.12) continue; // a few empty seats
+        if (rand() > (layout.fill ?? 0.88)) continue; // empty seats
         const kind = Math.floor(rand() * KINDS);
         const node = makeNode('Fan', this.root, row.size, row.size);
         const sp = node.addComponent(Sprite);

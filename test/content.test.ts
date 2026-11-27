@@ -63,3 +63,11 @@ test('custom rules: a 60 s / first-to-4 match ends by time', () => {
 test('collections reference real characters', () => {
   for (const c of COLLECTIONS) for (const l of c.looks) assert.ok(l >= 0 && l < 8);
 });
+
+test('stadiums open by league or by level, whichever comes first', async () => {
+  const { stadiumFor, STADIUMS, LEAGUES } = await import('../client/assets/scripts/meta/progress');
+  assert.equal(stadiumFor(0, 1), 0);
+  assert.equal(stadiumFor(0, STADIUMS[1].level), 1, 'offline players get there by level');
+  assert.equal(stadiumFor(LEAGUES[STADIUMS[3].league].min, 1), 3, 'online players by trophies');
+  assert.equal(stadiumFor(1_000_000, 99), STADIUMS.length - 1);
+});

@@ -303,5 +303,13 @@
   "room.err.full": "Pokój jest pełny",
   "room.err.teams": "Drużyny muszą być 2 na 2",
   "powers.buyN": "{n} szt.",
-  "powers.stock": "W zapasie: x{n} · Każdy mecz, w którym użyjesz, zużywa 1"
+  "powers.stock": "W zapasie: x{n} · Każdy mecz, w którym użyjesz, zużywa 1",
+  "stadium.0": "Kort nocny",
+  "stadium.1": "Arena miejska",
+  "stadium.2": "Stadion narodowy",
+  "stadium.3": "Arena mistrzów",
+  "stadium.next": "Następny: {name} (liga {league} lub poziom {lvl})",
+  "inbox.stadium1": "Nowy stadion odblokowany: Arena miejska!",
+  "inbox.stadium2": "Nowy stadion odblokowany: Stadion narodowy!",
+  "inbox.stadium3": "Nowy stadion odblokowany: Arena mistrzów!"
 }

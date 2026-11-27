@@ -303,5 +303,13 @@
   "room.err.full": "La sala está llena",
   "room.err.teams": "Los equipos deben ser 2 contra 2",
   "powers.buyN": "{n} uds.",
-  "powers.stock": "En stock: x{n} · Cada partido en que lo uses gasta 1"
+  "powers.stock": "En stock: x{n} · Cada partido en que lo uses gasta 1",
+  "stadium.0": "Pista nocturna",
+  "stadium.1": "Arena urbana",
+  "stadium.2": "Estadio nacional",
+  "stadium.3": "Arena de campeones",
+  "stadium.next": "Siguiente: {name} (liga {league} o nivel {lvl})",
+  "inbox.stadium1": "¡Nuevo estadio desbloqueado: Arena urbana!",
+  "inbox.stadium2": "¡Nuevo estadio desbloqueado: Estadio nacional!",
+  "inbox.stadium3": "¡Nuevo estadio desbloqueado: Arena de campeones!"
 }
