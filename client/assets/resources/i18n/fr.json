@@ -205,5 +205,10 @@
   "club.4": "20 000 pièces tout de suite",
   "club.5": "100 gemmes tout de suite",
   "club.active": "Actif · reste {t}",
-  "shop.cards": "Cartes"
+  "shop.cards": "Cartes",
+  "inbox.title": "Boîte à cadeaux",
+  "inbox.welcome": "Cadeau de bienvenue !",
+  "inbox.level": "Récompense niveau {n}",
+  "inbox.empty": "Rien pour l'instant. Les cadeaux arrivent en montant de niveau.",
+  "inbox.all": "Tout récupérer"
 }

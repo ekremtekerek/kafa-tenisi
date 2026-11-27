@@ -205,5 +205,10 @@
   "club.4": "Langsung 20.000 koin",
   "club.5": "Langsung 100 permata",
   "club.active": "Aktif · sisa {t}",
-  "shop.cards": "Kartu"
+  "shop.cards": "Kartu",
+  "inbox.title": "Kotak Hadiah",
+  "inbox.welcome": "Hadiah selamat datang!",
+  "inbox.level": "Hadiah level {n}",
+  "inbox.empty": "Masih kosong. Hadiah datang saat naik level.",
+  "inbox.all": "Ambil Semua"
 }

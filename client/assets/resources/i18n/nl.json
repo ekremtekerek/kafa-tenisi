@@ -205,5 +205,10 @@
   "club.4": "Direct 20.000 munten",
   "club.5": "Direct 100 edelstenen",
   "club.active": "Actief · nog {t}",
-  "shop.cards": "Kaarten"
+  "shop.cards": "Kaarten",
+  "inbox.title": "Cadeaudoos",
+  "inbox.welcome": "Welkomstcadeau!",
+  "inbox.level": "Beloning level {n}",
+  "inbox.empty": "Nog leeg. Cadeaus komen bij elk level.",
+  "inbox.all": "Alles ophalen"
 }

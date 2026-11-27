@@ -205,5 +205,10 @@
   "club.4": "Subito 20.000 monete",
   "club.5": "Subito 100 gemme",
   "club.active": "Attivo · restano {t}",
-  "shop.cards": "Carte"
+  "shop.cards": "Carte",
+  "inbox.title": "Scatola regali",
+  "inbox.welcome": "Regalo di benvenuto!",
+  "inbox.level": "Premio livello {n}",
+  "inbox.empty": "Vuota. I regali arrivano salendo di livello.",
+  "inbox.all": "Raccogli tutto"
 }

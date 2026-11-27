@@ -60,6 +60,18 @@ export interface Profile {
   noAds?: boolean;
   /** Club Card active until (ms). */
   clubUntil?: number;
+  /** Gift box: prizes waiting to be collected (welcome, level-ups). */
+  inbox?: InboxItem[];
+  welcomed?: boolean;
+}
+
+export interface InboxItem {
+  id: number;
+  /** i18n key of the title; n = its number (e.g. the level). */
+  key: string;
+  n?: number;
+  prize: Prize;
+  at: number;
 }
 
 export interface Reward {
@@ -514,6 +526,30 @@ export function buyMissingCards(p: Profile, look: number): boolean {
   return true;
 }
 
+export function addInbox(p: Profile, key: string, prize: Prize, n?: number): void {
+  const list = p.inbox ?? (p.inbox = []);
+  const id = list.reduce((m, i) => Math.max(m, i.id), 0) + 1;
+  list.push({ id, key, n, prize, at: Date.now() });
+  saveProfile(p);
+}
+
+/** One-time welcome gift (also for players who installed before the gift box). */
+export function ensureWelcome(p: Profile): void {
+  if (p.welcomed) return;
+  p.welcomed = true;
+  addInbox(p, 'inbox.welcome', { coins: 500, gems: 20 });
+}
+
+/** Removes an item and returns its prize (the caller grants it). */
+export function takeInbox(p: Profile, id: number): Prize | null {
+  const list = p.inbox ?? [];
+  const i = list.findIndex((x) => x.id === id);
+  if (i < 0) return null;
+  const [item] = list.splice(i, 1);
+  saveProfile(p);
+  return item.prize;
+}
+
 export function saveProfile(p: Profile): void {
   sys.localStorage.setItem(KEY, JSON.stringify(p));
 }
@@ -536,6 +572,8 @@ export function applyReward(p: Profile, r: Reward, mode: ResultMode, won: boolea
     p.xp -= xpForLevel(p.level);
     p.level++;
     levelUp = true;
+    // Level-up gift: coins every level, gems on every fifth.
+    addInbox(p, 'inbox.level', { coins: 100 + p.level * 25, gems: p.level % 5 === 0 ? 25 : undefined }, p.level);
   }
   if (mode !== 'local') {
     if (won) p.wins++;

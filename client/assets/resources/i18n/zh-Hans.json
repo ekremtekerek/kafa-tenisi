@@ -205,5 +205,10 @@
   "club.4": "立即获得20,000金币",
   "club.5": "立即获得100宝石",
   "club.active": "生效中 · 剩余{t}",
-  "shop.cards": "卡牌"
+  "shop.cards": "卡牌",
+  "inbox.title": "礼物箱",
+  "inbox.welcome": "欢迎礼物！",
+  "inbox.level": "{n}级奖励",
+  "inbox.empty": "暂时为空。升级后礼物会出现在这里。",
+  "inbox.all": "全部领取"
 }

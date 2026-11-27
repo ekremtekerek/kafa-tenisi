@@ -39,6 +39,7 @@ export interface HomeActions {
   news(): void;
   noAds(): void;
   club(): void;
+  inbox(): void;
 }
 
 // Sizes in design px (1080 high). Proportions follow the genre's lobby.
@@ -87,7 +88,7 @@ export class HomeScreen extends Screen {
   private readonly toast: Label;
   private difficulty: Difficulty = 'normal';
   private streakChecks: Node[] = [];
-  private badges!: Record<'calendar' | 'watch' | 'quests' | 'coach' | 'career' | 'medal' | 'league' | 'season' | 'event' | 'arena' | 'mini' | 'coll', Node>;
+  private badges!: Record<'calendar' | 'watch' | 'quests' | 'coach' | 'career' | 'medal' | 'league' | 'season' | 'event' | 'arena' | 'mini' | 'coll' | 'gift', Node>;
   private time = 0;
 
   constructor(parent: Node, actions: HomeActions) {
@@ -130,7 +131,7 @@ export class HomeScreen extends Screen {
     this.trophies = currencyPill(this.group, this.top, 'trophy', hex('#FFFFFF'), 220, PILL_H, null);
     // The trophy pill opens the leagues.
     this.group.add({ node: this.trophies.node, face: this.trophies.node, label: this.trophies.value, w: 250, h: PILL_H + 20, enabled: true, onTap: () => actions.league() });
-    const roundGo: Record<'gift' | 'medal' | 'gear', () => void> = { gift: soon, medal: () => actions.achievements(), gear: () => actions.settings() };
+    const roundGo: Record<'gift' | 'medal' | 'gear', () => void> = { gift: () => actions.inbox(), medal: () => actions.achievements(), gear: () => actions.settings() };
     for (const n of ['gift', 'medal', 'gear'] as const) this.rounds.push(roundButton(this.group, this.top, n, ROUND, roundGo[n]));
 
     // Left: offers. Right: rewards and social.
@@ -174,6 +175,7 @@ export class HomeScreen extends Screen {
       coach: badge(this.bar[4].face, BAR_W / 2 - 10, BAR_H / 2 - 6, '!'),
       career: badge(this.bar[7].face, BAR_W / 2 - 10, BAR_H / 2 - 6, '!'),
       medal: badge(this.rounds[1].face, ROUND / 2 - 4, ROUND / 2 - 4, '!', Kit.alert, 34),
+      gift: badge(this.rounds[0].face, ROUND / 2 - 4, ROUND / 2 - 4, '!', Kit.alert, 34),
       league: badge(this.trophies.node, 110, PILL_H / 2, '!', Kit.alert, 34),
       season: badge(this.smallCards[1].face, (CARD_W - 20) / 4 - 10, SMALL_H / 2 - 6, '!'),
       event: badge(this.leftCol[3].face, SIDE_W / 2 - 8, SIDE_H / 2 - 4, '!'),
@@ -261,6 +263,7 @@ export class HomeScreen extends Screen {
     setShown(this.badges.quests, d.quests.some((q) => !q.claimed && q.prog >= q.goal) || canClaimBonus(d));
     setShown(this.badges.coach, coachCoins(p.coachSince ?? now, now) >= COACH_PER_HOUR);
     setShown(this.badges.career, claimableCareer(p));
+    setShown(this.badges.gift, (p.inbox?.length ?? 0) > 0);
     setShown(this.badges.medal, claimableAchievement(p) >= 0);
     setShown(this.badges.league, claimableLeague(p) >= 0);
     const ev = weeklyEvent(p);

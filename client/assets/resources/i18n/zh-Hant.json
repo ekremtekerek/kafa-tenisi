@@ -205,5 +205,10 @@
   "club.4": "立即獲得20,000金幣",
   "club.5": "立即獲得100寶石",
   "club.active": "生效中 · 剩餘{t}",
-  "shop.cards": "卡牌"
+  "shop.cards": "卡牌",
+  "inbox.title": "禮物箱",
+  "inbox.welcome": "歡迎禮物！",
+  "inbox.level": "{n}級獎勵",
+  "inbox.empty": "暫時為空。升級後禮物會出現在這裡。",
+  "inbox.all": "全部領取"
 }

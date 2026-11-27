@@ -205,5 +205,10 @@
   "club.4": "20.000 moedas na hora",
   "club.5": "100 gemas na hora",
   "club.active": "Ativo · faltam {t}",
-  "shop.cards": "Cartas"
+  "shop.cards": "Cartas",
+  "inbox.title": "Caixa de presentes",
+  "inbox.welcome": "Presente de boas-vindas!",
+  "inbox.level": "Prêmio do nível {n}",
+  "inbox.empty": "Vazia. Os presentes chegam ao subir de nível.",
+  "inbox.all": "Coletar tudo"
 }

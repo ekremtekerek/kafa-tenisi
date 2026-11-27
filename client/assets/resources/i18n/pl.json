@@ -205,5 +205,10 @@
   "club.4": "Od razu 20 000 monet",
   "club.5": "Od razu 100 klejnotów",
   "club.active": "Aktywna · zostało {t}",
-  "shop.cards": "Karty"
+  "shop.cards": "Karty",
+  "inbox.title": "Skrzynka prezentów",
+  "inbox.welcome": "Prezent powitalny!",
+  "inbox.level": "Nagroda za poziom {n}",
+  "inbox.empty": "Pusto. Prezenty pojawiają się z kolejnymi poziomami.",
+  "inbox.all": "Odbierz wszystko"
 }

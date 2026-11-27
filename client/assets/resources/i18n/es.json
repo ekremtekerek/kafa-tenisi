@@ -205,5 +205,10 @@
   "club.4": "20 000 monedas al momento",
   "club.5": "100 gemas al momento",
   "club.active": "Activo · quedan {t}",
-  "shop.cards": "Cartas"
+  "shop.cards": "Cartas",
+  "inbox.title": "Caja de regalos",
+  "inbox.welcome": "¡Regalo de bienvenida!",
+  "inbox.level": "Premio de nivel {n}",
+  "inbox.empty": "Vacía. Los regalos llegan al subir de nivel.",
+  "inbox.all": "Recoger todo"
 }

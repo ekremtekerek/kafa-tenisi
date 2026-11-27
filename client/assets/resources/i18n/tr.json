@@ -205,5 +205,10 @@
   "club.4": "Hemen 20.000 altın",
   "club.5": "Hemen 100 elmas",
   "club.active": "Aktif · kalan {t}",
-  "shop.cards": "Kartlar"
+  "shop.cards": "Kartlar",
+  "inbox.title": "Hediye Kutusu",
+  "inbox.welcome": "Hoş geldin hediyesi!",
+  "inbox.level": "Seviye {n} ödülü",
+  "inbox.empty": "Kutu boş. Seviye atladıkça hediyeler burada birikir.",
+  "inbox.all": "Hepsini Topla"
 }

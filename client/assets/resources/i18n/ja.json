@@ -205,5 +205,10 @@
   "club.4": "すぐに20,000コイン",
   "club.5": "すぐに100ジェム",
   "club.active": "有効 · 残り{t}",
-  "shop.cards": "カード"
+  "shop.cards": "カード",
+  "inbox.title": "ギフトボックス",
+  "inbox.welcome": "ウェルカムギフト！",
+  "inbox.level": "レベル{n}報酬",
+  "inbox.empty": "まだ空です。レベルアップでギフトが届きます。",
+  "inbox.all": "すべて受け取る"
 }

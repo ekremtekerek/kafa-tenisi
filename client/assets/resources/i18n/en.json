@@ -205,5 +205,10 @@
   "club.4": "20,000 coins right away",
   "club.5": "100 gems right away",
   "club.active": "Active · {t} left",
-  "shop.cards": "Cards"
+  "shop.cards": "Cards",
+  "inbox.title": "Gift Box",
+  "inbox.welcome": "Welcome gift!",
+  "inbox.level": "Level {n} reward",
+  "inbox.empty": "Nothing here yet. Gifts pile up as you level up.",
+  "inbox.all": "Collect All"
 }

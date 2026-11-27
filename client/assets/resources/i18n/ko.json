@@ -205,5 +205,10 @@
   "club.4": "즉시 20,000 코인",
   "club.5": "즉시 보석 100개",
   "club.active": "활성 · {t} 남음",
-  "shop.cards": "카드"
+  "shop.cards": "카드",
+  "inbox.title": "선물함",
+  "inbox.welcome": "환영 선물!",
+  "inbox.level": "레벨 {n} 보상",
+  "inbox.empty": "아직 비어 있어요. 레벨업하면 선물이 쌓여요.",
+  "inbox.all": "모두 받기"
 }

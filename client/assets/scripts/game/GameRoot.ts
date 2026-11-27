@@ -53,7 +53,7 @@ import { loadCharacterArt } from './character';
 import { loadCrowd } from './crowd';
 import { isShown, loadBackdrops, loadGameFont, loadUiFrames, makeNode, setShown } from './draw';
 import { MatchView, makeBackground, paintBackground } from './MatchView';
-import { type Profile, type ResultMode, adFree, applyReward, charLevel, clubActive, daily, finishArena, grantProduct, startArena, grantExtra, grantPrize, loadProfile, matchLoadout, recordMatch, rewardFor, spendPowers } from './profile';
+import { type Profile, type ResultMode, adFree, ensureWelcome, applyReward, charLevel, clubActive, daily, finishArena, grantProduct, startArena, grantExtra, grantPrize, loadProfile, matchLoadout, recordMatch, rewardFor, spendPowers } from './profile';
 import { METER_MAX, POWER_IDS } from '../sim/powers';
 import { TouchControls } from './TouchControls';
 import { type Difficulty, HomeScreen } from './ui/HomeScreen';
@@ -74,6 +74,7 @@ import { Kit, caption } from './ui/kit';
 import { Ads } from './ads';
 import { Store } from '../platform/store';
 import { ClubPopup, NoAdsPopup } from './ui/OfferPopups';
+import { InboxPopup } from './ui/InboxPopup';
 import { INTERSTITIAL_EVERY, INTERSTITIAL_FREE_MATCHES } from '../platform/adsConfig';
 import { Audio, setSound } from './audio';
 import { ButtonGroup } from './ui/widgets';
@@ -147,6 +148,7 @@ export class GameRoot extends Component {
     news: NewsPopup;
     noAds: NoAdsPopup;
     club: ClubPopup;
+    inbox: InboxPopup;
   };
   private ads!: Ads;
   private store!: Store;
@@ -185,6 +187,7 @@ export class GameRoot extends Component {
     const locale = await initI18n();
     await Promise.all([loadUiFrames(), loadGameFont(locale), loadCharacterArt(), loadBackdrops(), loadCrowd()]);
     this.profile = loadProfile((n) => t('profile.defaultName', { n }));
+    ensureWelcome(this.profile);
     this.build();
     this.bindInput();
     game.on(Game.EVENT_HIDE, this.onAppHide, this);
@@ -250,6 +253,7 @@ export class GameRoot extends Component {
       news: () => this.popups.news.open(),
       noAds: () => this.popups.noAds.open(),
       club: () => this.popups.club.open(),
+      inbox: () => this.popups.inbox.open(),
     });
     const host: PopupHost = {
       profile: () => this.profile,
@@ -294,6 +298,7 @@ export class GameRoot extends Component {
       news: new NewsPopup(root, host),
       noAds: new NoAdsPopup(root, host),
       club: new ClubPopup(root, host),
+      inbox: new InboxPopup(root, host),
     };
     this.shop = new ShopScreen(root, () => this.goHome(), (r, fresh, id) => this.packOpen.open(this.profile, r, fresh, id), {
       price: (id) => this.store.price(id),

@@ -205,5 +205,10 @@
   "club.4": "Sofort 20.000 Münzen",
   "club.5": "Sofort 100 Juwelen",
   "club.active": "Aktiv · noch {t}",
-  "shop.cards": "Karten"
+  "shop.cards": "Karten",
+  "inbox.title": "Geschenkbox",
+  "inbox.welcome": "Willkommensgeschenk!",
+  "inbox.level": "Belohnung für Level {n}",
+  "inbox.empty": "Noch leer. Mit jedem Level kommen Geschenke.",
+  "inbox.all": "Alle einsammeln"
 }

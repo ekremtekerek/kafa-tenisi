@@ -205,5 +205,10 @@
   "club.4": "Nhận ngay 20.000 xu",
   "club.5": "Nhận ngay 100 đá quý",
   "club.active": "Đang hoạt động · còn {t}",
-  "shop.cards": "Thẻ"
+  "shop.cards": "Thẻ",
+  "inbox.title": "Hộp quà",
+  "inbox.welcome": "Quà chào mừng!",
+  "inbox.level": "Thưởng cấp {n}",
+  "inbox.empty": "Chưa có gì. Lên cấp sẽ có quà.",
+  "inbox.all": "Nhận tất cả"
 }
