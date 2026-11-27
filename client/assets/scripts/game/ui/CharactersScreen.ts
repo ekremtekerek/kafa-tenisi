@@ -573,7 +573,7 @@ export class CharactersScreen extends Screen {
 
     // Middle band: upgrade panel left, figure centre, power panel right.
     const midTop = fr.top - 200 * k;
-    const midBot = tabY + 66 * k;
+    const midBot = tabY + 96 * k;
     const midY = (midTop + midBot) / 2;
     this.upgradePanel.setScale(k, k);
     this.upgradePanel.setPosition(L + (150 + 40) * k, midY);

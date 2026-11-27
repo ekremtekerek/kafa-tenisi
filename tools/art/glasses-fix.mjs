@@ -3,7 +3,8 @@
 // ear, keep it, and record where the LENS block centre sits in the sprite
 // (anchor), so the lenses — not the arm — land on the eyes.
 //   node tools/art/glasses-fix.mjs <dir-with-1..N.png> <outJson>
-// Then glasses-arm.mjs (cut the drawn arm, record hinge) and glasses-trim.mjs.
+// Then glasses-arm.mjs (cut the drawn arm, record hinge), glasses-trim.mjs,
+// glasses-farm.mjs and glasses-corner.mjs (remove the far arm).
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
