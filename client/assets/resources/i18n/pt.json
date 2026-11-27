@@ -252,5 +252,7 @@
   "acc.remove": "TIRAR",
   "acc.earnHint": "Jogue partidas para ganhar cartas",
   "result.cards": "Cartas",
-  "inbox.accGate": "Nível {n}: novo acessório!"
+  "inbox.accGate": "Nível {n}: novo acessório!",
+  "loading.tip": "Iniciando o jogo…",
+  "loading.percent": "Carregando {n}%"
 }

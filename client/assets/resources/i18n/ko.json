@@ -252,5 +252,7 @@
   "acc.remove": "해제",
   "acc.earnHint": "경기를 해서 카드를 얻으세요",
   "result.cards": "카드",
-  "inbox.accGate": "레벨 {n}: 새 액세서리!"
+  "inbox.accGate": "레벨 {n}: 새 액세서리!",
+  "loading.tip": "게임 시작 중…",
+  "loading.percent": "로딩 중 {n}%"
 }

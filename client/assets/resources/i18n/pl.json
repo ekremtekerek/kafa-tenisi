@@ -252,5 +252,7 @@
   "acc.remove": "ZDEJMIJ",
   "acc.earnHint": "Graj mecze, by zdobywać karty",
   "result.cards": "Karty",
-  "inbox.accGate": "Poziom {n}: nowy dodatek!"
+  "inbox.accGate": "Poziom {n}: nowy dodatek!",
+  "loading.tip": "Uruchamianie gry…",
+  "loading.percent": "Ładowanie {n}%"
 }

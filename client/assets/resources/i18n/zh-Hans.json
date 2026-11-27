@@ -252,5 +252,7 @@
   "acc.remove": "取下",
   "acc.earnHint": "比赛即可获得卡牌",
   "result.cards": "卡牌",
-  "inbox.accGate": "{n}级：新饰品！"
+  "inbox.accGate": "{n}级：新饰品！",
+  "loading.tip": "正在启动游戏…",
+  "loading.percent": "加载中 {n}%"
 }

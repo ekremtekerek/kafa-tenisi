@@ -252,5 +252,7 @@
   "acc.remove": "THÁO",
   "acc.earnHint": "Chơi trận để nhận thẻ",
   "result.cards": "Thẻ",
-  "inbox.accGate": "Cấp {n}: phụ kiện mới!"
+  "inbox.accGate": "Cấp {n}: phụ kiện mới!",
+  "loading.tip": "Đang khởi động…",
+  "loading.percent": "Đang tải {n}%"
 }

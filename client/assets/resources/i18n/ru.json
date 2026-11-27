@@ -252,5 +252,7 @@
   "acc.remove": "СНЯТЬ",
   "acc.earnHint": "Играй матчи, чтобы получать карты",
   "result.cards": "Карты",
-  "inbox.accGate": "Уровень {n}: новый аксессуар!"
+  "inbox.accGate": "Уровень {n}: новый аксессуар!",
+  "loading.tip": "Запуск игры…",
+  "loading.percent": "Загрузка {n}%"
 }

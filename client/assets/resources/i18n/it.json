@@ -252,5 +252,7 @@
   "acc.remove": "TOGLI",
   "acc.earnHint": "Gioca partite per ottenere carte",
   "result.cards": "Carte",
-  "inbox.accGate": "Livello {n}: nuovo accessorio!"
+  "inbox.accGate": "Livello {n}: nuovo accessorio!",
+  "loading.tip": "Avvio del gioco…",
+  "loading.percent": "Caricamento {n}%"
 }

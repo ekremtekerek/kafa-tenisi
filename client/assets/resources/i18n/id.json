@@ -252,5 +252,7 @@
   "acc.remove": "LEPAS",
   "acc.earnHint": "Main untuk dapat kartu",
   "result.cards": "Kartu",
-  "inbox.accGate": "Level {n}: aksesori baru!"
+  "inbox.accGate": "Level {n}: aksesori baru!",
+  "loading.tip": "Memulai permainan…",
+  "loading.percent": "Memuat {n}%"
 }

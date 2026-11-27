@@ -60,7 +60,7 @@ import { TouchControls } from './TouchControls';
 import { type Difficulty, HomeScreen } from './ui/HomeScreen';
 import { CharactersScreen } from './ui/CharactersScreen';
 import { PackOpenScreen, ShopScreen } from './ui/ShopScreen';
-import { CalendarPopup, CoachPopup, type PopupHost, QuestsPopup, WatchPopup, prizeLook } from './ui/DailyPopups';
+import { CalendarPopup, CoachPopup, type Popup, type PopupHost, QuestsPopup, WatchPopup, prizeLook } from './ui/DailyPopups';
 import { AchievementsPopup, CareerPopup, LeaguePopup, SeasonPopup } from './ui/ProgressPopups';
 import { PowersPopup } from './ui/PowersPopup';
 import { SettingsPopup } from './ui/SettingsPopup';
@@ -76,6 +76,7 @@ import { Ads } from './ads';
 import { Store } from '../platform/store';
 import { ClubPopup, NoAdsPopup } from './ui/OfferPopups';
 import { InboxPopup } from './ui/InboxPopup';
+import { LoadingScreen, loadKeyArt } from './ui/LoadingScreen';
 import { INTERSTITIAL_EVERY, INTERSTITIAL_FREE_MATCHES } from '../platform/adsConfig';
 import { Audio, setSound } from './audio';
 import { ButtonGroup } from './ui/widgets';
@@ -91,6 +92,7 @@ const STEP = 1 / TICK_RATE;
 const MAX_STEPS_PER_FRAME = 5;
 /** VS card stays up this long before the online match starts (both peers wait the same). */
 const VS_INTRO_S = 1.6;
+type PopName = 'calendar' | 'quests' | 'watch' | 'coach' | 'league' | 'achievements' | 'season' | 'career' | 'powers' | 'settings' | 'minigames' | 'event' | 'arena' | 'collection' | 'news' | 'noAds' | 'club' | 'inbox';
 const NO_GEAR = { glasses: 0, trail: 0, shoefx: 0, celebrate: 0 };
 /** Shown in Settings; bump with each store release. */
 const APP_VERSION = '0.4.0';
@@ -129,29 +131,83 @@ export class GameRoot extends Component {
   private confetti!: Confetti;
   private pauseBtn!: Node;
   private home!: HomeScreen;
-  private chars!: CharactersScreen;
-  private shop!: ShopScreen;
+  private chars: CharactersScreen | null = null;
+  private shop: ShopScreen | null = null;
   private packOpen!: PackOpenScreen;
-  private popups!: {
-    calendar: CalendarPopup;
-    quests: QuestsPopup;
-    watch: WatchPopup;
-    coach: CoachPopup;
-    league: LeaguePopup;
-    achievements: AchievementsPopup;
-    season: SeasonPopup;
-    career: CareerPopup;
-    powers: PowersPopup;
-    settings: SettingsPopup;
-    minigames: MiniGamesPopup;
-    event: EventPopup;
-    arena: ArenaPopup;
-    collection: CollectionPopup;
-    news: NewsPopup;
-    noAds: NoAdsPopup;
-    club: ClubPopup;
-    inbox: InboxPopup;
-  };
+  /** Popups are built on open and destroyed on close (hidden UI still costs every frame). */
+  private popMakers!: Record<PopName, () => Popup>;
+  private readonly livePops = new Map<PopName, Popup>();
+  private loading: LoadingScreen | null = null;
+
+  private openPop(name: PopName): void {
+    let p = this.livePops.get(name);
+    if (!p) {
+      p = this.popMakers[name]();
+      this.livePops.set(name, p);
+      p.layout(this.frame());
+      this.refreshScreens();
+    }
+    p.open();
+  }
+
+  private refreshPops(): void {
+    this.livePops.forEach((p) => p.visible && p.refresh());
+  }
+
+  /** Destroys every closed popup and the lobby-only screens that are not shown. */
+  private dropHidden(): void {
+    const dead: PopName[] = [];
+    this.livePops.forEach((p, name) => {
+      if (!p.visible) {
+        p.root.destroy();
+        dead.push(name);
+      }
+    });
+    for (const n of dead) this.livePops.delete(n);
+    if (this.chars && !this.chars.visible) {
+      this.chars.root.destroy();
+      this.chars = null;
+    }
+    if (this.shop && !this.shop.visible && !this.packOpen.visible) {
+      this.shop.root.destroy();
+      this.shop = null;
+    }
+    this.refreshScreens();
+  }
+
+  private charsScreen(): CharactersScreen {
+    if (!this.chars) {
+      this.chars = new CharactersScreen(this.node, () => this.goHome());
+      this.chars.layout(this.frame());
+      this.refreshScreens();
+    }
+    return this.chars;
+  }
+
+  private shopScreen(): ShopScreen {
+    if (!this.shop) {
+      this.shop = new ShopScreen(this.node, () => this.goHome(), (r, fresh, id) => this.packOpen.open(this.profile, r, fresh, id), {
+        price: (id) => this.store.price(id),
+        buy: (id) => this.store.buy(id),
+      });
+      this.shop.layout(this.frame());
+      this.refreshScreens();
+    }
+    return this.shop;
+  }
+
+  /** Topmost first for touch routing; only screens that exist. */
+  private refreshScreens(): void {
+    const list: Screen[] = [this.packOpen];
+    this.livePops.forEach((p) => list.push(p));
+    list.push(this.pause, this.result, this.search);
+    if (this.shop) list.push(this.shop);
+    if (this.chars) list.push(this.chars);
+    list.push(this.home);
+    this.screens = list;
+    // Keep overlays above newly created screens.
+    this.packOpen.root.setSiblingIndex(this.node.children.length - 1);
+  }
   private ads!: Ads;
   private store!: Store;
   private audio!: Audio;
@@ -187,7 +243,13 @@ export class GameRoot extends Component {
     profiler.hideStats(); // F3 toggles it
 
     const locale = await initI18n();
-    await Promise.all([loadUiFrames(), loadGameFont(locale), loadCharacterArt(), loadAccessoryArt(), loadBackdrops(), loadCrowd()]);
+    // Loading screen first (key art + font), then everything else with a real progress bar.
+    const [art] = await Promise.all([loadKeyArt(), loadGameFont(locale)]);
+    const loading = new LoadingScreen(this.node, art, APP_VERSION);
+    this.loading = loading;
+    const steps = [loadUiFrames(), loadCharacterArt(), loadAccessoryArt(), loadBackdrops(), loadCrowd()];
+    let done = 0;
+    await Promise.all(steps.map((p) => p.then(() => loading.setProgress(++done / (steps.length + 1)))));
     this.profile = loadProfile((n) => t('profile.defaultName', { n }));
     ensureWelcome(this.profile);
     this.build();
@@ -195,6 +257,9 @@ export class GameRoot extends Component {
     game.on(Game.EVENT_HIDE, this.onAppHide, this);
     this.goHome();
     this.ready = true;
+    // The loading screen stays on top until the bar is full, then fades out.
+    loading.root.setSiblingIndex(this.node.children.length - 1);
+    loading.finish(() => (this.loading = null));
   }
 
   onDestroy(): void {
@@ -232,30 +297,30 @@ export class GameRoot extends Component {
       local: () => this.startOffline('local'),
       characters: () => {
         this.home.hide();
-        this.chars.open(this.profile);
+        this.charsScreen().open(this.profile);
       },
       shop: () => {
         this.home.hide();
-        this.shop.open(this.profile);
+        this.shopScreen().open(this.profile);
       },
-      calendar: () => this.popups.calendar.open(),
-      watch: () => this.popups.watch.open(),
-      quests: () => this.popups.quests.open(),
-      coach: () => this.popups.coach.open(),
-      league: () => this.popups.league.open(),
-      achievements: () => this.popups.achievements.open(),
-      season: () => this.popups.season.open(),
-      career: () => this.popups.career.open(),
-      powers: () => this.popups.powers.open(),
-      settings: () => this.popups.settings.open(),
-      minigames: () => this.popups.minigames.open(),
-      event: () => this.popups.event.open(),
-      arena: () => this.popups.arena.open(),
-      collection: () => this.popups.collection.open(),
-      news: () => this.popups.news.open(),
-      noAds: () => this.popups.noAds.open(),
-      club: () => this.popups.club.open(),
-      inbox: () => this.popups.inbox.open(),
+      calendar: () => this.openPop('calendar'),
+      watch: () => this.openPop('watch'),
+      quests: () => this.openPop('quests'),
+      coach: () => this.openPop('coach'),
+      league: () => this.openPop('league'),
+      achievements: () => this.openPop('achievements'),
+      season: () => this.openPop('season'),
+      career: () => this.openPop('career'),
+      powers: () => this.openPop('powers'),
+      settings: () => this.openPop('settings'),
+      minigames: () => this.openPop('minigames'),
+      event: () => this.openPop('event'),
+      arena: () => this.openPop('arena'),
+      collection: () => this.openPop('collection'),
+      news: () => this.openPop('news'),
+      noAds: () => this.openPop('noAds'),
+      club: () => this.openPop('club'),
+      inbox: () => this.openPop('inbox'),
     });
     const host: PopupHost = {
       profile: () => this.profile,
@@ -264,7 +329,10 @@ export class GameRoot extends Component {
         if (g.pack) this.packOpen.open(this.profile, g.pack, g.fresh, g.packId);
         this.home.setProfile(this.profile);
       },
-      closed: () => this.home.setProfile(this.profile),
+      closed: () => {
+        this.home.setProfile(this.profile);
+        this.dropHidden();
+      },
       price: (id) => this.store.price(id),
       buy: (id) => this.store.buy(id),
     };
@@ -274,45 +342,40 @@ export class GameRoot extends Component {
         grantProduct(this.profile, id);
         this.audio?.play('reward');
         this.home.setProfile(this.profile);
-        this.shop.refresh();
-        for (const pop of Object.values(this.popups ?? {})) if (pop.visible) pop.refresh();
+        this.shop?.refresh();
+        this.refreshPops();
       },
       () => {
-        this.shop.refresh();
-        for (const pop of Object.values(this.popups ?? {})) if (pop.visible) pop.refresh();
+        this.shop?.refresh();
+        this.refreshPops();
       },
     );
-    this.popups = {
-      calendar: new CalendarPopup(root, host),
-      quests: new QuestsPopup(root, host),
-      watch: new WatchPopup(root, host),
-      coach: new CoachPopup(root, host),
-      league: new LeaguePopup(root, host),
-      achievements: new AchievementsPopup(root, host),
-      season: new SeasonPopup(root, host),
-      career: new CareerPopup(root, host),
-      powers: new PowersPopup(root, host),
-      settings: new SettingsPopup(root, host, APP_VERSION),
-      minigames: new MiniGamesPopup(root, host),
-      event: new EventPopup(root, host),
-      arena: new ArenaPopup(root, host, (tier) => this.startArenaMatch(tier)),
-      collection: new CollectionPopup(root, host),
-      news: new NewsPopup(root, host),
-      noAds: new NoAdsPopup(root, host),
-      club: new ClubPopup(root, host),
-      inbox: new InboxPopup(root, host),
+    this.popMakers = {
+      calendar: () => new CalendarPopup(root, host),
+      quests: () => new QuestsPopup(root, host),
+      watch: () => new WatchPopup(root, host),
+      coach: () => new CoachPopup(root, host),
+      league: () => new LeaguePopup(root, host),
+      achievements: () => new AchievementsPopup(root, host),
+      season: () => new SeasonPopup(root, host),
+      career: () => new CareerPopup(root, host),
+      powers: () => new PowersPopup(root, host),
+      settings: () => new SettingsPopup(root, host, APP_VERSION),
+      minigames: () => new MiniGamesPopup(root, host),
+      event: () => new EventPopup(root, host),
+      arena: () => new ArenaPopup(root, host, (tier) => this.startArenaMatch(tier)),
+      collection: () => new CollectionPopup(root, host),
+      news: () => new NewsPopup(root, host),
+      noAds: () => new NoAdsPopup(root, host),
+      club: () => new ClubPopup(root, host),
+      inbox: () => new InboxPopup(root, host),
     };
-    this.shop = new ShopScreen(root, () => this.goHome(), (r, fresh, id) => this.packOpen.open(this.profile, r, fresh, id), {
-      price: (id) => this.store.price(id),
-      buy: (id) => this.store.buy(id),
-    });
     this.packOpen = new PackOpenScreen(root, () => {
       this.packOpen.hide();
-      this.shop.refresh();
+      this.shop?.refresh();
       this.home.setProfile(this.profile);
-      for (const pop of Object.values(this.popups)) if (pop.visible) pop.refresh();
+      this.refreshPops();
     });
-    this.chars = new CharactersScreen(root, () => this.goHome());
     this.search = new SearchScreen(root, () => this.goHome());
     this.result = new ResultScreen(root, {
       home: () => this.goHome(),
@@ -321,9 +384,7 @@ export class GameRoot extends Component {
       watchAd: (kind) => this.watchAd(kind),
     });
     this.pause = new PauseScreen(root, () => this.setPaused(false), () => this.goHome());
-    // Topmost first for touch routing.
-    const pops = this.popups;
-    this.screens = [this.packOpen, ...Object.values(pops), this.pause, this.result, this.search, this.shop, this.chars, this.home];
+    this.refreshScreens();
     // Ads: AdMob on Android, the labelled test placeholder elsewhere (topmost overlay).
     this.ads = new Ads(root);
     this.audio = new Audio(root);
@@ -382,6 +443,7 @@ export class GameRoot extends Component {
     setShown(this.matchView.root, false);
     this.home.setProfile(this.profile);
     this.home.show();
+    this.dropHidden();
     this.audio.setLoop('lobby');
   }
 
@@ -572,6 +634,7 @@ export class GameRoot extends Component {
   // ---------------------------------------------------------------- loop
 
   update(dt: number): void {
+    this.loading?.update(dt);
     if (!this.ready) return;
     this.relayout();
     this.ads.update(dt);
@@ -579,15 +642,15 @@ export class GameRoot extends Component {
 
     if (this.home.visible) {
       this.home.update(dt);
-      for (const pop of Object.values(this.popups)) if (pop.visible) pop.update(dt);
+      this.livePops.forEach((pop) => pop.visible && pop.update(dt));
       return; // nothing else runs under the lobby
     }
-    if (this.chars.visible) {
+    if (this.chars?.visible) {
       this.chars.update(dt);
       return;
     }
-    if (this.shop.visible || this.packOpen.visible) {
-      this.shop.update(dt);
+    if (this.shop?.visible || this.packOpen.visible) {
+      this.shop?.update(dt);
       return;
     }
     if (this.search.visible) {

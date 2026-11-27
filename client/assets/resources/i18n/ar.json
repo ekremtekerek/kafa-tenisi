@@ -252,5 +252,7 @@
   "acc.remove": "خلع",
   "acc.earnHint": "العب المباريات لتربح البطاقات",
   "result.cards": "البطاقات",
-  "inbox.accGate": "المستوى {n}: إكسسوار جديد!"
+  "inbox.accGate": "المستوى {n}: إكسسوار جديد!",
+  "loading.tip": "جارٍ بدء اللعبة…",
+  "loading.percent": "جارٍ التحميل {n}%"
 }

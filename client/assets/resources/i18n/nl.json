@@ -252,5 +252,7 @@
   "acc.remove": "AFDOEN",
   "acc.earnHint": "Speel wedstrijden voor kaarten",
   "result.cards": "Kaarten",
-  "inbox.accGate": "Level {n}: nieuw accessoire!"
+  "inbox.accGate": "Level {n}: nieuw accessoire!",
+  "loading.tip": "Spel wordt gestart…",
+  "loading.percent": "Laden {n}%"
 }

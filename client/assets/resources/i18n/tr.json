@@ -252,5 +252,7 @@
   "acc.remove": "ÇIKAR",
   "acc.earnHint": "Maç oynayarak kart kazan",
   "result.cards": "Kartlar",
-  "inbox.accGate": "Seviye {n}: yeni aksesuar!"
+  "inbox.accGate": "Seviye {n}: yeni aksesuar!",
+  "loading.tip": "Oyun başlatılıyor…",
+  "loading.percent": "Yükleniyor %{n}"
 }

@@ -252,5 +252,7 @@
   "acc.remove": "उतारें",
   "acc.earnHint": "कार्ड पाने के लिए मैच खेलें",
   "result.cards": "कार्ड",
-  "inbox.accGate": "लेवल {n}: नई एक्सेसरी!"
+  "inbox.accGate": "लेवल {n}: नई एक्सेसरी!",
+  "loading.tip": "गेम शुरू हो रहा है…",
+  "loading.percent": "लोड हो रहा है {n}%"
 }

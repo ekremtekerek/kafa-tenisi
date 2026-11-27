@@ -252,5 +252,7 @@
   "acc.remove": "RETIRER",
   "acc.earnHint": "Joue des matchs pour gagner des cartes",
   "result.cards": "Cartes",
-  "inbox.accGate": "Niveau {n} : nouvel accessoire !"
+  "inbox.accGate": "Niveau {n} : nouvel accessoire !",
+  "loading.tip": "Lancement du jeu…",
+  "loading.percent": "Chargement {n}%"
 }

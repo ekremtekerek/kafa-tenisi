@@ -252,5 +252,7 @@
   "acc.remove": "REMOVE",
   "acc.earnHint": "Play matches to earn cards",
   "result.cards": "Cards",
-  "inbox.accGate": "Level {n}: new accessory!"
+  "inbox.accGate": "Level {n}: new accessory!",
+  "loading.tip": "Starting the game…",
+  "loading.percent": "Loading {n}%"
 }

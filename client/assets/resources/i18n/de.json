@@ -252,5 +252,7 @@
   "acc.remove": "ABLEGEN",
   "acc.earnHint": "Spiele Matches für Karten",
   "result.cards": "Karten",
-  "inbox.accGate": "Level {n}: neues Accessoire!"
+  "inbox.accGate": "Level {n}: neues Accessoire!",
+  "loading.tip": "Spiel wird gestartet…",
+  "loading.percent": "Lädt {n}%"
 }

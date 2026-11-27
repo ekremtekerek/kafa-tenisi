@@ -252,5 +252,7 @@
   "acc.remove": "ถอด",
   "acc.earnHint": "เล่นแมตช์เพื่อรับการ์ด",
   "result.cards": "การ์ด",
-  "inbox.accGate": "เลเวล {n}: เครื่องประดับใหม่!"
+  "inbox.accGate": "เลเวล {n}: เครื่องประดับใหม่!",
+  "loading.tip": "กำลังเริ่มเกม…",
+  "loading.percent": "กำลังโหลด {n}%"
 }
