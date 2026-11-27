@@ -366,7 +366,8 @@ export class MatchView {
     const bob = running ? Math.abs(Math.sin(this.time * Math.PI * RUN_BOB_HZ)) * 5 : 0;
     const lean = kf >= 0 ? f * Math.sin((kf / 16) * Math.PI) * 7 : running ? Math.sign(vx) * 2.5 : 0;
     v.body.setPosition(lean * 0.4, BODY_OY_PX + bob * 0.6);
-    v.head.setPosition(lean, HEAD_OY / FP + bob);
+    // The figure hangs from the head pivot: lift the pivot with the head scale so the feet stay on the ground.
+    v.head.setPosition(lean, (HEAD_OY / FP) * this.headScale[p] + bob);
     v.head.angle = -lean * 1.4;
   }
 }

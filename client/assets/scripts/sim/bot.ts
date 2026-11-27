@@ -92,7 +92,8 @@ export class Bot {
     if (this.powerWait < 0) this.powerWait = 30 + (this.tick * 7919) % 120;
     if (--this.powerWait > 0) return input;
     this.powerWait = -1;
-    const slot2 = s[o + P_PW2] !== 0 && (s[o + P_USES] > s[o + P_USES2] || s[o + P_PW1] === 0);
+    // Each power works once: fire the one not used yet.
+    const slot2 = s[o + P_PW2] !== 0 && s[o + P_USES2] === 0 && (s[o + P_USES] > 0 || s[o + P_PW1] === 0);
     return input | (slot2 ? In.POWER2 : In.POWER1);
   }
   private powerWait = -1;

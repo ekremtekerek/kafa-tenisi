@@ -1014,7 +1014,8 @@ export class GameRoot extends Component {
     const s = this.cur;
     // My power meter (the controls only redraw when it changes).
     const seat = this.mode === 'online' && this.online ? this.online.seat : 0;
-    if (this.myLoad[0] || this.myLoad[1]) this.touch.setMeter(s[playerBase(seat) + P_METER] / METER_MAX);
+    const mb = playerBase(seat);
+    if (this.myLoad[0] || this.myLoad[1]) this.touch.setMeter(s[mb + P_METER] / METER_MAX, s[mb + P_USES] > 0, s[mb + P_USES2] > 0);
     if (s[S_SCORE_A] !== this.shownScoreA) {
       this.shownScoreA = s[S_SCORE_A];
       this.board.scoreA.string = String(this.shownScoreA);

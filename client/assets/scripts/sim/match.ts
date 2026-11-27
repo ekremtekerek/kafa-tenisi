@@ -361,9 +361,10 @@ function interact(s: Int32Array, p: number): void {
     s[S_EVENTS] |= Ev.BODY;
     contact = true;
   }
-  if (collideBallCircle(s, S_BALL, px, py + HEAD_OY, headRadius(s, p), pvx, pvy, HEAD_E_N, HEAD_E_D)) {
+  const hy = py + headCenterY(s, p);
+  if (collideBallCircle(s, S_BALL, px, hy, headRadius(s, p), pvx, pvy, HEAD_E_N, HEAD_E_D)) {
     // Only boost when the ball is above the head center: a real header.
-    if (s[S_BALL + B_Y] > py + HEAD_OY) {
+    if (s[S_BALL + B_Y] > hy) {
       s[S_BALL + B_VY] += HEAD_BONUS_UP;
       s[S_BALL + B_VX] += f * HEAD_BONUS_FWD;
     }
@@ -379,13 +380,26 @@ function interact(s: Int32Array, p: number): void {
   }
 }
 
-/** Head collision radius including the size stat and big-head / shrink effects. */
-export function headRadius(s: Int32Array, p: number): number {
+/** Head scale in percent: size stat and big-head / shrink effects. */
+export function headPct(s: Int32Array, p: number): number {
   const o = playerBase(p);
   let pct = s[o + P_SIZE];
   if (s[o + P_T_BIG] > 0) pct = idiv(pct * BIG_HEAD_PCT, 100);
   else if (s[o + P_T_SHRINK] > 0) pct = idiv(pct * SHRINK_PCT, 100);
-  return idiv(HEAD_R * pct, 100);
+  return pct;
+}
+
+/** Head collision radius including the size stat and big-head / shrink effects. */
+export function headRadius(s: Int32Array, p: number): number {
+  return idiv(HEAD_R * headPct(s, p), 100);
+}
+
+/**
+ * Head centre height above the feet. The whole figure scales from the feet
+ * (it stays on the ground), so a smaller head also sits lower.
+ */
+export function headCenterY(s: Int32Array, p: number): number {
+  return idiv(HEAD_OY * headPct(s, p), 100);
 }
 
 const EFFECT_SLOTS = [P_T_FREEZE, P_T_SLOW, P_T_SHRINK, P_T_BIG, P_T_JUMP, P_T_FIRE];
@@ -394,10 +408,14 @@ const EFFECT_SLOTS = [P_T_FREEZE, P_T_SLOW, P_T_SHRINK, P_T_BIG, P_T_JUMP, P_T_F
 function stepPowers(s: Int32Array, p: number, input: number, phase: number): void {
   const o = playerBase(p);
   for (let i = 0; i < EFFECT_SLOTS.length; i++) if (s[o + EFFECT_SLOTS[i]] > 0) s[o + EFFECT_SLOTS[i]]--;
-  if (!s[o + P_PW1] && !s[o + P_PW2]) return;
+  // Each equipped power can be fired once per match; the meter stops once both are spent.
+  if (!powersLeft(s, p)) {
+    s[o + P_METER] = 0;
+    return;
+  }
   if (phase === Phase.PLAY && s[o + P_METER] < METER_MAX) s[o + P_METER]++;
   const pressed = input & ~s[o + P_PREV_INPUT];
-  const id = pressed & In.POWER1 ? s[o + P_PW1] : pressed & In.POWER2 ? s[o + P_PW2] : 0;
+  const id = pressed & In.POWER1 && s[o + P_USES] === 0 ? s[o + P_PW1] : pressed & In.POWER2 && s[o + P_USES2] === 0 ? s[o + P_PW2] : 0;
   if (!id || s[o + P_METER] < METER_MAX || phase === Phase.END) return;
   s[o + P_METER] = 0;
   s[o + (pressed & In.POWER1 ? P_USES : P_USES2)]++;
@@ -412,9 +430,15 @@ function stepPowers(s: Int32Array, p: number, input: number, phase: number): voi
   s[S_POWER_EV] = p * 16 + id;
 }
 
+/** True while player p still has an equipped, unused power. */
+export function powersLeft(s: Int32Array, p: number): boolean {
+  const o = playerBase(p);
+  return (s[o + P_PW1] !== 0 && s[o + P_USES] === 0) || (s[o + P_PW2] !== 0 && s[o + P_USES2] === 0);
+}
+
 function registerTouch(s: Int32Array, p: number): void {
   const m = playerBase(p) + P_METER;
-  if (s[playerBase(p) + P_PW1] || s[playerBase(p) + P_PW2]) s[m] = Math.min(METER_MAX, s[m] + METER_TOUCH);
+  if (powersLeft(s, p)) s[m] = Math.min(METER_MAX, s[m] + METER_TOUCH);
   // Touches are counted per TEAM, so 2v2 mates can pass to each other.
   if (s[S_BALL_SIDE] !== team(p)) return;
   s[S_TOUCHES]++;

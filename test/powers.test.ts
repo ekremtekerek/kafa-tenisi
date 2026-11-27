@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HEAD_R, KICKOFF_TICKS } from '../client/assets/scripts/sim/constants';
+import { HEAD_OY, HEAD_R, KICKOFF_TICKS } from '../client/assets/scripts/sim/constants';
 import { In } from '../client/assets/scripts/sim/input';
-import { headRadius, resetMatch, step } from '../client/assets/scripts/sim/match';
+import { headCenterY, headRadius, resetMatch, step } from '../client/assets/scripts/sim/match';
 import { METER_MAX, METER_START, Power } from '../client/assets/scripts/sim/powers';
 import { BASE_STATS } from '../client/assets/scripts/sim/roster';
-import { Ev, P_METER, P_T_FREEZE, P_USES, P_X, createState, hashState, playerBase } from '../client/assets/scripts/sim/state';
+import { Ev, P_METER, P_T_FREEZE, P_T_SHRINK, P_USES, P_USES2, P_X, createState, hashState, playerBase } from '../client/assets/scripts/sim/state';
 
 function match(loadA: [number, number], loadB: [number, number] = [0, 0]): Int32Array {
   const s = createState();
@@ -65,4 +65,34 @@ test('powers are deterministic (same inputs, same hash)', () => {
     return hashState(s);
   };
   assert.equal(run(), run());
+});
+
+test('each power fires once per match; the meter stops when both are spent', () => {
+  const s = match([Power.FREEZE, Power.SLOW]);
+  const o = playerBase(0);
+  for (let i = 0; i < KICKOFF_TICKS + 5; i++) step(s, 0, 0);
+  const fire = (bit: number) => {
+    s[o + P_METER] = METER_MAX;
+    step(s, 0, 0);
+    step(s, bit, 0);
+  };
+  fire(In.POWER1);
+  assert.equal(s[o + P_USES], 1);
+  // The same power again: ignored, the meter stays full.
+  fire(In.POWER1);
+  assert.equal(s[o + P_USES], 1);
+  assert.equal(s[o + P_METER], METER_MAX);
+  fire(In.POWER2);
+  assert.equal(s[o + P_USES2], 1);
+  for (let i = 0; i < 600; i++) step(s, 0, 0);
+  assert.equal(s[o + P_METER], 0, 'no meter once both powers are used');
+});
+
+test('shrink lowers the head with the body (the figure stays on its feet)', () => {
+  const s = match([0, 0], [Power.SHRINK, 0]);
+  const before = headCenterY(s, 1);
+  s[playerBase(1) + P_T_SHRINK] = 100;
+  assert.ok(headCenterY(s, 1) < before);
+  // Same scale for the height and the hit circle (integer rounding aside).
+  assert.ok(Math.abs(headCenterY(s, 1) / HEAD_OY - headRadius(s, 1) / HEAD_R) < 0.01);
 });

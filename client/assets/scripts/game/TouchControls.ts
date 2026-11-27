@@ -56,7 +56,7 @@ export class TouchControls {
   private readonly bits = [0, 0];
   private readonly pow: { b: Button; ring: Graphics; art: Node; id: number }[] = [];
   private meterShown = -1;
-  private readyShown = false;
+  private usedShown = -1;
 
   constructor(parent: Node) {
     this.root = makeNode('TouchControls', parent);
@@ -171,38 +171,45 @@ export class TouchControls {
       if (id) icon(('pw' + id) as IconName, p.art, R_POW * 2.1);
     });
     this.meterShown = -1;
+    this.usedShown = -1;
     this.layout(visibleW, visibleH, this.twoPlayers);
   }
 
-  /** Meter 0..1 for player 0; buttons glow when full. Redraws only on change. */
-  setMeter(frac: number): void {
+  /**
+   * Meter 0..1 for player 0; buttons glow when full. Each power works once per
+   * match: a used one turns grey and small. Redraws only on change.
+   */
+  setMeter(frac: number, used1 = false, used2 = false): void {
     const step = Math.round(Math.max(0, Math.min(1, frac)) * 60);
-    if (step === this.meterShown) return;
+    const usedKey = (used1 ? 1 : 0) + (used2 ? 2 : 0);
+    if (step === this.meterShown && usedKey === this.usedShown) return;
     this.meterShown = step;
+    this.usedShown = usedKey;
     const ready = step >= 60;
-    for (const p of this.pow) {
+    this.pow.forEach((p, i) => {
+      const used = i === 0 ? used1 : used2;
       const g = p.ring;
       const r = p.b.r + 10;
       g.clear();
-      g.lineWidth = 10;
-      g.strokeColor = hex('#0B132B', 200);
-      ringPath(g, r, 1);
-      g.stroke();
-      if (step > 0) {
-        g.lineWidth = 8;
-        g.strokeColor = ready ? hex('#FFD23F') : hex('#8BE428');
-        ringPath(g, r, step / 60);
+      if (!used) {
+        g.lineWidth = 10;
+        g.strokeColor = hex('#0B132B', 200);
+        ringPath(g, r, 1);
         g.stroke();
+        if (step > 0) {
+          g.lineWidth = 8;
+          g.strokeColor = ready ? hex('#FFD23F') : hex('#8BE428');
+          ringPath(g, r, step / 60);
+          g.stroke();
+        }
       }
       for (const c of p.art.children) {
         const sp = c.getComponent(Sprite);
-        if (sp) sp.color = ready ? hex('#FFFFFF') : hex('#8A8F99');
+        if (sp) sp.color = used ? hex('#3E424B', 160) : ready ? hex('#FFFFFF') : hex('#8A8F99');
       }
-    }
-    if (ready !== this.readyShown) {
-      this.readyShown = ready;
-      for (const p of this.pow) p.b.face.setScale(ready ? 1.12 : 1, ready ? 1.12 : 1);
-    }
+      const k = used ? 0.8 : ready ? 1.12 : 1;
+      p.b.face.setScale(k, k);
+    });
   }
 
   setVisible(v: boolean): void {
