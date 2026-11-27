@@ -301,5 +301,7 @@
   "room.codeShort": "รหัสมี 4 หลัก",
   "room.err.notFound": "ไม่มีห้องที่ใช้รหัสนี้",
   "room.err.full": "ห้องเต็ม",
-  "room.err.teams": "ทีมต้องเป็น 2 ต่อ 2"
+  "room.err.teams": "ทีมต้องเป็น 2 ต่อ 2",
+  "powers.buyN": "{n} ชิ้น",
+  "powers.stock": "คงเหลือ: x{n} · ใช้ในแมตช์ไหนจะลด 1"
 }

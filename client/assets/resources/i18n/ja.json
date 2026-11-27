@@ -301,5 +301,7 @@
   "room.codeShort": "コードは4桁です",
   "room.err.notFound": "このコードのルームはありません",
   "room.err.full": "ルームが満員です",
-  "room.err.teams": "チームは2対2にしてください"
+  "room.err.teams": "チームは2対2にしてください",
+  "powers.buyN": "{n}個",
+  "powers.stock": "在庫: x{n} · 試合で使うたびに1つ減ります"
 }

@@ -5,7 +5,7 @@ import { ARENA_TICKETS, ARENA_TIERS, type ArenaState, COLLECTIONS, type EventSta
 import { CARD_SHOP, cardPrice } from '../meta/economy';
 import { ACCESSORIES, ACC_MAX_LEVEL, type AccCategory, LEVEL_GATES, type OwnedAcc, accBonuses, accCards, accCoins, accDef, unlockedAccs } from '../meta/accessories';
 import type { Stats } from '../sim/roster';
-import { COIN_BUNDLES, PACKS, POWER_BUNDLE, POWER_PRICE, type PackResult, STARTER_POWERS, openPack, rngFrom } from '../meta/economy';
+import { COIN_BUNDLES, PACKS, POWER_BUNDLES, type PackResult, STARTER_POWERS, openPack, rngFrom } from '../meta/economy';
 import { validPower } from '../sim/powers';
 import { MAX_LEVEL, ROSTER, cardsToUpgrade, clampLevel, coinsToUpgrade, powerOf, statsFor } from '../sim/roster';
 
@@ -423,10 +423,12 @@ export function spendPowers(p: Profile, load: readonly [number, number], uses: r
   saveProfile(p);
 }
 
-export function buyPower(p: Profile, id: number): boolean {
-  if (!validPower(id) || p.coins < POWER_PRICE) return false;
-  p.coins -= POWER_PRICE;
-  addPowers(p, id, POWER_BUNDLE);
+/** Buys bundle `b` (POWER_BUNDLES index) of power id with coins. */
+export function buyPower(p: Profile, id: number, b = 1): boolean {
+  const bundle = POWER_BUNDLES[b];
+  if (!bundle || !validPower(id) || p.coins < bundle.price) return false;
+  p.coins -= bundle.price;
+  addPowers(p, id, bundle.n);
   saveProfile(p);
   return true;
 }

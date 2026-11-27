@@ -301,5 +301,7 @@
   "room.codeShort": "الرمز من 4 أرقام",
   "room.err.notFound": "لا توجد غرفة بهذا الرمز",
   "room.err.full": "الغرفة ممتلئة",
-  "room.err.teams": "يجب أن تكون الفرق 2 ضد 2"
+  "room.err.teams": "يجب أن تكون الفرق 2 ضد 2",
+  "powers.buyN": "{n} قطعة",
+  "powers.stock": "في المخزون: x{n} · كل مباراة تستخدمها فيها تستهلك 1"
 }

@@ -301,5 +301,7 @@
   "room.codeShort": "De code heeft 4 cijfers",
   "room.err.notFound": "Geen kamer met deze code",
   "room.err.full": "De kamer is vol",
-  "room.err.teams": "Teams moeten 2 tegen 2 zijn"
+  "room.err.teams": "Teams moeten 2 tegen 2 zijn",
+  "powers.buyN": "{n} st.",
+  "powers.stock": "Voorraad: x{n} · Elke wedstrijd waarin je hem gebruikt kost 1"
 }

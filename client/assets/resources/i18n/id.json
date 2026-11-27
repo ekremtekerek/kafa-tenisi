@@ -301,5 +301,7 @@
   "room.codeShort": "Kode terdiri dari 4 digit",
   "room.err.notFound": "Tidak ada ruang dengan kode ini",
   "room.err.full": "Ruang penuh",
-  "room.err.teams": "Tim harus 2 lawan 2"
+  "room.err.teams": "Tim harus 2 lawan 2",
+  "powers.buyN": "{n} buah",
+  "powers.stock": "Stok: x{n} · Tiap pertandingan yang kamu pakai mengurangi 1"
 }

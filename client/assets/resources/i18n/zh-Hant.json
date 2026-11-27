@@ -301,5 +301,7 @@
   "room.codeShort": "房間碼為 4 位數字",
   "room.err.notFound": "沒有此房間碼的房間",
   "room.err.full": "房間已滿",
-  "room.err.teams": "隊伍必須是 2 對 2"
+  "room.err.teams": "隊伍必須是 2 對 2",
+  "powers.buyN": "{n} 個",
+  "powers.stock": "庫存：x{n} · 每場比賽使用一次扣 1 個"
 }

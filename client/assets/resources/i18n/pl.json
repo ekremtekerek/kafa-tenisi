@@ -301,5 +301,7 @@
   "room.codeShort": "Kod ma 4 cyfry",
   "room.err.notFound": "Nie ma pokoju z tym kodem",
   "room.err.full": "Pokój jest pełny",
-  "room.err.teams": "Drużyny muszą być 2 na 2"
+  "room.err.teams": "Drużyny muszą być 2 na 2",
+  "powers.buyN": "{n} szt.",
+  "powers.stock": "W zapasie: x{n} · Każdy mecz, w którym użyjesz, zużywa 1"
 }

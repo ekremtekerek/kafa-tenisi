@@ -301,5 +301,7 @@
   "room.codeShort": "Le code a 4 chiffres",
   "room.err.notFound": "Aucun salon avec ce code",
   "room.err.full": "Le salon est plein",
-  "room.err.teams": "Les équipes doivent être 2 contre 2"
+  "room.err.teams": "Les équipes doivent être 2 contre 2",
+  "powers.buyN": "{n} pcs",
+  "powers.stock": "En stock : x{n} · Chaque match où tu l'utilises en consomme 1"
 }

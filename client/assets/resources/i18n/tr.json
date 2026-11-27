@@ -301,5 +301,7 @@
   "room.codeShort": "Kod 4 haneli olmalı",
   "room.err.notFound": "Bu kodla bir oda yok",
   "room.err.full": "Oda dolu",
-  "room.err.teams": "Takımlar 2'ye 2 olmalı"
+  "room.err.teams": "Takımlar 2'ye 2 olmalı",
+  "powers.buyN": "{n} adet",
+  "powers.stock": "Stokta: x{n} · Maçta kullandığında stoktan 1 düşer"
 }

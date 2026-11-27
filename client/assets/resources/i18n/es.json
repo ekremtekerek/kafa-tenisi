@@ -301,5 +301,7 @@
   "room.codeShort": "El código tiene 4 cifras",
   "room.err.notFound": "No hay sala con este código",
   "room.err.full": "La sala está llena",
-  "room.err.teams": "Los equipos deben ser 2 contra 2"
+  "room.err.teams": "Los equipos deben ser 2 contra 2",
+  "powers.buyN": "{n} uds.",
+  "powers.stock": "En stock: x{n} · Cada partido en que lo uses gasta 1"
 }

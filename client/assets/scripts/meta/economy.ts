@@ -70,9 +70,16 @@ export function cardPrice(rarity: number): number {
   return Math.ceil(c.price / c.cards);
 }
 
-/** Shop: this many copies of one power for POWER_PRICE coins. */
-export const POWER_BUNDLE = 5;
-export const POWER_PRICE = 600;
+/**
+ * Shop: copies of one power for coins. Copies are stock: one is used up each
+ * match the power is fired in (each power fires at most once per match).
+ * Bigger bundles are cheaper per copy.
+ */
+export const POWER_BUNDLES: readonly { n: number; price: number }[] = [
+  { n: 1, price: 150 },
+  { n: 5, price: 600 },
+  { n: 15, price: 1500 },
+];
 /** New players start with these powers (5 each) equipped. */
 export const STARTER_POWERS: readonly number[] = [POWER_IDS[0], POWER_IDS[2]];
 

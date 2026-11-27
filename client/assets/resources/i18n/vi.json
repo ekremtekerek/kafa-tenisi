@@ -301,5 +301,7 @@
   "room.codeShort": "Mã có 4 chữ số",
   "room.err.notFound": "Không có phòng với mã này",
   "room.err.full": "Phòng đã đầy",
-  "room.err.teams": "Hai đội phải là 2 đấu 2"
+  "room.err.teams": "Hai đội phải là 2 đấu 2",
+  "powers.buyN": "{n} cái",
+  "powers.stock": "Còn: x{n} · Mỗi trận bạn dùng sẽ trừ 1"
 }

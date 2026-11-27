@@ -301,5 +301,7 @@
   "room.codeShort": "Il codice ha 4 cifre",
   "room.err.notFound": "Nessuna stanza con questo codice",
   "room.err.full": "La stanza è piena",
-  "room.err.teams": "Le squadre devono essere 2 contro 2"
+  "room.err.teams": "Le squadre devono essere 2 contro 2",
+  "powers.buyN": "{n} pz",
+  "powers.stock": "Scorta: x{n} · Ogni partita in cui lo usi ne consuma 1"
 }

@@ -301,5 +301,7 @@
   "room.codeShort": "कोड 4 अंकों का है",
   "room.err.notFound": "इस कोड का कोई रूम नहीं",
   "room.err.full": "रूम भरा है",
-  "room.err.teams": "टीमें 2 बनाम 2 होनी चाहिए"
+  "room.err.teams": "टीमें 2 बनाम 2 होनी चाहिए",
+  "powers.buyN": "{n} नग",
+  "powers.stock": "स्टॉक: x{n} · जिस मैच में इस्तेमाल करें, 1 घटेगा"
 }

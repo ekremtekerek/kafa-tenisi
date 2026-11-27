@@ -301,5 +301,7 @@
   "room.codeShort": "The code has 4 digits",
   "room.err.notFound": "No room with this code",
   "room.err.full": "The room is full",
-  "room.err.teams": "Teams must be 2 vs 2"
+  "room.err.teams": "Teams must be 2 vs 2",
+  "powers.buyN": "{n} pcs",
+  "powers.stock": "In stock: x{n} · Each match you fire it uses 1"
 }

@@ -301,5 +301,7 @@
   "room.codeShort": "코드는 4자리예요",
   "room.err.notFound": "이 코드의 방이 없어요",
   "room.err.full": "방이 꽉 찼어요",
-  "room.err.teams": "팀은 2대2여야 해요"
+  "room.err.teams": "팀은 2대2여야 해요",
+  "powers.buyN": "{n}개",
+  "powers.stock": "보유: x{n} · 경기에서 쓸 때마다 1개 줄어요"
 }
