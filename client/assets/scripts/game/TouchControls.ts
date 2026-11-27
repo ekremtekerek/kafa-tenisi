@@ -137,7 +137,9 @@ export class TouchControls {
         const y0 = bottom + 110;
         const padL = Math.max(40, visibleW * 0.07);
         const step = ACT_HW * 2 + ACT_GAP;
-        const jumpX = right - padL - ACT_HW;
+        // The right thumb sits closer to its edge than the left one (asked for in play-tests).
+        const padR = Math.max(28, visibleW * 0.03);
+        const jumpX = right - padR - ACT_HW;
         switch (b.bit) {
           case In.LEFT: x = left + padL + MOVE_HW; y = y0; break;
           case In.RIGHT: x = left + padL + MOVE_HW * 3 + 10; y = y0; break;
