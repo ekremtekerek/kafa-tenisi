@@ -59,5 +59,14 @@ if (platform === 'android') {
     console.error('gradle assembleDebug: FAILED');
     process.exit(1);
   }
+  // A killed earlier build can leave stale asset intermediates: Gradle then
+  // "succeeds" with an APK that has no main.js (black screen on launch).
+  const apk = join(proj, 'build', 'kafa-tenisi', 'outputs', 'apk', 'debug', 'kafa-tenisi-debug.apk');
+  const z = spawnSync(join(JAVA_HOME, 'bin', 'jar.exe'), ['tf', apk], { encoding: 'utf8' });
+  if (!/(^|
+)assets/main.js/.test(z.stdout ?? '')) {
+    console.error('APK has no assets/main.js: delete client/build/android/proj/build/kafa-tenisi/intermediates and rebuild');
+    process.exit(1);
+  }
 }
 console.log(`build ${platform}: OK`);
