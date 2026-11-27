@@ -53,7 +53,7 @@ import { loadCharacterArt } from './character';
 import { loadCrowd } from './crowd';
 import { isShown, loadBackdrops, loadGameFont, loadUiFrames, makeNode, setShown } from './draw';
 import { MatchView, makeBackground, paintBackground } from './MatchView';
-import { type Profile, type ResultMode, applyReward, charLevel, daily, grantExtra, grantPrize, loadProfile, matchLoadout, recordMatch, rewardFor, spendPowers } from './profile';
+import { type Profile, type ResultMode, applyReward, charLevel, daily, finishArena, startArena, grantExtra, grantPrize, loadProfile, matchLoadout, recordMatch, rewardFor, spendPowers } from './profile';
 import { METER_MAX, POWER_IDS } from '../sim/powers';
 import { TouchControls } from './TouchControls';
 import { type Difficulty, HomeScreen } from './ui/HomeScreen';
@@ -63,6 +63,8 @@ import { CalendarPopup, CoachPopup, type PopupHost, QuestsPopup, WatchPopup, pri
 import { AchievementsPopup, CareerPopup, LeaguePopup, SeasonPopup } from './ui/ProgressPopups';
 import { PowersPopup } from './ui/PowersPopup';
 import { SettingsPopup } from './ui/SettingsPopup';
+import { ArenaPopup, CollectionPopup, EventPopup, MiniGamesPopup, NewsPopup } from './ui/ContentPopups';
+import { ARENA_RULES, ARENA_TIERS } from '../meta/content';
 import { PauseScreen } from './ui/PauseScreen';
 import { ResultScreen } from './ui/ResultScreen';
 import { Scoreboard } from './ui/Scoreboard';
@@ -135,6 +137,11 @@ export class GameRoot extends Component {
     career: CareerPopup;
     powers: PowersPopup;
     settings: SettingsPopup;
+    minigames: MiniGamesPopup;
+    event: EventPopup;
+    arena: ArenaPopup;
+    collection: CollectionPopup;
+    news: NewsPopup;
   };
   private ads!: TestAds;
   private audio!: Audio;
@@ -142,6 +149,8 @@ export class GameRoot extends Component {
   private lastReward: { coins: number; trophies: number } = { coins: 0, trophies: 0 };
   /** Powers equipped for the current match (charged at the end). */
   private myLoad: [number, number] = [0, 0];
+  /** Arena tier of the current match, -1 for a normal match. */
+  private arenaTier = -1;
   private search!: SearchScreen;
   private result!: ResultScreen;
   private pause!: PauseScreen;
@@ -228,6 +237,11 @@ export class GameRoot extends Component {
       career: () => this.popups.career.open(),
       powers: () => this.popups.powers.open(),
       settings: () => this.popups.settings.open(),
+      minigames: () => this.popups.minigames.open(),
+      event: () => this.popups.event.open(),
+      arena: () => this.popups.arena.open(),
+      collection: () => this.popups.collection.open(),
+      news: () => this.popups.news.open(),
     });
     const host: PopupHost = {
       profile: () => this.profile,
@@ -249,6 +263,11 @@ export class GameRoot extends Component {
       career: new CareerPopup(root, host),
       powers: new PowersPopup(root, host),
       settings: new SettingsPopup(root, host, APP_VERSION),
+      minigames: new MiniGamesPopup(root, host),
+      event: new EventPopup(root, host),
+      arena: new ArenaPopup(root, host, (tier) => this.startArenaMatch(tier)),
+      collection: new CollectionPopup(root, host),
+      news: new NewsPopup(root, host),
     };
     this.shop = new ShopScreen(root, () => this.goHome(), (r, fresh, id) => this.packOpen.open(this.profile, r, fresh, id));
     this.packOpen = new PackOpenScreen(root, () => {
@@ -358,7 +377,8 @@ export class GameRoot extends Component {
     this.myLoad = mode === 'bot' ? matchLoadout(p) : [0, 0];
     const r = (Date.now() >>> 3) % POWER_IDS.length;
     const botLoad: [number, number] = mode === 'bot' ? [POWER_IDS[r], POWER_IDS[(r + 1 + ((Date.now() >>> 7) % (POWER_IDS.length - 1))) % POWER_IDS.length]] : [0, 0];
-    resetMatch(this.state, sa, sb, this.myLoad, botLoad);
+    const rules = this.arenaTier >= 0 ? { ticks: ARENA_RULES.seconds * TICK_RATE, target: ARENA_RULES.target } : undefined;
+    resetMatch(this.state, sa, sb, this.myLoad, botLoad, rules);
     this.touch.setPowers(this.myLoad, this.visW, this.visH);
     this.prev.set(this.state);
     this.showWorld();
@@ -374,6 +394,14 @@ export class GameRoot extends Component {
 
   private myCard(): PlayerCard {
     return { name: this.profile.name, trophies: this.profile.trophies, look: this.profile.look, lvl: charLevel(this.profile, this.profile.look), form: this.profile.form ?? '', pw: matchLoadout(this.profile) };
+  }
+
+  /** Arena challenge: uses a ticket, then a short first-to-4 match vs the tier's bot. */
+  private startArenaMatch(tier: number): void {
+    if (!startArena(this.profile)) return;
+    this.arenaTier = tier;
+    this.difficulty = ARENA_TIERS[tier].bot;
+    this.startOffline('bot');
   }
 
   private startOnline(): void {
@@ -601,6 +629,12 @@ export class GameRoot extends Component {
     this.audio.play(mode === 'local' || won ? 'win' : 'lose');
     const reward = mode === 'local' ? null : applyReward(this.profile, rewardFor(mode, won, this.difficulty), mode, won);
     this.lastReward = { coins: reward?.coins ?? 0, trophies: reward?.trophies ?? 0 };
+    // Arena: tokens for a win; the title tells the challenge result.
+    if (this.arenaTier >= 0) {
+      const gained = finishArena(this.profile, this.arenaTier, won);
+      title = won ? t('arena.win', { n: gained }) : t('arena.lose');
+      this.arenaTier = -1;
+    }
     // Daily quests + win streak.
     const mySeat = mode === 'online' && this.online ? this.online.seat : 0;
     const myPoints = mySeat === 0 ? this.cur[S_SCORE_A] : this.cur[S_SCORE_B];

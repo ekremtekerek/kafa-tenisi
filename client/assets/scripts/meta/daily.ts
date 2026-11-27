@@ -31,6 +31,10 @@ export interface DailyState {
   videos: number;
   chestOpened: boolean;
   freePacks: number;
+  /** Mini games today (absent in older saves = 0 / false). */
+  wheelFree?: boolean;
+  wheelAds?: number;
+  scratches?: number;
 }
 
 export interface LoginState {

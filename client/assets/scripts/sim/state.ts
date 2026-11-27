@@ -59,6 +59,8 @@ export const S_POINT_REASON = 15;
 // --- Ball block (contiguous so the same integrator runs on a scratch buffer) ------
 /** Last power fired this tick: player * 16 + power id (0 = none). */
 export const S_POWER_EV = 21;
+/** Points needed to win this match (0 = POINTS_TO_WIN). */
+export const S_TARGET = 22;
 export const S_BALL = 16;
 export const B_X = 0;
 export const B_Y = 1;

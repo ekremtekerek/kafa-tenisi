@@ -92,6 +92,7 @@ import {
   P_USES,
   P_USES2,
   S_POWER_EV,
+  S_TARGET,
   P_JMP,
   P_PWR,
   P_SIZE,
@@ -133,9 +134,14 @@ const TOUCH_GAP_MAX = 1 << 20;
  */
 /** Two equipped super powers per player (ids from sim/powers.ts). */
 export type Loadout = readonly [number, number];
+/** Match rules (arena challenges use shorter, lower-target matches). */
+export interface Rules {
+  ticks: number;
+  target: number;
+}
 const NO_POWERS: Loadout = [0, 0];
 
-export function resetMatch(s: Int32Array, statsA: Stats = BASE_STATS, statsB: Stats = BASE_STATS, loadA: Loadout = NO_POWERS, loadB: Loadout = NO_POWERS): void {
+export function resetMatch(s: Int32Array, statsA: Stats = BASE_STATS, statsB: Stats = BASE_STATS, loadA: Loadout = NO_POWERS, loadB: Loadout = NO_POWERS, rules?: Rules): void {
   s.fill(0);
   for (const [p, st] of [
     [0, statsA],
@@ -151,7 +157,8 @@ export function resetMatch(s: Int32Array, statsA: Stats = BASE_STATS, statsB: St
     s[o + P_PW2] = validPower(ld[1]);
     s[o + P_METER] = s[o + P_PW1] || s[o + P_PW2] ? METER_START : 0;
   }
-  s[S_TIME_LEFT] = MATCH_TICKS;
+  s[S_TIME_LEFT] = rules?.ticks ?? MATCH_TICKS;
+  s[S_TARGET] = rules?.target ?? POINTS_TO_WIN;
   s[S_WINNER] = -1;
   s[S_LAST_TOUCHER] = -1;
   s[S_POINT_WINNER] = -1;
@@ -428,7 +435,7 @@ function awardPoint(s: Int32Array, winner: number, reason: number): void {
   s[S_POINT_REASON] = reason;
   s[S_SERVER] = 1 - winner;
   s[S_EVENTS] |= Ev.POINT;
-  if (s[S_SCORE_A + winner] >= POINTS_TO_WIN || s[S_GOLDEN] === 1) {
+  if (s[S_SCORE_A + winner] >= s[S_TARGET] || s[S_GOLDEN] === 1) {
     endMatch(s, winner, reason);
     return;
   }

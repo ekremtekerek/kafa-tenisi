@@ -20,14 +20,14 @@ import { Popup, type PopupHost, prizeLook } from './DailyPopups';
 import { Kit, Tones, block, caption, textButton } from './kit';
 import { type UiButton, progressBar } from './widgets';
 
-type TileState = 'locked' | 'ready' | 'done';
+export type TileState = 'locked' | 'ready' | 'done';
 
 const TW = 150;
 const TH = 190;
 const PER_PAGE = 6;
 
 /** One reward tile: header text, prize art, state (lock / glow / tick). */
-class Tile {
+export class Tile {
   readonly node: Node;
   private readonly head: Label;
   private readonly art: Node;
@@ -97,14 +97,14 @@ function arrows(p: Popup & { group: Popup['group'] }, parent: Node, y: number, s
   return [l, r];
 }
 
-interface RoadItem {
+export interface RoadItem {
   head: string;
   prize: Prize;
   state: TileState;
 }
 
 /** A horizontal reward road (league tiers, career): pages of tiles + one claim button. */
-abstract class RoadPopup extends Popup {
+export abstract class RoadPopup extends Popup {
   private readonly tiles: Tile[] = [];
   private readonly claimBtn: UiButton;
   protected readonly info: Label;

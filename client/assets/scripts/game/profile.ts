@@ -1,6 +1,7 @@
 import { sys } from 'cc';
 import { type DailyState, type LoginState, type Prize, type QuestId, dayKey, progressQuest, rollDaily, streakWin } from '../meta/daily';
 import { ACHIEVEMENTS, CAREER, LEAGUES, type SeasonState, type StatKey, achievementPrize, leagueOf, rollSeason, seasonPoints } from '../meta/progress';
+import { ARENA_TICKETS, ARENA_TIERS, type ArenaState, COLLECTIONS, type EventState, rollArena, rollEvent } from '../meta/content';
 import { COIN_BUNDLES, PACKS, POWER_BUNDLE, POWER_PRICE, type PackResult, STARTER_POWERS, openPack, rngFrom } from '../meta/economy';
 import { validPower } from '../sim/powers';
 import { MAX_LEVEL, ROSTER, cardsToUpgrade, clampLevel, coinsToUpgrade, powerOf, statsFor } from '../sim/roster';
@@ -50,6 +51,10 @@ export interface Profile {
   loadout?: [number, number];
   /** Sound, music, vibration toggles. */
   sound?: { sfx: boolean; music: boolean; vibration: boolean };
+  event?: EventState;
+  arena?: ArenaState;
+  /** Collection indices already rewarded. */
+  collections?: number[];
 }
 
 export interface Reward {
@@ -243,6 +248,7 @@ export function recordMatch(p: Profile, mode: ResultMode, won: boolean, myPoints
   counters(p).points += myPoints;
   season(p).points += seasonPoints(mode, won);
   if (mode === 'online') progressQuest(d, 'online');
+  weeklyEvent(p).matches++;
   let prize: Prize | null = null;
   if (won) {
     progressQuest(d, 'win');
@@ -400,6 +406,49 @@ export function buyPower(p: Profile, id: number): boolean {
   addPowers(p, id, POWER_BUNDLE);
   saveProfile(p);
   return true;
+}
+
+export function weeklyEvent(p: Profile, now = Date.now()): EventState {
+  p.event = rollEvent(p.event, now);
+  return p.event;
+}
+
+export function arena(p: Profile, now = Date.now()): ArenaState {
+  p.arena = rollArena(p.arena, season(p, now).id, dayKey(now));
+  return p.arena;
+}
+
+export function arenaTicketsLeft(p: Profile): number {
+  return Math.max(0, ARENA_TICKETS - arena(p).ticketsUsed);
+}
+
+/** Uses a ticket; false when none are left today. */
+export function startArena(p: Profile): boolean {
+  if (arenaTicketsLeft(p) <= 0) return false;
+  arena(p).ticketsUsed++;
+  saveProfile(p);
+  return true;
+}
+
+/** Arena result: tokens for a win at this tier. Returns tokens gained. */
+export function finishArena(p: Profile, tier: number, won: boolean): number {
+  const gain = won ? ARENA_TIERS[tier]?.tokens ?? 0 : 0;
+  arena(p).tokens += gain;
+  saveProfile(p);
+  return gain;
+}
+
+/** Is collection i complete (every character owned at its level)? */
+export function collectionDone(p: Profile, i: number): boolean {
+  const c = COLLECTIONS[i];
+  return !!c && c.looks.every((l) => owns(p, l) && charLevel(p, l) >= c.minLevel);
+}
+
+export function claimCollection(p: Profile, i: number): Prize | null {
+  if (!collectionDone(p, i) || (p.collections ?? []).includes(i)) return null;
+  p.collections = (p.collections ?? []).concat(i);
+  saveProfile(p);
+  return COLLECTIONS[i].prize;
 }
 
 export function saveProfile(p: Profile): void {

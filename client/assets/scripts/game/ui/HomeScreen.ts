@@ -4,7 +4,9 @@ import { FP, HEAD_OY } from '../../sim/constants';
 import { type CharacterNodes, Looks, makeCharacter, makeHead } from '../character';
 import { type IconName, backdrop, hex, icon, makeGraphics, makeNode, setShown } from '../draw';
 import { paintLobby } from '../lobby';
-import { type Profile, claimableAchievement, claimableCareer, claimableLeague, daily, login, season, xpForLevel } from '../profile';
+import { COLLECTIONS, EVENT_STEPS } from '../../meta/content';
+import { arenaBadge } from './ContentPopups';
+import { type Profile, collectionDone, weeklyEvent, claimableAchievement, claimableCareer, claimableLeague, daily, login, season, xpForLevel } from '../profile';
 import { tiersReached } from '../../meta/progress';
 import { type Frame, Screen, popIn, pulse } from './screen';
 import { Kit, Tones, badge, block, caption, ctaButton, currencyPill, roundButton, slateButton, textButton } from './kit';
@@ -30,6 +32,11 @@ export interface HomeActions {
   career(): void;
   powers(): void;
   settings(): void;
+  minigames(): void;
+  event(): void;
+  arena(): void;
+  collection(): void;
+  news(): void;
 }
 
 // Sizes in design px (1080 high). Proportions follow the genre's lobby.
@@ -78,7 +85,7 @@ export class HomeScreen extends Screen {
   private readonly toast: Label;
   private difficulty: Difficulty = 'normal';
   private streakChecks: Node[] = [];
-  private badges!: Record<'calendar' | 'watch' | 'quests' | 'coach' | 'career' | 'medal' | 'league' | 'season', Node>;
+  private badges!: Record<'calendar' | 'watch' | 'quests' | 'coach' | 'career' | 'medal' | 'league' | 'season' | 'event' | 'arena' | 'mini' | 'coll', Node>;
   private time = 0;
 
   constructor(parent: Node, actions: HomeActions) {
@@ -126,8 +133,8 @@ export class HomeScreen extends Screen {
 
     // Left: offers. Right: rewards and social.
     const side = (name: IconName, key: string, go: () => void = soon) => slateButton(this.group, this.root, name, t(key), SIDE_W, SIDE_H, go, 96, 26);
-    this.leftCol.push(side('noads', 'lobby.noAds'), side('crown', 'lobby.clubCard'), side('shop', 'tab.shop', () => actions.shop()));
-    this.rightCol.push(side('calendar', 'lobby.daily', () => actions.calendar()), side('video', 'lobby.watch', () => actions.watch()), side('news', 'lobby.news'), side('chat', 'lobby.social'));
+    this.leftCol.push(side('noads', 'lobby.noAds'), side('crown', 'lobby.clubCard'), side('shop', 'tab.shop', () => actions.shop()), side('event', 'lobby.event', () => actions.event()), side('arena', 'arena.title', () => actions.arena()));
+    this.rightCol.push(side('calendar', 'lobby.daily', () => actions.calendar()), side('video', 'lobby.watch', () => actions.watch()), side('news', 'lobby.news', () => actions.news()), side('chat', 'lobby.social'));
 
     // Mode cards: practice vs bot (big), local 2P and event (small).
     this.modeCard = this.makeModeCard(() => actions.bot(this.difficulty));
@@ -155,7 +162,7 @@ export class HomeScreen extends Screen {
       ['album', 'tab.collection'],
       ['career', 'tab.career'],
     ];
-    const go: Partial<Record<IconName, () => void>> = { cards: () => actions.characters(), quests: () => actions.quests(), coach: () => actions.coach(), career: () => actions.career(), powers: () => actions.powers() };
+    const go: Partial<Record<IconName, () => void>> = { cards: () => actions.characters(), quests: () => actions.quests(), coach: () => actions.coach(), career: () => actions.career(), powers: () => actions.powers(), wheel: () => actions.minigames(), album: () => actions.collection() };
     for (const [n, key] of sys) this.bar.push(slateButton(this.group, this.root, n, t(key), BAR_W, BAR_H, go[n] ?? soon, 104, 26));
     // Real badges: something waiting to be collected.
     this.badges = {
@@ -167,6 +174,10 @@ export class HomeScreen extends Screen {
       medal: badge(this.rounds[1].face, ROUND / 2 - 4, ROUND / 2 - 4, '!', Kit.alert, 34),
       league: badge(this.trophies.node, 110, PILL_H / 2, '!', Kit.alert, 34),
       season: badge(this.smallCards[1].face, (CARD_W - 20) / 4 - 10, SMALL_H / 2 - 6, '!'),
+      event: badge(this.leftCol[3].face, SIDE_W / 2 - 8, SIDE_H / 2 - 4, '!'),
+      arena: badge(this.leftCol[4].face, SIDE_W / 2 - 8, SIDE_H / 2 - 4, '!'),
+      mini: badge(this.bar[3].face, BAR_W / 2 - 10, BAR_H / 2 - 6, '!'),
+      coll: badge(this.bar[6].face, BAR_W / 2 - 10, BAR_H / 2 - 6, '!'),
     };
 
     this.toast = caption(this.root, '', 40, 900, Kit.amber);
@@ -250,6 +261,11 @@ export class HomeScreen extends Screen {
     setShown(this.badges.career, claimableCareer(p));
     setShown(this.badges.medal, claimableAchievement(p) >= 0);
     setShown(this.badges.league, claimableLeague(p) >= 0);
+    const ev = weeklyEvent(p);
+    setShown(this.badges.event, !!EVENT_STEPS[ev.claimed] && ev.matches >= EVENT_STEPS[ev.claimed].matches);
+    setShown(this.badges.arena, arenaBadge(p));
+    setShown(this.badges.mini, !d.wheelFree);
+    setShown(this.badges.coll, COLLECTIONS.some((_, i) => collectionDone(p, i) && !(p.collections ?? []).includes(i)));
     const ss = season(p);
     setShown(this.badges.season, ss.free < tiersReached(ss) || (ss.hasPremium && ss.premium < tiersReached(ss)));
     if (p.look !== this.heroLook) {
@@ -315,7 +331,7 @@ export class HomeScreen extends Screen {
 
     // Side columns.
     const colTop = f.top - 190 * k;
-    const step = (SIDE_H + 46) * k;
+    const step = (SIDE_H + 28) * k;
     this.leftCol.forEach((b, i) => {
       b.node.setScale(k, k);
       b.node.setPosition(f.left + (SIDE_W / 2 + 18) * k, colTop - i * step);
