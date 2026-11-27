@@ -75,5 +75,11 @@
   "chars.needCards": "Cartas insuficientes",
   "chars.needCoins": "Moedas insuficientes",
   "chars.unlockHint": "Sai em pacotes de cartas",
-  "chars.levelUp": "Subiu de nível!"
+  "chars.levelUp": "Subiu de nível!",
+  "search.title": "Procurando rival",
+  "search.eta": "Espera estimada: {s} s",
+  "vs.loading": "Carregando partida",
+  "ad.test": "Anúncio de teste",
+  "ad.recover": "Recupere os troféus",
+  "hud.go": "Já!"
 }

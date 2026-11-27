@@ -91,6 +91,8 @@ export const MAX_TOUCHES = 3;
 /** A contact counts as a new touch only if the player was apart from the ball this many ticks. */
 export const TOUCH_GAP_TICKS = 6;
 export const READY_TICKS = 45;
+/** The very first serve waits longer: the 3-2-1 kick-off countdown. */
+export const KICKOFF_TICKS = 180;
 export const POINT_PAUSE_TICKS = 80;
 export const SERVE_Y = 330 * FP;
 export const SERVE_OFFSET_X = 70 * FP;

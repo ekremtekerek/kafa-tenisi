@@ -75,5 +75,11 @@
   "chars.needCards": "Za mało kart",
   "chars.needCoins": "Za mało monet",
   "chars.unlockHint": "Do zdobycia w paczkach",
-  "chars.levelUp": "Nowy poziom!"
+  "chars.levelUp": "Nowy poziom!",
+  "search.title": "Szukanie rywala",
+  "search.eta": "Szacowany czas: {s} s",
+  "vs.loading": "Ładowanie meczu",
+  "ad.test": "Reklama testowa",
+  "ad.recover": "Odzyskaj puchary",
+  "hud.go": "Start!"
 }

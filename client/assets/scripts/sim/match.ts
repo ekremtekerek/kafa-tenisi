@@ -39,6 +39,7 @@ import {
   POINTS_TO_WIN,
   POINT_PAUSE_TICKS,
   READY_TICKS,
+  KICKOFF_TICKS,
   SERVE_OFFSET_X,
   SERVE_Y,
   START_X_A,
@@ -122,6 +123,7 @@ export function resetMatch(s: Int32Array, statsA: Stats = BASE_STATS, statsB: St
   s[S_POINT_WINNER] = -1;
   s[S_SERVER] = 0;
   resetRally(s);
+  s[S_PHASE_TIMER] = KICKOFF_TICKS;
 }
 
 function resetRally(s: Int32Array): void {

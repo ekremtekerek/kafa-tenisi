@@ -75,5 +75,11 @@
   "chars.needCards": "Мало карт",
   "chars.needCoins": "Мало монет",
   "chars.unlockHint": "Выпадает из наборов",
-  "chars.levelUp": "Новый уровень!"
+  "chars.levelUp": "Новый уровень!",
+  "search.title": "Поиск соперника",
+  "search.eta": "Ожидание: ~{s} с",
+  "vs.loading": "Загрузка матча",
+  "ad.test": "Тестовая реклама",
+  "ad.recover": "Вернуть кубки",
+  "hud.go": "Старт!"
 }

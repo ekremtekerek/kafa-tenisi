@@ -75,5 +75,11 @@
   "chars.needCards": "Замало карт",
   "chars.needCoins": "Замало монет",
   "chars.unlockHint": "Випадає з наборів",
-  "chars.levelUp": "Новий рівень!"
+  "chars.levelUp": "Новий рівень!",
+  "search.title": "Пошук суперника",
+  "search.eta": "Очікування: ~{s} с",
+  "vs.loading": "Завантаження матчу",
+  "ad.test": "Тестова реклама",
+  "ad.recover": "Повернути кубки",
+  "hud.go": "Старт!"
 }

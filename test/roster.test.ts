@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { KICKOFF_TICKS } from '../client/assets/scripts/sim/constants';
 import { In } from '../client/assets/scripts/sim/input';
 import { resetMatch, step } from '../client/assets/scripts/sim/match';
 import { MAX_LEVEL, ROSTER, cardsToUpgrade, coinsToUpgrade, powerOf, statsFor } from '../client/assets/scripts/sim/roster';
 import { P_SIZE, P_X, P_Y, createState, hashState, playerBase } from '../client/assets/scripts/sim/state';
 
-const READY = 200; // ticks to get past the serve countdown in all tests
+// Ticks to get past the kick-off countdown.
+const READY = KICKOFF_TICKS + 2;
 
 function run(statsA = statsFor(0, 1), statsB = statsFor(0, 1), inputA = 0, ticks = 60): Int32Array {
   const s = createState();
@@ -42,7 +44,7 @@ test('stats are part of the state: different stats, different hash; same stats, 
 });
 
 test('speed stat: a faster character covers more ground', () => {
-  const ticks = READY + 40;
+  const ticks = 20; // before either reaches the net
   const slow = run({ spd: 90, jmp: 100, pwr: 100, size: 100 }, undefined, In.RIGHT, ticks);
   const fast = run({ spd: 110, jmp: 100, pwr: 100, size: 100 }, undefined, In.RIGHT, ticks);
   assert.ok(fast[playerBase(0) + P_X] > slow[playerBase(0) + P_X]);

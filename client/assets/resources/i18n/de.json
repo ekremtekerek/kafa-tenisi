@@ -75,5 +75,11 @@
   "chars.needCards": "Zu wenige Karten",
   "chars.needCoins": "Zu wenige Münzen",
   "chars.unlockHint": "In Kartenpacks zu finden",
-  "chars.levelUp": "Level up!"
+  "chars.levelUp": "Level up!",
+  "search.title": "Gegner wird gesucht",
+  "search.eta": "Geschätzte Wartezeit: {s} s",
+  "vs.loading": "Match lädt",
+  "ad.test": "Testwerbung",
+  "ad.recover": "Pokale zurückholen",
+  "hud.go": "Los!"
 }

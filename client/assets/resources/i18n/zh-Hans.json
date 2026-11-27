@@ -75,5 +75,11 @@
   "chars.needCards": "卡牌不足",
   "chars.needCoins": "金币不足",
   "chars.unlockHint": "可从卡包获得",
-  "chars.levelUp": "升级了！"
+  "chars.levelUp": "升级了！",
+  "search.title": "正在寻找对手",
+  "search.eta": "预计等待：{s}秒",
+  "vs.loading": "比赛加载中",
+  "ad.test": "测试广告",
+  "ad.recover": "赢回奖杯",
+  "hud.go": "开始！"
 }

@@ -75,5 +75,11 @@
   "chars.needCards": "Carte insufficienti",
   "chars.needCoins": "Monete insufficienti",
   "chars.unlockHint": "Si trova nei pacchetti",
-  "chars.levelUp": "Livello su!"
+  "chars.levelUp": "Livello su!",
+  "search.title": "Ricerca avversario",
+  "search.eta": "Attesa stimata: {s} s",
+  "vs.loading": "Caricamento partita",
+  "ad.test": "Pubblicità di prova",
+  "ad.recover": "Riprendi i trofei",
+  "hud.go": "Via!"
 }

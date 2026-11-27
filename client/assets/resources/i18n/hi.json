@@ -75,5 +75,11 @@
   "chars.needCards": "कार्ड कम हैं",
   "chars.needCoins": "सिक्के कम हैं",
   "chars.unlockHint": "कार्ड पैक में मिलता है",
-  "chars.levelUp": "लेवल अप!"
+  "chars.levelUp": "लेवल अप!",
+  "search.title": "विरोधी खोजा जा रहा है",
+  "search.eta": "अनुमानित समय: {s} से.",
+  "vs.loading": "मैच लोड हो रहा है",
+  "ad.test": "टेस्ट विज्ञापन",
+  "ad.recover": "ट्रॉफी वापस जीतें",
+  "hud.go": "शुरू!"
 }

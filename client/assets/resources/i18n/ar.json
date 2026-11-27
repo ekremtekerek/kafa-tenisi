@@ -75,5 +75,11 @@
   "chars.needCards": "البطاقات غير كافية",
   "chars.needCoins": "العملات غير كافية",
   "chars.unlockHint": "يوجد في حزم البطاقات",
-  "chars.levelUp": "مستوى جديد!"
+  "chars.levelUp": "مستوى جديد!",
+  "search.title": "البحث عن خصم",
+  "search.eta": "الانتظار المتوقع: {s} ث",
+  "vs.loading": "تحميل المباراة",
+  "ad.test": "إعلان تجريبي",
+  "ad.recover": "استعد الكؤوس",
+  "hud.go": "انطلق!"
 }

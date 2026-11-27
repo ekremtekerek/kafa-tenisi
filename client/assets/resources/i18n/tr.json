@@ -75,5 +75,11 @@
   "chars.needCards": "Kart yetersiz",
   "chars.needCoins": "Altın yetersiz",
   "chars.unlockHint": "Kart paketlerinden çıkar",
-  "chars.levelUp": "Seviye atladı!"
+  "chars.levelUp": "Seviye atladı!",
+  "search.title": "Rakip Bulunuyor",
+  "search.eta": "Tahmini eşleşme süresi: {s} sn",
+  "vs.loading": "Maç Yükleniyor",
+  "ad.test": "Test reklamı",
+  "ad.recover": "Kupaları Geri Kazan",
+  "hud.go": "Başla!"
 }

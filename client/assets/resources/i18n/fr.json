@@ -75,5 +75,11 @@
   "chars.needCards": "Pas assez de cartes",
   "chars.needCoins": "Pas assez de pièces",
   "chars.unlockHint": "Dans les paquets de cartes",
-  "chars.levelUp": "Niveau supérieur !"
+  "chars.levelUp": "Niveau supérieur !",
+  "search.title": "Recherche d'adversaire",
+  "search.eta": "Attente estimée : {s} s",
+  "vs.loading": "Chargement du match",
+  "ad.test": "Pub de test",
+  "ad.recover": "Récupère tes trophées",
+  "hud.go": "Go !"
 }

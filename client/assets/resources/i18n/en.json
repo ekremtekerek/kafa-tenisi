@@ -75,5 +75,11 @@
   "chars.needCards": "Not enough cards",
   "chars.needCoins": "Not enough coins",
   "chars.unlockHint": "Found in card packs",
-  "chars.levelUp": "Level up!"
+  "chars.levelUp": "Level up!",
+  "search.title": "Finding Opponent",
+  "search.eta": "Estimated wait: {s}s",
+  "vs.loading": "Loading Match",
+  "ad.test": "Test ad",
+  "ad.recover": "Win Back Trophies",
+  "hud.go": "Go!"
 }

@@ -75,5 +75,11 @@
   "chars.needCards": "カード不足",
   "chars.needCoins": "コイン不足",
   "chars.unlockHint": "カードパックで入手",
-  "chars.levelUp": "レベルアップ！"
+  "chars.levelUp": "レベルアップ！",
+  "search.title": "対戦相手を検索中",
+  "search.eta": "予想待ち時間：{s}秒",
+  "vs.loading": "試合を読み込み中",
+  "ad.test": "テスト広告",
+  "ad.recover": "トロフィーを取り戻す",
+  "hud.go": "スタート！"
 }

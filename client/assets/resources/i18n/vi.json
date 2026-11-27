@@ -75,5 +75,11 @@
   "chars.needCards": "Thiếu thẻ",
   "chars.needCoins": "Thiếu xu",
   "chars.unlockHint": "Có trong gói thẻ",
-  "chars.levelUp": "Lên cấp!"
+  "chars.levelUp": "Lên cấp!",
+  "search.title": "Đang tìm đối thủ",
+  "search.eta": "Chờ khoảng: {s} giây",
+  "vs.loading": "Đang tải trận",
+  "ad.test": "Quảng cáo thử",
+  "ad.recover": "Lấy lại cúp",
+  "hud.go": "Bắt đầu!"
 }

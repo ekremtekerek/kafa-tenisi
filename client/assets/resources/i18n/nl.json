@@ -75,5 +75,11 @@
   "chars.needCards": "Te weinig kaarten",
   "chars.needCoins": "Te weinig munten",
   "chars.unlockHint": "Zit in kaartpakketten",
-  "chars.levelUp": "Level omhoog!"
+  "chars.levelUp": "Level omhoog!",
+  "search.title": "Tegenstander zoeken",
+  "search.eta": "Geschatte wachttijd: {s} s",
+  "vs.loading": "Wedstrijd laden",
+  "ad.test": "Testadvertentie",
+  "ad.recover": "Win bekers terug",
+  "hud.go": "Start!"
 }

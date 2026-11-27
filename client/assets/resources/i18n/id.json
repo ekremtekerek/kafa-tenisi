@@ -75,5 +75,11 @@
   "chars.needCards": "Kartu kurang",
   "chars.needCoins": "Koin kurang",
   "chars.unlockHint": "Ada di paket kartu",
-  "chars.levelUp": "Naik level!"
+  "chars.levelUp": "Naik level!",
+  "search.title": "Mencari Lawan",
+  "search.eta": "Perkiraan tunggu: {s} dtk",
+  "vs.loading": "Memuat Pertandingan",
+  "ad.test": "Iklan uji",
+  "ad.recover": "Rebut Kembali Trofi",
+  "hud.go": "Mulai!"
 }

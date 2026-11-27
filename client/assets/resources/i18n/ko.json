@@ -75,5 +75,11 @@
   "chars.needCards": "카드 부족",
   "chars.needCoins": "코인 부족",
   "chars.unlockHint": "카드 팩에서 획득",
-  "chars.levelUp": "레벨 업!"
+  "chars.levelUp": "레벨 업!",
+  "search.title": "상대 찾는 중",
+  "search.eta": "예상 대기: {s}초",
+  "vs.loading": "경기 불러오는 중",
+  "ad.test": "테스트 광고",
+  "ad.recover": "트로피 되찾기",
+  "hud.go": "시작!"
 }

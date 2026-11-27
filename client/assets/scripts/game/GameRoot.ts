@@ -16,6 +16,7 @@ import {
   input,
   profiler,
   sys,
+  tween,
   view,
 } from 'cc';
 import { currentIsRtl, initI18n, t } from '../i18n/i18n';
@@ -23,7 +24,7 @@ import { serverUrl } from '../net/config';
 import { OnlineMatch, type OnlineStatus } from '../net/online';
 import type { PlayerCard } from '../net/protocol';
 import { Bot, BotLevels } from '../sim/bot';
-import { TICK_RATE } from '../sim/constants';
+import { READY_TICKS, TICK_RATE } from '../sim/constants';
 import { In } from '../sim/input';
 import { resetMatch, step } from '../sim/match';
 import { BASE_STATS, ROSTER, statsFor } from '../sim/roster';
@@ -34,6 +35,7 @@ import {
   S_EVENTS,
   S_GOLDEN,
   S_PHASE,
+  S_PHASE_TIMER,
   S_POINT_REASON,
   S_SCORE_A,
   S_SCORE_B,
@@ -43,9 +45,9 @@ import {
 } from '../sim/state';
 import { loadCharacterArt } from './character';
 import { loadCrowd } from './crowd';
-import { isShown, label, loadBackdrops, loadGameFont, loadUiFrames, makeNode, setShown } from './draw';
+import { isShown, loadBackdrops, loadGameFont, loadUiFrames, makeNode, setShown } from './draw';
 import { MatchView, makeBackground, paintBackground } from './MatchView';
-import { type Profile, type ResultMode, applyReward, charLevel, loadProfile, rewardFor } from './profile';
+import { type Profile, type ResultMode, applyReward, charLevel, grantExtra, loadProfile, rewardFor } from './profile';
 import { TouchControls } from './TouchControls';
 import { type Difficulty, HomeScreen } from './ui/HomeScreen';
 import { CharactersScreen } from './ui/CharactersScreen';
@@ -54,9 +56,9 @@ import { ResultScreen } from './ui/ResultScreen';
 import { Scoreboard } from './ui/Scoreboard';
 import { type Frame, type Screen } from './ui/screen';
 import { SearchScreen } from './ui/SearchScreen';
-import { Theme } from './ui/theme';
+import { Kit, caption } from './ui/kit';
+import { TestAds } from './ads';
 import { Confetti } from './fx';
-import { popIn } from './ui/screen';
 import { text } from './ui/widgets';
 
 const { ccclass } = _decorator;
@@ -104,6 +106,9 @@ export class GameRoot extends Component {
   private pauseBtn!: Node;
   private home!: HomeScreen;
   private chars!: CharactersScreen;
+  private ads!: TestAds;
+  /** Extra reward waiting for the ad on the result screen. */
+  private lastReward: { coins: number; trophies: number } = { coins: 0, trophies: 0 };
   private search!: SearchScreen;
   private result!: ResultScreen;
   private pause!: PauseScreen;
@@ -159,7 +164,7 @@ export class GameRoot extends Component {
 
     this.hud = makeNode('Hud', root);
     this.board = new Scoreboard(this.hud);
-    this.message = label('Message', this.hud, '', { size: 58, color: Theme.yellow, outline: Theme.ink, outlineWidth: 7 });
+    this.message = caption(this.hud, '', 96, 1100, Kit.amber);
     this.pauseBtn = makeNode('Pause', this.hud, 84, 84);
     text('Glyph', this.pauseBtn, 'II', 42);
     this.touch = new TouchControls(root);
@@ -179,14 +184,17 @@ export class GameRoot extends Component {
     });
     this.chars = new CharactersScreen(root, () => this.goHome());
     this.search = new SearchScreen(root, () => this.goHome());
-    this.result = new ResultScreen(
-      root,
-      () => (this.mode === 'online' ? this.startOnline() : this.startOffline(this.mode)),
-      () => this.goHome(),
-    );
+    this.result = new ResultScreen(root, {
+      home: () => this.goHome(),
+      rematch: () => (this.mode === 'online' ? this.startOnline() : this.startOffline(this.mode)),
+      play: () => this.startOnline(),
+      watchAd: (kind) => this.watchAd(kind),
+    });
     this.pause = new PauseScreen(root, () => this.setPaused(false), () => this.goHome());
     // Topmost first for touch routing.
     this.screens = [this.pause, this.result, this.search, this.chars, this.home];
+    // Topmost overlay: test rewarded ads (until AdMob, roadmap step 11).
+    this.ads = new TestAds(root);
     this.relayout(true);
   }
 
@@ -277,7 +285,7 @@ export class GameRoot extends Component {
   }
 
   private myCard(): PlayerCard {
-    return { name: this.profile.name, trophies: this.profile.trophies, look: this.profile.look, lvl: charLevel(this.profile, this.profile.look) };
+    return { name: this.profile.name, trophies: this.profile.trophies, look: this.profile.look, lvl: charLevel(this.profile, this.profile.look), form: this.profile.form ?? '' };
   }
 
   private startOnline(): void {
@@ -385,6 +393,8 @@ export class GameRoot extends Component {
   update(dt: number): void {
     if (!this.ready) return;
     this.relayout();
+    this.ads.update(dt);
+    if (this.ads.active) return;
 
     if (this.home.visible) {
       this.home.update(dt);
@@ -462,6 +472,9 @@ export class GameRoot extends Component {
     this.message.string = '';
     const mode: ResultMode = this.mode;
     const reward = mode === 'local' ? null : applyReward(this.profile, rewardFor(mode, won, this.difficulty), mode, won);
+    this.lastReward = { coins: reward?.coins ?? 0, trophies: reward?.trophies ?? 0 };
+    const myName = this.profile.name;
+    const oppName = this.online ? this.online.opponent.name : mode === 'bot' ? t(`diff.${this.difficulty}`) : '2';
     const seat = this.online?.seat ?? 0;
     const me = this.profile.look;
     const opp = this.online ? this.oppLook(this.online.opponent) : 1;
@@ -472,9 +485,22 @@ export class GameRoot extends Component {
       scoreB: this.cur[S_SCORE_B],
       lookA: mode === 'online' && seat === 1 ? opp : me,
       lookB: mode === 'online' ? (seat === 1 ? me : opp) : mode === 'bot' ? (me + 1) % ROSTER.length : 1,
+      nameA: mode === 'local' ? '1' : mode === 'online' && seat === 1 ? oppName : myName,
+      nameB: mode === 'local' ? '2' : mode === 'online' && seat === 1 ? myName : oppName,
       reward,
     });
     this.closeOnline();
+  }
+
+/** Rewarded ad from the result screen: doubles the coins or wins back the trophies. */
+  private async watchAd(kind: 'double' | 'recover'): Promise<boolean> {
+    const ok = await this.ads.showRewarded(kind);
+    if (!ok) return false;
+    const r = this.lastReward;
+    if (kind === 'double') grantExtra(this.profile, r.coins, 0);
+    else grantExtra(this.profile, 0, -r.trophies);
+    this.lastReward = { coins: 0, trophies: 0 };
+    return true;
   }
 
   private kick(power: number, time: number): void {
@@ -513,15 +539,18 @@ export class GameRoot extends Component {
       this.board.timer.string = `${m}:${r < 10 ? '0' : ''}${r}`;
     }
     const phase = s[S_PHASE];
-    const key = phase * 4 + s[S_POINT_REASON] + (s[S_GOLDEN] ? 100 : 0);
+    const kickoff = phase === Phase.READY && s[S_SCORE_A] + s[S_SCORE_B] === 0 && s[S_PHASE_TIMER] > READY_TICKS;
+    const count = kickoff ? Math.ceil(s[S_PHASE_TIMER] / TICK_RATE) : 0;
+    const key = phase * 4 + s[S_POINT_REASON] + (s[S_GOLDEN] ? 100 : 0) + count * 1000;
     if (key !== this.shownPhase) {
       this.shownPhase = key;
-      if (phase === Phase.READY) this.message.string = s[S_GOLDEN] ? t('hud.goldenPoint') : t('hud.ready');
+      if (kickoff) this.message.string = String(count);
+      else if (phase === Phase.READY) this.message.string = s[S_GOLDEN] ? t('hud.goldenPoint') : t('hud.go');
       else if (phase === Phase.POINT) {
         const r = s[S_POINT_REASON];
         this.message.string = r === Reason.BOUNCES ? t('reason.bounces') : r === Reason.TOUCHES ? t('reason.touches') : t('msg.point');
       } else this.message.string = '';
-      if (this.message.string) popIn(this.message.node, 0, 0.3);
+      if (this.message.string) punch(this.message.node, kickoff ? 2.4 : 1.9);
     }
   }
 
@@ -624,4 +653,14 @@ export class GameRoot extends Component {
     if (down) this.keys[p] |= bit;
     else this.keys[p] &= ~bit;
   }
+}
+
+/** Big in-match text: lands from large and settles with a wobble. */
+function punch(n: Node, from: number): void {
+  n.setScale(from, from, 1);
+  n.angle = -8;
+  tween(n)
+    .to(0.22, { scale: new Vec3(0.92, 0.92, 1), angle: 3 }, { easing: 'quadIn' })
+    .to(0.18, { scale: new Vec3(1, 1, 1), angle: 0 }, { easing: 'backOut' })
+    .start();
 }

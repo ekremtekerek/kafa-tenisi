@@ -38,11 +38,11 @@ test('two clients are matched, play 30 s over a real socket and never desync', a
   const a = client(logA);
   const b = client(logB);
   const url = `ws://127.0.0.1:${server.port}`;
-  await a.m.connect(url, { name: 'Ayşe', trophies: 120, look: 7, lvl: 6 });
+  await a.m.connect(url, { name: 'Ayşe', trophies: 120, look: 7, lvl: 6, form: 'WLW' });
   await b.m.connect(url, { name: '頭球Kral', trophies: 5, look: 0, lvl: 1 });
   await until(() => a.started() && b.started());
   assert.notEqual(a.m.seat, b.m.seat, 'players got different seats');
-  assert.deepEqual(b.m.opponent, { name: 'Ayşe', trophies: 120, look: 7, lvl: 6 });
+  assert.deepEqual(b.m.opponent, { name: 'Ayşe', trophies: 120, look: 7, lvl: 6, form: 'WLW' });
   assert.equal(a.m.opponent.name, '頭球Kral', 'control characters must be stripped');
 
   const botA = new Bot(a.m.seat, BotLevels.hard, 11);

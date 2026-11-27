@@ -75,5 +75,11 @@
   "chars.needCards": "การ์ดไม่พอ",
   "chars.needCoins": "เหรียญไม่พอ",
   "chars.unlockHint": "ได้จากแพ็กการ์ด",
-  "chars.levelUp": "เลเวลอัป!"
+  "chars.levelUp": "เลเวลอัป!",
+  "search.title": "กำลังหาคู่แข่ง",
+  "search.eta": "รอประมาณ {s} วิ",
+  "vs.loading": "กำลังโหลดแมตช์",
+  "ad.test": "โฆษณาทดสอบ",
+  "ad.recover": "ชิงถ้วยคืน",
+  "hud.go": "เริ่ม!"
 }

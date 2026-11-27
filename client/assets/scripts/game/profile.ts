@@ -24,6 +24,8 @@ export interface Profile {
   look: number;
   /** Owned characters by roster index (sim/roster.ts). */
   chars: Record<string, OwnedChar>;
+  /** Last results, newest last: "W" / "L" (max 5). */
+  form?: string;
 }
 
 export interface Reward {
@@ -133,6 +135,13 @@ export function selectChar(p: Profile, look: number): boolean {
   return true;
 }
 
+/** Extra reward from a rewarded ad (double coins, or win back lost trophies). */
+export function grantExtra(p: Profile, coins: number, trophies: number): void {
+  p.coins += Math.max(0, coins);
+  p.trophies = Math.max(0, p.trophies + Math.max(0, trophies));
+  saveProfile(p);
+}
+
 export function saveProfile(p: Profile): void {
   sys.localStorage.setItem(KEY, JSON.stringify(p));
 }
@@ -159,6 +168,7 @@ export function applyReward(p: Profile, r: Reward, mode: ResultMode, won: boolea
   if (mode !== 'local') {
     if (won) p.wins++;
     else p.losses++;
+    p.form = ((p.form ?? '') + (won ? 'W' : 'L')).slice(-5);
   }
   saveProfile(p);
   return { ...r, levelUp };

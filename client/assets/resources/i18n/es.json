@@ -75,5 +75,11 @@
   "chars.needCards": "Faltan cartas",
   "chars.needCoins": "Faltan monedas",
   "chars.unlockHint": "Sale en sobres de cartas",
-  "chars.levelUp": "¡Subes de nivel!"
+  "chars.levelUp": "¡Subes de nivel!",
+  "search.title": "Buscando rival",
+  "search.eta": "Espera estimada: {s} s",
+  "vs.loading": "Cargando partido",
+  "ad.test": "Anuncio de prueba",
+  "ad.recover": "Recupera los trofeos",
+  "hud.go": "¡Ya!"
 }
