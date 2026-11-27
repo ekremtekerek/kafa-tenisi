@@ -52,6 +52,8 @@ export const ICONS = {
   pack3: 'a sealed shiny foil trading card pack, radiant gold and orange wrapper with a crowned tennis ball emblem and light rays, crimped top and bottom edges, standing upright',
   coins: 'a big pile of shiny gold coins with a tennis ball emblem, some coins stacked',
   gems: 'a heap of sparkling cyan-blue faceted diamond gems',
+  pass: 'a shiny golden season pass ticket with a tennis ball emblem framed by a purple laurel wreath',
+  league: 'a big shiny league badge: a purple and gold shield with a tennis ball and a small crown on top',
   chest: 'a wooden treasure chest with gold trims, lid slightly open with golden light',
   lock: 'a chunky golden padlock',
   energy: 'a bright yellow lightning bolt',

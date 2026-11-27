@@ -1,7 +1,8 @@
 import { sys } from 'cc';
 import { type DailyState, type LoginState, type Prize, type QuestId, dayKey, progressQuest, rollDaily, streakWin } from '../meta/daily';
+import { ACHIEVEMENTS, CAREER, LEAGUES, type SeasonState, type StatKey, achievementPrize, leagueOf, rollSeason, seasonPoints } from '../meta/progress';
 import { COIN_BUNDLES, PACKS, type PackResult, openPack, rngFrom } from '../meta/economy';
-import { MAX_LEVEL, ROSTER, cardsToUpgrade, clampLevel, coinsToUpgrade } from '../sim/roster';
+import { MAX_LEVEL, ROSTER, cardsToUpgrade, clampLevel, coinsToUpgrade, powerOf, statsFor } from '../sim/roster';
 
 /**
  * Local player profile (device storage). Everything shown in the UI is real
@@ -33,6 +34,15 @@ export interface Profile {
   login?: LoginState;
   /** When the coach's coins were last collected (ms). */
   coachSince?: number;
+  /** Lifetime counters for achievements. */
+  stats?: { points: number; packs: number; upgrades: number };
+  season?: SeasonState;
+  /** Highest league whose reward was taken. */
+  leagueClaimed?: number;
+  /** Achievement id -> steps claimed. */
+  ach?: Partial<Record<StatKey, number>>;
+  /** Career rewards taken (in order). */
+  career?: number;
 }
 
 export interface Reward {
@@ -121,6 +131,7 @@ export function upgradeChar(p: Profile, look: number): boolean {
   c.cards -= cardsToUpgrade(c.lvl);
   c.lvl++;
   progressQuest(daily(p), 'upgrade');
+  counters(p).upgrades++;
   saveProfile(p);
   return true;
 }
@@ -162,6 +173,7 @@ export function buyPack(p: Profile, packId: number, seed = (Date.now() ^ (Math.r
   for (const d of pack.drops) addCards(p, d.look, d.cards);
   p.coins += pack.coins;
   progressQuest(daily(p), 'pack');
+  counters(p).packs++;
   saveProfile(p);
   return { ok: true, pack };
 }
@@ -206,6 +218,7 @@ export function grantPrize(p: Profile, prize: Prize | null): Granted {
     g.pack = openPack(rngFrom((Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0), prize.pack);
     for (const d of g.pack.drops) addCards(p, d.look, d.cards);
     p.coins += g.pack.coins;
+    counters(p).packs++;
     g.fresh = g.pack.drops.map((d) => d.look).filter((l) => !before[l]);
   }
   saveProfile(p);
@@ -218,6 +231,8 @@ export function recordMatch(p: Profile, mode: ResultMode, won: boolean, myPoints
   const d = daily(p);
   progressQuest(d, 'play');
   progressQuest(d, 'points', myPoints);
+  counters(p).points += myPoints;
+  season(p).points += seasonPoints(mode, won);
   if (mode === 'online') progressQuest(d, 'online');
   let prize: Prize | null = null;
   if (won) {
@@ -231,6 +246,96 @@ export function recordMatch(p: Profile, mode: ResultMode, won: boolean, myPoints
 export function questEvent(p: Profile, id: QuestId): void {
   progressQuest(daily(p), id);
   saveProfile(p);
+}
+
+export function counters(p: Profile): { points: number; packs: number; upgrades: number } {
+  if (!p.stats) p.stats = { points: 0, packs: 0, upgrades: 0 };
+  return p.stats;
+}
+
+export function season(p: Profile, now = Date.now()): SeasonState {
+  p.season = rollSeason(p.season, now);
+  return p.season;
+}
+
+export function ownedCount(p: Profile): number {
+  return ROSTER.filter((_, i) => owns(p, i)).length;
+}
+
+/** Sum of the power of every owned character (career road). */
+export function totalPower(p: Profile): number {
+  let sum = 0;
+  ROSTER.forEach((_, i) => {
+    if (owns(p, i)) sum += powerOf(statsFor(i, charLevel(p, i)));
+  });
+  return Math.round(sum);
+}
+
+export function statValue(p: Profile, k: StatKey): number {
+  const c = counters(p);
+  switch (k) {
+    case 'matches':
+      return p.wins + p.losses;
+    case 'wins':
+      return p.wins;
+    case 'points':
+      return c.points;
+    case 'packs':
+      return c.packs;
+    case 'upgrades':
+      return c.upgrades;
+    case 'chars':
+      return ownedCount(p);
+    case 'level':
+      return p.level;
+    case 'trophies':
+      return p.trophies;
+  }
+}
+
+/** Next achievement step that can be claimed (index into ACHIEVEMENTS), or -1. */
+export function claimableAchievement(p: Profile): number {
+  return ACHIEVEMENTS.findIndex((a) => {
+    const k = p.ach?.[a.id] ?? 0;
+    return k < a.steps.length && statValue(p, a.id) >= a.steps[k];
+  });
+}
+
+export function claimAchievement(p: Profile, i: number): Prize | null {
+  const a = ACHIEVEMENTS[i];
+  if (!a) return null;
+  const k = p.ach?.[a.id] ?? 0;
+  if (k >= a.steps.length || statValue(p, a.id) < a.steps[k]) return null;
+  p.ach = { ...(p.ach ?? {}), [a.id]: k + 1 };
+  saveProfile(p);
+  return achievementPrize(k);
+}
+
+/** Next league reward (by trophies) not yet taken, or -1. */
+export function claimableLeague(p: Profile): number {
+  const next = (p.leagueClaimed ?? 0) + 1;
+  return next < LEAGUES.length && leagueOf(p.trophies) >= next ? next : -1;
+}
+
+export function claimLeague(p: Profile): Prize | null {
+  const i = claimableLeague(p);
+  if (i < 0) return null;
+  p.leagueClaimed = i;
+  saveProfile(p);
+  return LEAGUES[i].prize;
+}
+
+export function claimableCareer(p: Profile): boolean {
+  const i = p.career ?? 0;
+  return i < CAREER.length && totalPower(p) >= CAREER[i].power;
+}
+
+export function claimCareer(p: Profile): Prize | null {
+  if (!claimableCareer(p)) return null;
+  const i = p.career ?? 0;
+  p.career = i + 1;
+  saveProfile(p);
+  return CAREER[i].prize;
 }
 
 export function saveProfile(p: Profile): void {

@@ -53,6 +53,7 @@ import { type Difficulty, HomeScreen } from './ui/HomeScreen';
 import { CharactersScreen } from './ui/CharactersScreen';
 import { PackOpenScreen, ShopScreen } from './ui/ShopScreen';
 import { CalendarPopup, CoachPopup, type PopupHost, QuestsPopup, WatchPopup, prizeLook } from './ui/DailyPopups';
+import { AchievementsPopup, CareerPopup, LeaguePopup, SeasonPopup } from './ui/ProgressPopups';
 import { PauseScreen } from './ui/PauseScreen';
 import { ResultScreen } from './ui/ResultScreen';
 import { Scoreboard } from './ui/Scoreboard';
@@ -110,7 +111,16 @@ export class GameRoot extends Component {
   private chars!: CharactersScreen;
   private shop!: ShopScreen;
   private packOpen!: PackOpenScreen;
-  private popups!: { calendar: CalendarPopup; quests: QuestsPopup; watch: WatchPopup; coach: CoachPopup };
+  private popups!: {
+    calendar: CalendarPopup;
+    quests: QuestsPopup;
+    watch: WatchPopup;
+    coach: CoachPopup;
+    league: LeaguePopup;
+    achievements: AchievementsPopup;
+    season: SeasonPopup;
+    career: CareerPopup;
+  };
   private ads!: TestAds;
   /** Extra reward waiting for the ad on the result screen. */
   private lastReward: { coins: number; trophies: number } = { coins: 0, trophies: 0 };
@@ -194,6 +204,10 @@ export class GameRoot extends Component {
       watch: () => this.popups.watch.open(),
       quests: () => this.popups.quests.open(),
       coach: () => this.popups.coach.open(),
+      league: () => this.popups.league.open(),
+      achievements: () => this.popups.achievements.open(),
+      season: () => this.popups.season.open(),
+      career: () => this.popups.career.open(),
     });
     const host: PopupHost = {
       profile: () => this.profile,
@@ -204,7 +218,16 @@ export class GameRoot extends Component {
       },
       closed: () => this.home.setProfile(this.profile),
     };
-    this.popups = { calendar: new CalendarPopup(root, host), quests: new QuestsPopup(root, host), watch: new WatchPopup(root, host), coach: new CoachPopup(root, host) };
+    this.popups = {
+      calendar: new CalendarPopup(root, host),
+      quests: new QuestsPopup(root, host),
+      watch: new WatchPopup(root, host),
+      coach: new CoachPopup(root, host),
+      league: new LeaguePopup(root, host),
+      achievements: new AchievementsPopup(root, host),
+      season: new SeasonPopup(root, host),
+      career: new CareerPopup(root, host),
+    };
     this.shop = new ShopScreen(root, () => this.goHome(), (r, fresh, id) => this.packOpen.open(this.profile, r, fresh, id));
     this.packOpen = new PackOpenScreen(root, () => {
       this.packOpen.hide();
@@ -223,7 +246,7 @@ export class GameRoot extends Component {
     this.pause = new PauseScreen(root, () => this.setPaused(false), () => this.goHome());
     // Topmost first for touch routing.
     const pops = this.popups;
-    this.screens = [this.packOpen, pops.calendar, pops.quests, pops.watch, pops.coach, this.pause, this.result, this.search, this.shop, this.chars, this.home];
+    this.screens = [this.packOpen, ...Object.values(pops), this.pause, this.result, this.search, this.shop, this.chars, this.home];
     // Topmost overlay: test rewarded ads (until AdMob, roadmap step 11).
     this.ads = new TestAds(root);
     this.relayout(true);

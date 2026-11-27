@@ -55,7 +55,7 @@ export interface PopupHost {
  * Centered window (genre style): dimmed backdrop, panel with a blue-purple
  * title band and a red close button. Subclasses fill `body`.
  */
-abstract class Popup extends Screen {
+export abstract class Popup extends Screen {
   private readonly dim: Graphics;
   protected readonly panel: Node;
   protected readonly body: Node;
