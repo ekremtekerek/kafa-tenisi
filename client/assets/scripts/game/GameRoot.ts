@@ -75,6 +75,10 @@ import { Kit, caption } from './ui/kit';
 import { Ads } from './ads';
 import { Store } from '../platform/store';
 import { ClubPopup, NoAdsPopup } from './ui/OfferPopups';
+import { TeamPopup } from './ui/TeamPopup';
+import { RoomPopup } from './ui/RoomPopup';
+import type { Entry } from '../net/online';
+import type { MatchMode, RoomKind } from '../net/protocol';
 import { InboxPopup } from './ui/InboxPopup';
 import { LoadingScreen, loadKeyArt } from './ui/LoadingScreen';
 import { INTERSTITIAL_EVERY, INTERSTITIAL_FREE_MATCHES } from '../platform/adsConfig';
@@ -92,8 +96,12 @@ const STEP = 1 / TICK_RATE;
 const MAX_STEPS_PER_FRAME = 5;
 /** VS card stays up this long before the online match starts (both peers wait the same). */
 const VS_INTRO_S = 1.6;
-type PopName = 'calendar' | 'quests' | 'watch' | 'coach' | 'league' | 'achievements' | 'season' | 'career' | 'powers' | 'settings' | 'minigames' | 'event' | 'arena' | 'collection' | 'news' | 'noAds' | 'club' | 'inbox';
+type PopName = 'calendar' | 'quests' | 'watch' | 'coach' | 'league' | 'achievements' | 'season' | 'career' | 'powers' | 'settings' | 'minigames' | 'event' | 'arena' | 'collection' | 'news' | 'noAds' | 'club' | 'inbox' | 'team' | 'room';
 const NO_GEAR = { glasses: 0, trail: 0, shoefx: 0, celebrate: 0, kit: 0 };
+function capital(s: string): string {
+  return s.charAt(0).toLocaleUpperCase() + s.slice(1);
+}
+
 /** Shown in Settings; bump with each store release. */
 const APP_VERSION = '0.4.0';
 
@@ -115,6 +123,12 @@ export class GameRoot extends Component {
   private mode: Mode = 'bot';
   private difficulty: Difficulty = 'normal';
   private bot: Bot | null = null;
+  /** 2v2 offline: bots for players 2 (your mate) and 3; `bot` plays player 1. */
+  private mates: Bot[] = [];
+  /** The current match is 2v2. */
+  private doubles = false;
+  /** Offline 2v2 side names for the scoreboard and result. */
+  private offlineSides: [string, string] = ['', ''];
   private online: OnlineMatch | null = null;
   private vsTimer = 0;
   private keys = [0, 0];
@@ -294,7 +308,7 @@ export class GameRoot extends Component {
         this.difficulty = d;
         this.startOffline('bot');
       },
-      local: () => this.startOffline('local'),
+      local: () => this.openPop('team'),
       characters: () => {
         this.home.hide();
         this.charsScreen().open(this.profile);
@@ -369,6 +383,25 @@ export class GameRoot extends Component {
       noAds: () => new NoAdsPopup(root, host),
       club: () => new ClubPopup(root, host),
       inbox: () => new InboxPopup(root, host),
+      team: () =>
+        new TeamPopup(root, host, {
+          bots: () => this.startOffline('bot', true),
+          random: () => this.startOnline('2v2'),
+          party: () => this.openRoom('party'),
+          friendly: () => this.openRoom('friendly'),
+          local: () => this.startOffline('local'),
+        }),
+      room: () =>
+        new RoomPopup(root, host, {
+          create: (kind) => this.roomConnect({ create: kind }),
+          join: (_kind, code) => this.roomConnect({ join: code }),
+          switchTeam: () => this.online?.switchTeam(),
+          start: () => this.online?.startRoom(),
+          // Closing the room window leaves the room (not once the match runs).
+          leave: () => {
+            if (this.mode === 'online' && !this.running && this.vsTimer <= 0) this.closeOnline();
+          },
+        }),
     };
     this.packOpen = new PackOpenScreen(root, () => {
       this.packOpen.hide();
@@ -434,6 +467,7 @@ export class GameRoot extends Component {
     this.running = false;
     this.paused = false;
     this.bot = null;
+    this.mates = [];
     this.cur = this.state;
     this.hideAll();
     setShown(this.hud, false);
@@ -459,11 +493,28 @@ export class GameRoot extends Component {
     this.keys[1] = 0;
   }
 
-  private startOffline(mode: 'bot' | 'local'): void {
+  /** The match view for 1v1 (2 players) or 2v2 (4 players, wider court); rebuilt when that changes. */
+  private useView(count: 2 | 4): void {
+    if (this.matchView.count === count) return;
+    const old = this.matchView;
+    const idx = old.root.getSiblingIndex();
+    const parent = old.root.parent!;
+    old.root.destroy();
+    this.matchView = new MatchView(parent, count);
+    this.matchView.root.setSiblingIndex(idx);
+    this.matchView.layout(this.visW, this.visH);
+  }
+
+  private startOffline(mode: 'bot' | 'local', doubles = false): void {
     this.closeOnline();
     this.mode = mode;
+    this.doubles = doubles && mode === 'bot';
+    this.useView(this.doubles ? 4 : 2);
     this.hideAll();
-    this.bot = mode === 'bot' ? new Bot(1, BotLevels[this.difficulty], (Date.now() & 0x7fffffff) | 1) : null;
+    const seed = (Date.now() & 0x7fffffff) | 1;
+    this.bot = mode === 'bot' ? new Bot(1, BotLevels[this.difficulty], seed) : null;
+    // Mate and second opponent: same bot level as the first opponent.
+    this.mates = this.doubles ? [new Bot(2, BotLevels[this.difficulty], seed ^ 0x5bd1e995), new Bot(3, BotLevels[this.difficulty], seed ^ 0x2545f491)] : [];
     this.cur = this.state;
     const p = this.profile;
     const myLvl = charLevel(p, p.look);
@@ -478,7 +529,13 @@ export class GameRoot extends Component {
     const r = (Date.now() >>> 3) % POWER_IDS.length;
     const botLoad: [number, number] = mode === 'bot' ? [POWER_IDS[r], POWER_IDS[(r + 1 + ((Date.now() >>> 7) % (POWER_IDS.length - 1))) % POWER_IDS.length]] : [0, 0];
     const rules = this.arenaTier >= 0 ? { ticks: ARENA_RULES.seconds * TICK_RATE, target: ARENA_RULES.target } : undefined;
-    resetMatch(this.state, sa, sb, this.myLoad, botLoad, rules);
+    // 2v2: your mate and the second opponent are two more characters at your level.
+    const mateLook = (p.look + 2) % ROSTER.length;
+    const opp2Look = (p.look + 3) % ROSTER.length;
+    const sm = withBonus(statsFor(mateLook, myLvl), bonus);
+    const so = withBonus(statsFor(opp2Look, myLvl), bonus);
+    const pw2 = (k: number): [number, number] => [POWER_IDS[(r + k) % POWER_IDS.length], POWER_IDS[(r + k + 2) % POWER_IDS.length]];
+    resetMatch(this.state, sa, sb, this.myLoad, botLoad, rules, this.doubles ? { stats: [sm, so], loads: [pw2(1), pw2(3)] } : undefined);
     this.touch.setPowers(this.myLoad, this.visW, this.visH);
     // Looks: yours from what you wear, the bot picks some at random.
     const rnd = (n: number) => 1 + ((Date.now() >>> (n * 3)) % 3);
@@ -490,7 +547,16 @@ export class GameRoot extends Component {
     setShown(this.pauseBtn, true);
     this.matchView.setMarker(-1, '');
     this.matchView.setLooks(mode === 'bot' ? p.look : 0, mode === 'bot' ? other : 1, sa.size, sb.size);
-    if (mode === 'bot') this.board.setPlayers(p.name, p.look, t(`diff.${this.difficulty}`), other);
+    if (this.doubles) {
+      this.matchView.setLook(2, mateLook, sm.size);
+      this.matchView.setLook(3, opp2Look, so.size);
+      this.matchView.setGear(2, { glasses: rnd(6) % 2 ? rnd(7) : 0, trail: rnd(8), shoefx: rnd(9), celebrate: rnd(10), kit: rnd(4) });
+      this.matchView.setGear(3, { glasses: 0, trail: rnd(5), shoefx: rnd(6), celebrate: rnd(7), kit: rnd(8) });
+      // In a crowd of four, mark yourself.
+      this.matchView.setMarker(0, t('online.you'));
+      this.offlineSides = [`${p.name} + ${capital(ROSTER[mateLook].id)}`, `${capital(ROSTER[other].id)} + ${capital(ROSTER[opp2Look].id)}`];
+      this.board.setPlayers(this.offlineSides[0], p.look, this.offlineSides[1], other);
+    } else if (mode === 'bot') this.board.setPlayers(p.name, p.look, t(`diff.${this.difficulty}`), other);
     else this.board.setPlayers('1', 0, '2', 1);
     this.running = true;
     this.paused = false;
@@ -527,7 +593,7 @@ export class GameRoot extends Component {
     this.startOffline('bot');
   }
 
-  private startOnline(): void {
+  private startOnline(mode: MatchMode = '1v1'): void {
     this.closeOnline();
     this.mode = 'online';
     this.running = false;
@@ -536,12 +602,61 @@ export class GameRoot extends Component {
     this.touch.setVisible(false);
     setShown(this.matchView.root, false);
     this.search.begin(this.myCard());
+    this.connectOnline({ queue: mode });
+  }
+
+  private connectOnline(entry: Entry): OnlineMatch {
     const om = new OnlineMatch({
       onStatus: (st) => this.onOnlineStatus(om, st),
       onMatchStart: (seat, opp) => this.onOnlineFound(om, seat, opp),
+      onRoom: (room) => {
+        if (om === this.online) this.roomPopup().setRoom(room);
+      },
+      onRoomError: (code) => {
+        if (om === this.online) this.roomPopup().showError(code);
+      },
     });
     this.online = om;
-    void om.connect(serverUrl(sys.isNative), this.myCard());
+    void om.connect(serverUrl(sys.isNative), this.myCard(), entry);
+    return om;
+  }
+
+  /** 2v2 with a friend ('party') or four friends ('friendly'): the room window. */
+  private openRoom(kind: RoomKind): void {
+    this.roomPopup().openFor(kind);
+  }
+
+  private roomPopup(): RoomPopup {
+    let p = this.livePops.get('room') as RoomPopup | undefined;
+    if (!p) {
+      p = this.popMakers.room() as RoomPopup;
+      this.livePops.set('room', p);
+      p.layout(this.frame());
+      this.refreshScreens();
+    }
+    return p;
+  }
+
+  /** Creates or joins a private room (the window stays open and shows it). */
+  private roomConnect(entry: Entry): void {
+    this.closeOnline();
+    this.mode = 'online';
+    this.running = false;
+    this.roomPopup().setStatus(t('online.connecting'));
+    this.connectOnline(entry);
+  }
+
+  /** My team: 0 = left, 1 = right (online it follows the seat; 2v2 seats 0/2 left, 1/3 right). */
+  private myTeam(): number {
+    return this.mode === 'online' && this.online ? this.online.seat & 1 : 0;
+  }
+
+  /** "Ayşe + Kofi" for a 2v2 side, the player's name in 1v1. */
+  private sideName(team: number): string {
+    const om = this.online;
+    if (!om) return this.offlineSides[team];
+    if (om.players.length < 4) return om.players[team]?.name ?? '';
+    return `${om.players[team].name} + ${om.players[team + 2].name}`;
   }
 
   /** The opponent's character as they chose it (mirror matches are allowed; the marker tells you apart). */
@@ -549,12 +664,29 @@ export class GameRoot extends Component {
     return opp.look % ROSTER.length;
   }
 
-  private onOnlineFound(om: OnlineMatch, seat: 0 | 1, oppIn: PlayerCard): void {
+  private onOnlineFound(om: OnlineMatch, seat: number, oppIn: PlayerCard): void {
     if (om !== this.online) return;
     const opp = { ...oppIn, look: this.oppLook(oppIn) };
+    // Room matches arrive with the room window open: switch to the VS screen.
+    const room = this.livePops.get('room');
+    if (room?.visible) room.hide();
+    if (!this.search.visible) this.search.begin(this.myCard());
     this.search.found(opp);
     this.vsTimer = VS_INTRO_S;
     const me = this.myCard();
+    if (om.mode === '2v2' && om.players.length === 4) {
+      this.useView(4);
+      om.players.forEach((c, p) => {
+        const card = p === seat ? me : c;
+        const look = this.oppLook(card);
+        this.matchView.setLook(p, look, statsFor(look, card.lvl).size);
+        const g = card.gear ?? [0, 0, 0, 0];
+        this.matchView.setGear(p, p === seat ? this.myGear() : { glasses: g[0], trail: g[1], shoefx: g[2], celebrate: g[3], kit: card.kit ?? 0 });
+      });
+      this.board.setPlayers(this.sideName(0), this.oppLook(om.players[0]), this.sideName(1), this.oppLook(om.players[1]));
+      return;
+    }
+    this.useView(2);
     if (seat === 0) this.board.setPlayers(me.name, me.look, opp.name, opp.look);
     else this.board.setPlayers(opp.name, opp.look, me.name, me.look);
     const sMe = statsFor(me.look, me.lvl).size;
@@ -588,17 +720,42 @@ export class GameRoot extends Component {
       case 'connecting':
         this.search.setStatus(t('online.connecting'));
         break;
-      case 'queued':
-        this.search.setStatus(t('online.searching'));
+      case 'room':
         break;
       case 'opponentLeft':
         if (!this.result.visible) this.finish(true, t('online.youWinForfeit'));
         break;
+      case 'queued':
+        this.search.setStatus(t('online.searching'));
+        // A party waiting for opponents: the room window says so.
+        if (this.livePops.get('room')?.visible) this.roomPopup().setStatus(t('online.searching'));
+        break;
+      case 'playerLeft': {
+        if (this.result.visible) break;
+        // An opponent left: you win. Your mate left: the match is called off, nobody loses trophies.
+        if ((om.leftSeat & 1) !== (om.seat & 1)) {
+          this.finish(true, t('online.youWinForfeit'));
+          break;
+        }
+        this.running = false;
+        setShown(this.hud, false);
+        this.touch.setVisible(false);
+        setShown(this.matchView.root, false);
+        this.vsTimer = 0;
+        if (!this.search.visible) this.search.begin(this.myCard());
+        this.search.setStatus(t('team.mateLeft'));
+        break;
+      }
       case 'desync':
       case 'disconnected':
       case 'failed': {
         if (this.result.visible) break;
         const msg = t(st === 'desync' ? 'online.desync' : st === 'failed' ? 'online.failed' : 'online.disconnected');
+        const room = this.livePops.get('room');
+        if (room?.visible && !this.running) {
+          this.roomPopup().setStatus(msg);
+          break;
+        }
         this.running = false;
         setShown(this.hud, false);
         this.touch.setVisible(false);
@@ -679,7 +836,8 @@ export class GameRoot extends Component {
         } else {
           const ia = this.touch.input(0) | this.keys[0];
           const ib = this.bot ? this.bot.think(this.state) : this.touch.input(1) | this.keys[1];
-          step(this.state, ia, ib);
+          if (this.mates.length) step(this.state, ia, ib, this.mates[0].think(this.state), this.mates[1].think(this.state));
+          else step(this.state, ia, ib);
         }
         events |= this.cur[S_EVENTS];
         this.acc -= STEP;
@@ -716,8 +874,7 @@ export class GameRoot extends Component {
       a.vibrate(0.05);
     }
     if (ev & Ev.POINT) {
-      const me = this.mode === 'online' && this.online ? this.online.seat : 0;
-      const mine = this.mode === 'local' || this.cur[S_POINT_WINNER] === me;
+      const mine = this.mode === 'local' || this.cur[S_POINT_WINNER] === this.myTeam();
       a.play(mine ? 'cheer' : 'ooh', 0.8);
       if (mine) a.vibrate(0.06);
     }
@@ -742,7 +899,7 @@ export class GameRoot extends Component {
     }
     if (ev & Ev.END) {
       const w = this.cur[S_WINNER];
-      const won = this.mode === 'online' && this.online ? w === this.online.seat : w === 0;
+      const won = w === this.myTeam();
       this.finish(won);
     }
   }
@@ -756,7 +913,10 @@ export class GameRoot extends Component {
     const mode: ResultMode = this.mode;
     this.audio.setLoop(null);
     this.audio.play(mode === 'local' || won ? 'win' : 'lose');
-    const reward = mode === 'local' ? null : applyReward(this.profile, rewardFor(mode, won, this.difficulty), mode, won);
+    // Friendly room matches: a little coin and xp, never trophies.
+    const base = rewardFor(mode, won, this.difficulty);
+    const friendly = mode === 'online' && !!this.online?.friendly;
+    const reward = mode === 'local' ? null : applyReward(this.profile, friendly ? { ...base, trophies: 0, coins: Math.round(base.coins / 3), xp: Math.round(base.xp / 2) } : base, mode, won);
     // Club Card: +50% match coins.
     if (reward && reward.coins > 0 && clubActive(this.profile)) {
       const extra = Math.floor(reward.coins / 2);
@@ -772,7 +932,7 @@ export class GameRoot extends Component {
     }
     // Daily quests + win streak.
     const mySeat = mode === 'online' && this.online ? this.online.seat : 0;
-    const myPoints = mySeat === 0 ? this.cur[S_SCORE_A] : this.cur[S_SCORE_B];
+    const myPoints = this.myTeam() === 0 ? this.cur[S_SCORE_A] : this.cur[S_SCORE_B];
     const streakPrize = recordMatch(this.profile, mode, won, myPoints);
     if (mode !== 'local') {
       const mb = playerBase(mySeat);
@@ -790,9 +950,10 @@ export class GameRoot extends Component {
     const streakText = streakPrize ? `${t('streak.title', { n: daily(this.profile).streakWins })}: ${prizeLook(streakPrize).text}` : '';
     const myName = this.profile.name;
     const oppName = this.online ? this.online.opponent.name : mode === 'bot' ? t(`diff.${this.difficulty}`) : '2';
-    const seat = this.online?.seat ?? 0;
+    const seat = this.myTeam();
     const me = this.profile.look;
     const opp = this.online ? this.oppLook(this.online.opponent) : 1;
+    const doublesOnline = (mode === 'online' && (this.online?.players.length ?? 0) === 4) || (mode === 'bot' && this.doubles);
     const info = {
       won: mode === 'local' ? true : won,
       title: mode === 'local' ? t('msg.playerWins', { n: this.cur[S_WINNER] + 1 }) : title,
@@ -800,10 +961,10 @@ export class GameRoot extends Component {
       scoreB: this.cur[S_SCORE_B],
       lookA: mode === 'online' && seat === 1 ? opp : me,
       lookB: mode === 'online' ? (seat === 1 ? me : opp) : mode === 'bot' ? (me + 1) % ROSTER.length : 1,
-      nameA: mode === 'local' ? '1' : mode === 'online' && seat === 1 ? oppName : myName,
+      nameA: mode === 'local' ? '1' : doublesOnline ? this.sideName(0) : mode === 'online' && seat === 1 ? oppName : myName,
       streak: streakText,
       cards: cardsText ? `${t('result.cards')}: ${cardsText}` : '',
-      nameB: mode === 'local' ? '2' : mode === 'online' && seat === 1 ? myName : oppName,
+      nameB: mode === 'local' ? '2' : doublesOnline ? this.sideName(1) : mode === 'online' && seat === 1 ? myName : oppName,
       reward,
     };
     const show = () => {

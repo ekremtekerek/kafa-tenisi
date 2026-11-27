@@ -1,5 +1,5 @@
 import { stepBall } from './ball';
-import { FIELD_W, FP, HEAD_OY, HEAD_R, NET_X, START_X_A, START_X_B, KICK_PATH_X } from './constants';
+import { FP, HEAD_OY, HEAD_R, START_X_A, START_X_B, KICK_PATH_X } from './constants';
 import { In } from './input';
 import { METER_MAX } from './powers';
 import {
@@ -23,7 +23,12 @@ import {
   S_PHASE,
   S_TOUCHES,
   facing,
+  fieldW,
+  mate,
+  netX,
   playerBase,
+  startX,
+  team,
 } from './state';
 
 export interface BotLevel {
@@ -71,7 +76,7 @@ export class Bot {
     this.player = player;
     this.level = level;
     this.rng = seed | 0 || 1;
-    this.targetX = player === 0 ? START_X_A : START_X_B;
+    this.targetX = (player & 1) === 0 ? START_X_A : START_X_B;
   }
 
   /**
@@ -119,7 +124,8 @@ export class Bot {
     // so the bot rises just as high as it needs (no flying over the ball).
     if (s[o + P_GROUNDED] === 0 && s[o + P_VY] > 0 && s[S_BALL + B_Y] > s[o + P_Y] + STRIKE_Y + 30 * FP) input |= In.JUMP;
 
-    const myHalf = p === 0 ? bx < NET_X : bx >= NET_X;
+    const net = netX(s);
+    const myHalf = team(p) === 0 ? bx < net : bx >= net;
     if (phase === Phase.POINT || !myHalf) return this.withPower(s, input);
 
     // Jump for a header when the ball drops just above the head.
@@ -152,9 +158,13 @@ export class Bot {
   /** Lob over an opponent who crowds the net, drop short on one who stays back. */
   private chooseShot(s: Int32Array): number {
     if (this.level.smashChance === 0) return this.roll() < 200 ? In.LOB : In.KICK;
-    const opp = playerBase(1 - this.player);
-    const oppToNet = Math.abs(s[opp + P_X] - NET_X);
-    const meToNet = Math.abs(s[playerBase(this.player) + P_X] - NET_X);
+    const net = netX(s);
+    // 2v2: set up the mate at the net with a soft lob while touches are left.
+    const m = mate(s, this.player);
+    if (m >= 0 && s[S_TOUCHES] <= 1 && Math.abs(s[playerBase(m) + P_X] - net) < 260 * FP && this.roll() < 380) return In.LOB;
+    const opp = playerBase(this.player ^ 1);
+    const oppToNet = Math.abs(s[opp + P_X] - net);
+    const meToNet = Math.abs(s[playerBase(this.player) + P_X] - net);
     if (oppToNet < 200 * FP && this.roll() < 700) return In.LOB;
     if (meToNet < 220 * FP && oppToNet > 420 * FP && this.roll() < 500) return In.LOB; // drop shot
     return this.roll() < 120 ? In.LOB : In.KICK;
@@ -163,16 +173,18 @@ export class Bot {
   private plan(s: Int32Array): void {
     const p = this.player;
     const f = facing(p);
-    const home = p === 0 ? START_X_A : START_X_B;
+    const home = startX(s, p);
+    const net = netX(s);
+    const w = fieldW(s);
     const sc = this.scratch;
     for (let i = 0; i < BALL_SIZE; i++) sc[i] = s[S_BALL + i];
 
     // Use the touches left: with only one touch left, the bot must send it over.
-    const lastTouch = s[S_BALL_SIDE] === p && s[S_TOUCHES] >= 2;
+    const lastTouch = s[S_BALL_SIDE] === team(p) && s[S_TOUCHES] >= 2;
     let found = false;
     for (let t = 0; t < this.level.lookahead; t++) {
-      stepBall(sc, 0);
-      const onMySide = p === 0 ? sc[B_X] < NET_X : sc[B_X] >= NET_X;
+      stepBall(sc, 0, w);
+      const onMySide = team(p) === 0 ? sc[B_X] < net : sc[B_X] >= net;
       if (onMySide && sc[B_VY] < 0 && sc[B_Y] < STRIKE_Y + 40 * FP) {
         found = true;
         break;
@@ -181,12 +193,19 @@ export class Bot {
 
     const err = this.level.aimError;
     const jitter = err > 0 ? (this.next() % (err * 2 + 1)) - err : 0;
+    // 2v2: only the mate nearer the landing spot goes for it (ties: lower index); the other holds its zone.
+    const m = mate(s, p);
+    if (found && m >= 0) {
+      const dMe = Math.abs(s[playerBase(p) + P_X] - sc[B_X]);
+      const dMate = Math.abs(s[playerBase(m) + P_X] - sc[B_X]);
+      if (dMate < dMe || (dMate === dMe && m < p)) found = false;
+    }
     if (found) {
       // Stand slightly behind the ball so the header/kick sends it toward the net.
       const behind = (lastTouch ? 26 : 14) * FP;
       this.targetX = sc[B_X] - f * behind + jitter;
       this.wantJump = sc[B_Y] > STRIKE_Y - 10 * FP;
-      const nearNet = Math.abs(sc[B_X] - NET_X) < SMASH_ZONE;
+      const nearNet = Math.abs(sc[B_X] - net) < SMASH_ZONE;
       this.wantSmash = nearNet && this.roll() < this.level.smashChance;
       // For a smash, stand a bit further back so the swing reaches the ball in the air.
       if (this.wantSmash) this.targetX -= f * 40 * FP;
@@ -195,7 +214,7 @@ export class Bot {
       this.targetX = home + jitter;
       this.wantJump = false;
     }
-    this.targetX = Math.max(0, Math.min(FIELD_W, this.targetX));
+    this.targetX = Math.max(0, Math.min(w, this.targetX));
   }
 
   /** xorshift32, returns an unsigned 32-bit integer. */

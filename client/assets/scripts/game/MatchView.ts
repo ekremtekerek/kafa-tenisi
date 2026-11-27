@@ -4,6 +4,7 @@ import {
   BODY_OY,
   CEIL_Y,
   FIELD_W,
+  FIELD_W_2V2,
   FOOT_KICK_R,
   FOOT_REST_OX,
   FOOT_REST_OY,
@@ -13,7 +14,6 @@ import {
   HEAD_R,
   NET_H,
   NET_HALF,
-  NET_X,
 } from '../sim/constants';
 import { headRadius, kickFrame, swingFootX, swingFootY } from '../sim/match';
 import { B_X, B_Y, P_GROUNDED, P_T_FIRE, P_T_FREEZE, P_T_SLOW, P_VX, P_VY, P_X, P_Y, S_BALL, S_LAST_TOUCHER, facing, playerBase } from '../sim/state';
@@ -33,12 +33,11 @@ const ART_GROUND = 1000;
 const artTop = () => ART_GROUND * ART_PX;
 /** Image pixel -> world coordinates (for placing things on the painted art). */
 const imgY = (y: number) => (ART_GROUND - y) * ART_PX;
-const imgX = (x: number) => WORLD_W / 2 - ART_W / 2 + x * ART_PX;
+const imgXOf = (worldW: number, x: number) => worldW / 2 - ART_W / 2 + x * ART_PX;
 
 /** World px below the ground line that are still drawn (grass/dirt). */
 export const GROUND_PAD = 130;
-/** Visible world box in px: x [0, FIELD_W], y [-GROUND_PAD, WORLD_TOP]. */
-export const WORLD_W = FIELD_W / FP;
+/** Visible world box in px: x [0, court width], y [-GROUND_PAD, WORLD_TOP]. */
 export const WORLD_TOP = 545;
 export const WORLD_H = WORLD_TOP + GROUND_PAD;
 
@@ -68,8 +67,8 @@ export class MatchView {
   private readonly shadow: Node;
   private readonly players: CharacterNodes[] = [];
   /** Render-only animation state per player (squash/stretch, run bob). */
-  private readonly landT = [0, 0];
-  private readonly lastY = [0, 0];
+  private readonly landT = [0, 0, 0, 0];
+  private readonly lastY = [0, 0, 0, 0];
   private time = 0;
   private ballAngle = 0;
   crowd: Crowd | null = null;
@@ -80,24 +79,33 @@ export class MatchView {
   private markerSeat = -1;
   private marker: Label | null = null;
 
-  constructor(parent: Node) {
+  /** Court width in world px (1v1 or the wider 2v2 court). */
+  readonly worldW: number;
+  /** 2 (1v1) or 4 (2v2). */
+  readonly count: number;
+
+  constructor(parent: Node, count: 2 | 4 = 2) {
+    this.count = count;
+    this.worldW = (count === 4 ? FIELD_W_2V2 : FIELD_W) / FP;
     this.root = makeNode('World', parent);
     this.drawField();
     this.shadow = this.makeShadow();
-    this.players.push(this.makePlayer(0), this.makePlayer(1));
+    for (let p = 0; p < count; p++) this.players.push(this.makePlayer(p));
     this.ball = this.makeBall();
     this.drawNet(); // in front of players' arms reaching over
   }
 
   private drawField(): void {
     const g = makeGraphics('Arena', this.root);
-    paintArena(g, { worldW: WORLD_W, bottom: -GROUND_PAD, top: WORLD_TOP });
+    const W = this.worldW;
+    const imgX = (x: number) => imgXOf(W, x);
+    paintArena(g, { worldW: W, bottom: -GROUND_PAD, top: WORLD_TOP });
     const art = backdrop('arena', this.root);
     if (art) {
       // 16:9 art, wide enough for 21:9 phones. Image row ART_GROUND (just under
       // the boards) sits on the ground line y = 0.
       art.getComponent(UITransform)!.setContentSize(ART_W, ART_H);
-      art.setPosition(WORLD_W / 2, artTop() - ART_H / 2);
+      art.setPosition(W / 2, artTop() - ART_H / 2);
       // Animated crowd on the painted (empty) seat rows.
       this.crowd = new Crowd(this.root, {
         rows: [
@@ -121,13 +129,13 @@ export class MatchView {
     // Glass end walls (the ball bounces off them).
     g.fillColor = hex('#BFE9FF', 45);
     g.rect(-10, 0, 10, CEIL_Y / FP);
-    g.rect(WORLD_W, 0, 10, CEIL_Y / FP);
+    g.rect(W, 0, 10, CEIL_Y / FP);
     g.fill();
   }
 
   private drawNet(): void {
     const g = makeGraphics('Net', this.root);
-    const x = NET_X / FP;
+    const x = this.worldW / 2;
     const h = NET_H / FP;
     const half = NET_HALF / FP;
     // Dark outline first so the net reads against the crowd behind it.
@@ -180,12 +188,14 @@ export class MatchView {
     return c;
   }
 
-  private looks = [0, 1];
-  private sizes = [100, 100];
+  private looks = [0, 1, 2, 3];
+  private sizes = [100, 100, 100, 100];
   /** Smoothed drawn head scale per player (size stat + big head / shrink). */
-  private readonly headScale = [1, 1];
+  private readonly headScale = [1, 1, 1, 1];
   /** Accessory effect variants per player (0 = none). */
   private readonly gear = [
+    { trail: 0, shoefx: 0, celebrate: 0, glasses: 0, kit: 0 },
+    { trail: 0, shoefx: 0, celebrate: 0, glasses: 0, kit: 0 },
     { trail: 0, shoefx: 0, celebrate: 0, glasses: 0, kit: 0 },
     { trail: 0, shoefx: 0, celebrate: 0, glasses: 0, kit: 0 },
   ];
@@ -207,20 +217,23 @@ export class MatchView {
   }
 
   setLooks(a: number, b: number, sizeA = 100, sizeB = 100): void {
-    const sizes = [sizeA, sizeB];
-    [a, b].forEach((look, p) => {
-      if (this.looks[p] === look && this.sizes[p] === sizes[p]) return;
-      const old = this.players[p];
-      const idx = old.root.getSiblingIndex();
-      old.root.destroy();
-      const c = this.makePlayer(p, look, sizes[p]);
-      c.root.setSiblingIndex(idx);
-      this.players[p] = c;
-      c.setGlasses(this.gear[p].glasses);
-      c.setKit(kitColor(this.gear[p].kit));
-      this.looks[p] = look;
-      this.sizes[p] = sizes[p];
-    });
+    this.setLook(0, a, sizeA);
+    this.setLook(1, b, sizeB);
+  }
+
+  /** Character look and size stat of player p. */
+  setLook(p: number, look: number, size = 100): void {
+    if (p >= this.count || (this.looks[p] === look && this.sizes[p] === size)) return;
+    const old = this.players[p];
+    const idx = old.root.getSiblingIndex();
+    old.root.destroy();
+    const c = this.makePlayer(p, look, size);
+    c.root.setSiblingIndex(idx);
+    this.players[p] = c;
+    c.setGlasses(this.gear[p].glasses);
+    c.setKit(kitColor(this.gear[p].kit));
+    this.looks[p] = look;
+    this.sizes[p] = size;
   }
 
   setMarker(seat: number, text: string): void {
@@ -238,11 +251,11 @@ export class MatchView {
 
   /** Places the field box inside the visible area (contain-fit) and returns the scale. */
   layout(visibleW: number, visibleH: number): number {
-    const s = Math.min(visibleW / WORLD_W, visibleH / WORLD_H);
+    const s = Math.min(visibleW / this.worldW, visibleH / WORLD_H);
     this.root.setScale(s, s);
     const baseY = -visibleH / 2 + (visibleH - WORLD_H * s) / 2 + GROUND_PAD * s;
-    this.root.setPosition((-WORLD_W * s) / 2, baseY);
-    this.baseX = (-WORLD_W * s) / 2;
+    this.root.setPosition((-this.worldW * s) / 2, baseY);
+    this.baseX = (-this.worldW * s) / 2;
     this.baseY = baseY;
     return s;
   }
@@ -279,7 +292,7 @@ export class MatchView {
     this.shadow.setPosition(bx, 2);
     this.shadow.setScale(k, k);
 
-    for (let p = 0; p < 2; p++) {
+    for (let p = 0; p < this.count; p++) {
       const o = playerBase(p);
       const px = lerp(prev[o + P_X], cur[o + P_X], alpha) / FP;
       const py = lerp(prev[o + P_Y], cur[o + P_Y], alpha) / FP;

@@ -1,6 +1,6 @@
-import { BALL_DRAG_DIV, BALL_MAX_V, BALL_R, FP, G_BALL, NET_H, NET_HALF, NET_X } from './constants';
+import { BALL_DRAG_DIV, BALL_MAX_V, BALL_R, FP, G_BALL, NET_H, NET_HALF } from './constants';
 import { clamp, idiv, isqrt } from './fixed';
-import { B_VX, B_VY, B_X, B_Y, Ev, S_BALL, S_EVENTS } from './state';
+import { B_VX, B_VY, B_X, B_Y, Ev, S_BALL, S_EVENTS, netX } from './state';
 
 /**
  * Assisted shots: the player chooses the KIND of shot, the game solves the
@@ -78,7 +78,7 @@ export function applyShot(s: Int32Array, kind: number, f: number, airborne: bool
   const bx = s[S_BALL + B_X];
   const by = s[S_BALL + B_Y];
   // Distance to the net along the shot direction (>0 on the shooter's side).
-  const toNet = Math.max(BALL_R, (NET_X - bx) * f);
+  const toNet = Math.max(BALL_R, (netX(s) - bx) * f);
   let vx: number;
   let vy: number;
 

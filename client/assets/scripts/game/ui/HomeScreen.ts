@@ -146,7 +146,7 @@ export class HomeScreen extends Screen {
     this.diffBtn = textButton(this.group, this.modeCard.face, '', 200, 58, Tones.amber, () => this.cycleDifficulty());
     this.diffBtn.node.setPosition(CARD_W / 2 - 124, -CARD_H / 2 + 52);
     this.updateDifficulty();
-    this.smallCards.push(this.makeSmallCard('friends', t('menu.twoPlayers'), () => actions.local()));
+    this.smallCards.push(this.makeSmallCard('friends', t('team.title'), () => actions.local()));
     this.smallCards.push(this.makeSmallCard('pass', t('lobby.season'), () => actions.season()));
 
     // Bottom-left: win streak strip + PLAY.

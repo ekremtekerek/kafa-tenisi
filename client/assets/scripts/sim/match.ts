@@ -4,7 +4,6 @@ import {
   BODY_E_N,
   BODY_OY,
   BODY_R,
-  FIELD_W,
   FOOT_KICK_R,
   FOOT_REST_OX,
   FOOT_REST_OY,
@@ -33,8 +32,7 @@ import {
   MAX_BOUNCES,
   MAX_TOUCHES,
   MOVE_V,
-  NET_X,
-  PLAYER_MAX_X,
+  NET_HALF,
   PLAYER_MIN_X,
   POINTS_TO_WIN,
   POINT_PAUSE_TICKS,
@@ -42,8 +40,6 @@ import {
   KICKOFF_TICKS,
   SERVE_OFFSET_X,
   SERVE_Y,
-  START_X_A,
-  START_X_B,
   TOUCH_GAP_TICKS,
 } from './constants';
 import { clamp, idiv } from './fixed';
@@ -124,6 +120,12 @@ import {
   S_WINNER,
   facing,
   playerBase,
+  S_NPLAYERS,
+  fieldW,
+  netX,
+  playerCount,
+  startX,
+  team,
 } from './state';
 
 const TOUCH_GAP_MAX = 1 << 20;
@@ -141,18 +143,26 @@ export interface Rules {
 }
 const NO_POWERS: Loadout = [0, 0];
 
-export function resetMatch(s: Int32Array, statsA: Stats = BASE_STATS, statsB: Stats = BASE_STATS, loadA: Loadout = NO_POWERS, loadB: Loadout = NO_POWERS, rules?: Rules): void {
+/** 2v2: the second player of each team (players 2 = left, 3 = right). */
+export interface Mates {
+  stats: readonly [Stats, Stats];
+  loads: readonly [Loadout, Loadout];
+}
+
+export function resetMatch(s: Int32Array, statsA: Stats = BASE_STATS, statsB: Stats = BASE_STATS, loadA: Loadout = NO_POWERS, loadB: Loadout = NO_POWERS, rules?: Rules, mates?: Mates): void {
   s.fill(0);
-  for (const [p, st] of [
-    [0, statsA],
-    [1, statsB],
-  ] as const) {
+  s[S_NPLAYERS] = mates ? 4 : 2;
+  const all: [number, Stats, Loadout][] = [
+    [0, statsA, loadA],
+    [1, statsB, loadB],
+  ];
+  if (mates) all.push([2, mates.stats[0], mates.loads[0]], [3, mates.stats[1], mates.loads[1]]);
+  for (const [p, st, ld] of all) {
     const o = playerBase(p);
     s[o + P_SPD] = st.spd;
     s[o + P_JMP] = st.jmp;
     s[o + P_PWR] = st.pwr;
     s[o + P_SIZE] = st.size;
-    const ld = p === 0 ? loadA : loadB;
     s[o + P_PW1] = validPower(ld[0]);
     s[o + P_PW2] = validPower(ld[1]);
     s[o + P_METER] = s[o + P_PW1] || s[o + P_PW2] ? METER_START : 0;
@@ -168,9 +178,10 @@ export function resetMatch(s: Int32Array, statsA: Stats = BASE_STATS, statsB: St
 }
 
 function resetRally(s: Int32Array): void {
-  for (let p = 0; p < 2; p++) {
+  const n = playerCount(s);
+  for (let p = 0; p < n; p++) {
     const o = playerBase(p);
-    s[o + P_X] = p === 0 ? START_X_A : START_X_B;
+    s[o + P_X] = startX(s, p);
     s[o + P_Y] = 0;
     s[o + P_VX] = 0;
     s[o + P_VY] = 0;
@@ -181,7 +192,8 @@ function resetRally(s: Int32Array): void {
   }
   // The serve drops in front of the server, ready to be kicked or headed over.
   const server = s[S_SERVER];
-  s[S_BALL + B_X] = (server === 0 ? START_X_A : START_X_B) + facing(server) * SERVE_OFFSET_X;
+  // The serving team's first player (0 or 1) serves.
+  s[S_BALL + B_X] = startX(s, server) + facing(server) * SERVE_OFFSET_X;
   s[S_BALL + B_Y] = SERVE_Y;
   s[S_BALL + B_VX] = 0;
   s[S_BALL + B_VY] = 0;
@@ -194,18 +206,26 @@ function resetRally(s: Int32Array): void {
   s[S_PHASE_TIMER] = READY_TICKS;
 }
 
-/** Advances the match by exactly one tick. Allocation-free and deterministic. */
-export function step(s: Int32Array, inputA: number, inputB: number): void {
+const INPUTS = new Int32Array(4);
+
+/**
+ * Advances the match by exactly one tick. Allocation-free and deterministic.
+ * Inputs are per player: A = 0 and B = 1 (the 1v1 pair), C = 2 and D = 3 (2v2 mates).
+ */
+export function step(s: Int32Array, inputA: number, inputB: number, inputC = 0, inputD = 0): void {
   s[S_TICK]++;
   s[S_EVENTS] = 0;
   s[S_POWER_EV] = 0;
   const phase = s[S_PHASE];
   if (phase === Phase.END) return;
+  const n = playerCount(s);
+  INPUTS[0] = inputA;
+  INPUTS[1] = inputB;
+  INPUTS[2] = inputC;
+  INPUTS[3] = inputD;
 
-  stepPowers(s, 0, inputA, phase);
-  stepPowers(s, 1, inputB, phase);
-  stepPlayer(s, 0, inputA);
-  stepPlayer(s, 1, inputB);
+  for (let p = 0; p < n; p++) stepPowers(s, p, INPUTS[p], phase);
+  for (let p = 0; p < n; p++) stepPlayer(s, p, INPUTS[p]);
 
   if (phase === Phase.READY) {
     // The ball hovers at the serve spot; players may already move.
@@ -213,11 +233,11 @@ export function step(s: Int32Array, inputA: number, inputB: number): void {
     return;
   }
 
-  s[S_EVENTS] |= stepBall(s, S_BALL);
-  interact(s, 0);
-  interact(s, 1);
+  const w = fieldW(s);
+  s[S_EVENTS] |= stepBall(s, S_BALL, w);
+  for (let p = 0; p < n; p++) interact(s, p);
   clampBallSpeed(s, S_BALL);
-  s[S_EVENTS] |= confineBall(s, S_BALL);
+  s[S_EVENTS] |= confineBall(s, S_BALL, w);
 
   if (phase === Phase.POINT) {
     if (--s[S_PHASE_TIMER] <= 0) resetRally(s);
@@ -263,7 +283,10 @@ function stepPlayer(s: Int32Array, p: number, input: number): void {
     s[o + P_VY] = 0;
     s[o + P_GROUNDED] = 1;
   }
-  x = p === 0 ? clamp(x, PLAYER_MIN_X, PLAYER_MAX_X) : clamp(x, FIELD_W - PLAYER_MAX_X, FIELD_W - PLAYER_MIN_X);
+  // Each team stays on its half (teammates may overlap).
+  const w = fieldW(s);
+  const maxX = (w >> 1) - NET_HALF - HEAD_R;
+  x = team(p) === 0 ? clamp(x, PLAYER_MIN_X, maxX) : clamp(x, w - maxX, w - PLAYER_MIN_X);
   s[o + P_X] = x;
   s[o + P_Y] = y;
 
@@ -378,7 +401,8 @@ function stepPowers(s: Int32Array, p: number, input: number, phase: number): voi
   if (!id || s[o + P_METER] < METER_MAX || phase === Phase.END) return;
   s[o + P_METER] = 0;
   s[o + (pressed & In.POWER1 ? P_USES : P_USES2)]++;
-  const target = targetsOpponent(id) ? playerBase(1 - p) : o;
+  // The opponent facing you (0 <-> 1, 2 <-> 3).
+  const target = targetsOpponent(id) ? playerBase(p ^ 1) : o;
   const slot = id === Power.FREEZE ? P_T_FREEZE : id === Power.SLOW ? P_T_SLOW : id === Power.SHRINK ? P_T_SHRINK : id === Power.BIG_HEAD ? P_T_BIG : id === Power.SUPER_JUMP ? P_T_JUMP : P_T_FIRE;
   s[target + slot] = POWER_TICKS[id as Power];
   // Big head and shrink cancel each other on the same player.
@@ -391,13 +415,14 @@ function stepPowers(s: Int32Array, p: number, input: number, phase: number): voi
 function registerTouch(s: Int32Array, p: number): void {
   const m = playerBase(p) + P_METER;
   if (s[playerBase(p) + P_PW1] || s[playerBase(p) + P_PW2]) s[m] = Math.min(METER_MAX, s[m] + METER_TOUCH);
-  if (s[S_BALL_SIDE] !== p) return;
+  // Touches are counted per TEAM, so 2v2 mates can pass to each other.
+  if (s[S_BALL_SIDE] !== team(p)) return;
   s[S_TOUCHES]++;
   s[S_LAST_TOUCHER] = p;
 }
 
 function applyRules(s: Int32Array): void {
-  const side = s[S_BALL + B_X] < NET_X ? 0 : 1;
+  const side = s[S_BALL + B_X] < netX(s) ? 0 : 1;
   if (side !== s[S_BALL_SIDE]) {
     s[S_BALL_SIDE] = side;
     s[S_BOUNCES] = 0;

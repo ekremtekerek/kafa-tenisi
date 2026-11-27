@@ -267,3 +267,31 @@ export function sideButton(group: ButtonGroup, parent: Node, iconName: IconName,
   c.node.setPosition(-w / 2 + s * 0.85 + capW / 2, 0);
   return b;
 }
+
+/**
+ * A short paragraph: words wrapped by us (Cocos splits words at accented
+ * letters), up to `lines` lines, shrinking only if it still does not fit.
+ */
+export function paragraph(parent: Node, s: string, size: number, maxW: number, lines = 3, color: Color = Color.WHITE): Label {
+  const c = caption(parent, wrapWords(s, size, maxW), size, maxW, color);
+  c.enableWrapText = false;
+  c.lineHeight = Math.round(size * 1.12);
+  c.node.getComponent(UITransform)!.setContentSize(maxW, Math.round(size * 1.15 * Math.max(lines, 1)));
+  c.verticalAlign = Label.VerticalAlign.CENTER;
+  return c;
+}
+
+/** Breaks text into lines between words for a label of width maxW (see paragraph). */
+export function wrapWords(s: string, size: number, maxW: number): string {
+  const perLine = Math.max(8, Math.floor(maxW / (size * 0.56)));
+  const out: string[] = [];
+  let cur = '';
+  for (const w of s.trim().split(/\s+/)) {
+    if (cur && (cur + ' ' + w).length > perLine) {
+      out.push(cur);
+      cur = w;
+    } else cur = cur ? cur + ' ' + w : w;
+  }
+  if (cur) out.push(cur);
+  return out.join('\n');
+}

@@ -153,7 +153,7 @@ export class BallTrail {
 export class GearFx {
   private readonly shoe: Pool;
   private readonly party: Pool;
-  private readonly acc = [0, 0];
+  private readonly acc = [0, 0, 0, 0];
 
   constructor(parent: Node) {
     this.shoe = new Pool(parent, 'ShoeFx', 48, 9);

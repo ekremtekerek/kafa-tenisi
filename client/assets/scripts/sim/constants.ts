@@ -55,6 +55,12 @@ export const PLAYER_MAX_X = NET_X - NET_HALF - HEAD_R;
 export const START_X_A = 300 * FP;
 export const START_X_B = FIELD_W - START_X_A;
 
+/** 2v2: a wider court (the painted stadium is exactly this wide). */
+export const FIELD_W_2V2 = 1760 * FP;
+/** 2v2 start spots from each end wall: back player, front player. */
+export const START_BACK_2V2 = 300 * FP;
+export const START_FRONT_2V2 = 640 * FP;
+
 /** Restitution (num/den) for ball vs player parts. */
 export const HEAD_E_N = 4;
 export const HEAD_E_D = 5;

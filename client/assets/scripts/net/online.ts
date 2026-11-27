@@ -1,28 +1,52 @@
 import { resetMatch } from '../sim/match';
-import { statsFor, withBonus } from '../sim/roster';
+import { type Stats, statsFor, withBonus } from '../sim/roster';
 import { createState } from '../sim/state';
 import { NetClient } from './client';
-import { CHECKSUM_EVERY, type PlayerCard } from './protocol';
+import { CHECKSUM_EVERY, type MatchMode, type PlayerCard, type RoomKind, type RoomMember } from './protocol';
 import { RollbackSession } from './rollback';
 
-export type OnlineStatus = 'connecting' | 'queued' | 'playing' | 'opponentLeft' | 'desync' | 'disconnected' | 'failed';
+export type OnlineStatus = 'connecting' | 'queued' | 'room' | 'playing' | 'opponentLeft' | 'playerLeft' | 'desync' | 'disconnected' | 'failed';
+
+export interface RoomInfo {
+  code: string;
+  kind: RoomKind;
+  host: boolean;
+  /** My index in `members`. */
+  you: number;
+  members: RoomMember[];
+}
 
 export interface OnlineEvents {
   onStatus(status: OnlineStatus): void;
   /** A match was found: the renderer should switch to `state`. */
-  onMatchStart(seat: 0 | 1, opponent: PlayerCard): void;
+  onMatchStart(seat: number, opponent: PlayerCard): void;
+  /** Private room changed (members, teams, host). */
+  onRoom?(room: RoomInfo): void;
+  onRoomError?(code: string): void;
 }
 
+/** How to get into a match. */
+export type Entry = { queue: MatchMode } | { create: RoomKind } | { join: string };
+
 /**
- * One online 1v1 match: matchmaking, rollback session, desync checks.
- * Engine-independent so it runs in Cocos and in Node tests alike.
+ * One online match (1v1 or 2v2): matchmaking or a private room, rollback
+ * session, desync checks. Engine-independent so it runs in Cocos and in
+ * Node tests alike.
  */
 export class OnlineMatch {
   readonly state = createState();
   readonly net = new NetClient();
   session: RollbackSession | null = null;
-  seat: 0 | 1 = 0;
+  seat = 0;
+  mode: MatchMode = '1v1';
+  /** A friendly room match (no trophies). */
+  friendly = false;
   status: OnlineStatus = 'connecting';
+  /** Cards by seat (2v2: 0 and 2 left team, 1 and 3 right). */
+  players: PlayerCard[] = [];
+  /** Seat that left a 2v2 match (-1 unknown). */
+  leftSeat = -1;
+  room: RoomInfo | null = null;
   private nextChecksum = CHECKSUM_EVERY;
   private readonly events: OnlineEvents;
 
@@ -33,27 +57,49 @@ export class OnlineMatch {
   opponent: PlayerCard = { name: '', trophies: 0, look: 0, lvl: 1 };
   private me: PlayerCard = { name: '', trophies: 0, look: 0, lvl: 1 };
 
-  async connect(url: string, me?: PlayerCard): Promise<void> {
+  async connect(url: string, me?: PlayerCard, entry: Entry = { queue: '1v1' }): Promise<void> {
     this.set('connecting');
     if (me) this.me = me;
     try {
       await this.net.connect(url, {
         onQueued: () => this.set('queued'),
-        onStart: (seat, _seed, _id, opponent) => this.begin(seat, opponent),
-        onRemoteInput: (t, i) => this.session?.receiveRemote(t, i),
+        onStart: (seat, _seed, _id, opponent, mode, players, friendly) => this.begin(seat, opponent, mode, players, friendly),
+        onRemoteInput: (t, i, seat) => this.session?.receiveRemote(t, i, seat),
         onOpponentLeft: () => this.set('opponentLeft'),
+        onPlayerLeft: (seat) => {
+          this.leftSeat = seat;
+          this.set('playerLeft');
+        },
+        onRoom: (room) => {
+          this.room = room;
+          if (this.status !== 'playing') this.set('room');
+          this.events.onRoom?.(room);
+        },
+        onRoomError: (code) => this.events.onRoomError?.(code),
         onDesync: () => this.set('desync'),
         onClosed: () => {
-          if (this.status === 'playing' || this.status === 'queued' || this.status === 'connecting') this.set('disconnected');
+          if (this.status === 'playing' || this.status === 'queued' || this.status === 'connecting' || this.status === 'room') this.set('disconnected');
         },
       });
-      this.net.queue(me);
+      if ('queue' in entry) this.net.queue(me, entry.queue);
+      else if ('create' in entry) this.net.roomCreate(entry.create, me);
+      else this.net.roomJoin(entry.join, me);
     } catch {
       this.set('failed');
     }
   }
 
-  /** Advances one tick with the local input; false while waiting for the peer. */
+  /** Friendly room: move to the other team. */
+  switchTeam(): void {
+    this.net.roomTeam();
+  }
+
+  /** Room host: start the friendly match / queue the party. */
+  startRoom(): void {
+    this.net.roomStart();
+  }
+
+  /** Advances one tick with the local input; false while waiting for a peer. */
   advance(localInput: number): boolean {
     const s = this.session;
     if (!s || this.status !== 'playing') return false;
@@ -74,19 +120,25 @@ export class OnlineMatch {
     this.session = null;
   }
 
-  private begin(seat: 0 | 1, opponent: PlayerCard): void {
+  private begin(seat: number, opponent: PlayerCard, mode: MatchMode, players: PlayerCard[], friendly: boolean): void {
     this.seat = seat;
+    this.mode = mode;
+    this.friendly = friendly;
     this.opponent = opponent;
-    const a = seat === 0 ? this.me : opponent;
-    const b = seat === 0 ? opponent : this.me;
-    const bonus = (c: PlayerCard) => {
+    // Servers before 2v2 sent only the opponent: rebuild the 1v1 seat list.
+    this.players = players.length ? players : seat === 0 ? [this.me, opponent] : [opponent, this.me];
+    const stats = (c: PlayerCard): Stats => {
       const v = c.acc ?? [0, 0, 0, 0];
-      return { spd: v[0], jmp: v[1], pwr: v[2], size: v[3] };
+      return withBonus(statsFor(c.look, c.lvl), { spd: v[0], jmp: v[1], pwr: v[2], size: v[3] });
     };
-    resetMatch(this.state, withBonus(statsFor(a.look, a.lvl), bonus(a)), withBonus(statsFor(b.look, b.lvl), bonus(b)), a.pw ?? [0, 0], b.pw ?? [0, 0]);
+    const pw = (c: PlayerCard) => c.pw ?? ([0, 0] as [number, number]);
+    const [a, b, c, d] = this.players;
+    const doubles = mode === '2v2' && this.players.length === 4;
+    resetMatch(this.state, stats(a), stats(b), pw(a), pw(b), undefined, doubles ? { stats: [stats(c), stats(d)], loads: [pw(c), pw(d)] } : undefined);
     this.nextChecksum = CHECKSUM_EVERY;
     this.session = new RollbackSession(this.state, {
       localPlayer: seat,
+      players: doubles ? 4 : 2,
       send: (t, i) => this.net.sendInput(t, i),
     });
     this.set('playing');

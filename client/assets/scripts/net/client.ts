@@ -3,19 +3,27 @@ import {
   CHECKSUM_BYTES,
   INPUT_BYTES,
   PROTOCOL_VERSION,
+  RELAY_BYTES,
   encodeChecksum,
   encodeInput,
   readU32,
   type ClientMsg,
+  type MatchMode,
   type PlayerCard,
+  type RoomKind,
+  type RoomMember,
   type ServerMsg,
 } from './protocol';
 
 export interface NetHandlers {
   onQueued?(): void;
-  onStart?(seat: 0 | 1, seed: number, matchId: string, opponent: PlayerCard): void;
-  onRemoteInput?(tick: number, input: number): void;
+  onStart?(seat: number, seed: number, matchId: string, opponent: PlayerCard, mode: MatchMode, players: PlayerCard[], friendly: boolean): void;
+  onRemoteInput?(tick: number, input: number, seat: number): void;
   onOpponentLeft?(): void;
+  /** 2v2: someone left (the match is over). */
+  onPlayerLeft?(seat: number): void;
+  onRoom?(room: { code: string; kind: RoomKind; host: boolean; you: number; members: RoomMember[] }): void;
+  onRoomError?(code: string): void;
   onDesync?(tick: number): void;
   onClosed?(): void;
 }
@@ -58,8 +66,24 @@ export class NetClient {
     });
   }
 
-  queue(card?: PlayerCard): void {
-    this.sendJson({ t: 'queue', ...card });
+  queue(card?: PlayerCard, mode: MatchMode = '1v1'): void {
+    this.sendJson({ t: 'queue', mode, ...card });
+  }
+
+  roomCreate(kind: RoomKind, card?: PlayerCard): void {
+    this.sendJson({ t: 'roomCreate', kind, ...card });
+  }
+
+  roomJoin(code: string, card?: PlayerCard): void {
+    this.sendJson({ t: 'roomJoin', code, ...card });
+  }
+
+  roomTeam(): void {
+    this.sendJson({ t: 'roomTeam' });
+  }
+
+  roomStart(): void {
+    this.sendJson({ t: 'roomStart' });
   }
 
   leave(): void {
@@ -95,7 +119,7 @@ export class NetClient {
   private onMessage(data: unknown): void {
     if (data instanceof ArrayBuffer) {
       const b = new Uint8Array(data);
-      if (b[0] === Bin.INPUT && b.length === INPUT_BYTES) this.handlers.onRemoteInput?.(readU32(b, 1), b[5]);
+      if (b[0] === Bin.INPUT && b.length === RELAY_BYTES) this.handlers.onRemoteInput?.(readU32(b, 1), b[5], b[6]);
       return;
     }
     let m: ServerMsg;
@@ -109,10 +133,19 @@ export class NetClient {
         this.handlers.onQueued?.();
         break;
       case 'start':
-        this.handlers.onStart?.(m.seat, m.seed, m.matchId, m.opponent ?? { name: '?', trophies: 0, look: 1, lvl: 1 });
+        this.handlers.onStart?.(m.seat, m.seed, m.matchId, m.opponent ?? { name: '?', trophies: 0, look: 1, lvl: 1 }, m.mode ?? '1v1', m.players ?? [], !!m.friendly);
         break;
       case 'opponentLeft':
         this.handlers.onOpponentLeft?.();
+        break;
+      case 'playerLeft':
+        this.handlers.onPlayerLeft?.(m.seat);
+        break;
+      case 'room':
+        this.handlers.onRoom?.(m);
+        break;
+      case 'roomError':
+        this.handlers.onRoomError?.(m.code);
         break;
       case 'desync':
         this.handlers.onDesync?.(m.tick);

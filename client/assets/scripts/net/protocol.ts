@@ -2,12 +2,14 @@
  * Wire protocol shared by the game client and the match server.
  *
  * Hot path (60 msg/s per player) is binary and tiny:
- *   INPUT    [u8 type=1][u32 tick][u8 input]           6 bytes
+ *   INPUT    [u8 type=1][u32 tick][u8 input]           6 bytes (client -> server)
+ *   INPUT    [u8 type=1][u32 tick][u8 input][u8 seat] 7 bytes (server -> clients;
+ *            the server stamps the sender's seat, clients never claim one)
  *   CHECKSUM [u8 type=2][u32 tick][u32 hash]           9 bytes
  * Control messages are rare and use JSON text frames.
  */
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 export const Bin = {
   INPUT: 1,
@@ -15,6 +17,7 @@ export const Bin = {
 } as const;
 
 export const INPUT_BYTES = 6;
+export const RELAY_BYTES = 7;
 export const CHECKSUM_BYTES = 9;
 /** Peers exchange a state hash every this many ticks to detect desyncs. */
 export const CHECKSUM_EVERY = 60;
@@ -38,10 +41,35 @@ export interface PlayerCard {
   kit?: number;
 }
 
+/** 1v1 or 2v2 (seats 0 and 2 play left, 1 and 3 right). */
+export type MatchMode = '1v1' | '2v2';
+
+/**
+ * A private room joined with a 4-digit code:
+ * - 'party': you and a friend form a team, then queue together for 2v2;
+ * - 'friendly': four friends, two teams, a match among themselves.
+ */
+export type RoomKind = 'party' | 'friendly';
+
+export interface RoomMember {
+  card: PlayerCard;
+  /** 0 = left team, 1 = right team (friendly rooms). */
+  team: 0 | 1;
+}
+
+/** Card fields as sent by a client (validated by the server). */
+export type CardMsg = { name?: string; trophies?: number; look?: number; lvl?: number; form?: string; pw?: [number, number]; acc?: number[]; gear?: number[]; kit?: number };
+
 /** Client -> server control messages. */
 export type ClientMsg =
   | { t: 'hello'; v: number }
-  | { t: 'queue'; name?: string; trophies?: number; look?: number; lvl?: number; form?: string; pw?: [number, number]; acc?: number[]; gear?: number[]; kit?: number }
+  | ({ t: 'queue'; mode?: MatchMode } & CardMsg)
+  | ({ t: 'roomCreate'; kind: RoomKind } & CardMsg)
+  | ({ t: 'roomJoin'; code: string } & CardMsg)
+  /** Friendly room: move to the other team. */
+  | { t: 'roomTeam' }
+  /** Host: start the friendly match, or queue the party for 2v2. */
+  | { t: 'roomStart' }
   | { t: 'leave' }
   | { t: 'ping'; c: number };
 
@@ -49,8 +77,13 @@ export type ClientMsg =
 export type ServerMsg =
   | { t: 'welcome'; v: number }
   | { t: 'queued' }
-  | { t: 'start'; seat: 0 | 1; seed: number; matchId: string; opponent: PlayerCard }
+  /** seat 0..3; players[seat] = that seat's card; opponent = seat ^ 1 (the 1v1 opponent). */
+  | { t: 'start'; seat: number; seed: number; matchId: string; mode: MatchMode; friendly?: boolean; players: PlayerCard[]; opponent: PlayerCard }
   | { t: 'opponentLeft' }
+  /** 2v2: a player left, the match is over (seat tells which team lost one). */
+  | { t: 'playerLeft'; seat: number }
+  | { t: 'room'; code: string; kind: RoomKind; host: boolean; you: number; members: RoomMember[] }
+  | { t: 'roomError'; code: 'notFound' | 'full' | 'teams' }
   | { t: 'desync'; tick: number }
   | { t: 'pong'; c: number }
   | { t: 'error'; code: string };

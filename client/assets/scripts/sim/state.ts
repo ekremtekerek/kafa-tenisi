@@ -1,3 +1,5 @@
+import { FIELD_W, FIELD_W_2V2, START_BACK_2V2, START_FRONT_2V2, START_X_A } from './constants';
+
 /**
  * The whole match state lives in one Int32Array.
  * - save/restore for rollback is a single typed-array copy (no allocation),
@@ -61,6 +63,8 @@ export const S_POINT_REASON = 15;
 export const S_POWER_EV = 21;
 /** Points needed to win this match (0 = POINTS_TO_WIN). */
 export const S_TARGET = 22;
+/** Players in the match: 2 (1v1) or 4 (2v2). Teams: p & 1 (0 left, 1 right). */
+export const S_NPLAYERS = 23;
 export const S_BALL = 16;
 export const B_X = 0;
 export const B_Y = 1;
@@ -113,15 +117,47 @@ export const P_T_FIRE = 27;
 export const P_USES = 28;
 export const P_USES2 = 29;
 
-export const STATE_SIZE = S_PLAYERS + PLAYER_SIZE * 2;
+/** Room for 2v2 (unused player blocks stay zero in 1v1). */
+export const MAX_PLAYERS = 4;
+export const STATE_SIZE = S_PLAYERS + PLAYER_SIZE * MAX_PLAYERS;
 
 export function playerBase(p: number): number {
   return S_PLAYERS + p * PLAYER_SIZE;
 }
 
-/** Player 0 faces +x (stands on the left), player 1 faces -x. */
+/** Team of player p: 0 = left (players 0, 2), 1 = right (players 1, 3). */
+export function team(p: number): number {
+  return p & 1;
+}
+
+/** Left team faces +x, right team faces -x. */
 export function facing(p: number): number {
-  return p === 0 ? 1 : -1;
+  return (p & 1) === 0 ? 1 : -1;
+}
+
+export function playerCount(s: Int32Array): number {
+  return s[S_NPLAYERS] === 4 ? 4 : 2;
+}
+
+/** Court width in sub-pixels (2v2 plays on a wider court). */
+export function fieldW(s: Int32Array): number {
+  return s[S_NPLAYERS] === 4 ? FIELD_W_2V2 : FIELD_W;
+}
+
+export function netX(s: Int32Array): number {
+  return fieldW(s) >> 1;
+}
+
+/** 2v2 teammate of p, or -1 in 1v1. */
+export function mate(s: Int32Array, p: number): number {
+  return playerCount(s) === 4 ? p ^ 2 : -1;
+}
+
+/** Kick-off / rally start spot of player p. */
+export function startX(s: Int32Array, p: number): number {
+  const w = fieldW(s);
+  const fromWall = playerCount(s) === 4 ? (p < 2 ? START_BACK_2V2 : START_FRONT_2V2) : START_X_A;
+  return (p & 1) === 0 ? fromWall : w - fromWall;
 }
 
 export function createState(): Int32Array {

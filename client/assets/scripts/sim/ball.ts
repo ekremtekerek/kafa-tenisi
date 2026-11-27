@@ -15,7 +15,6 @@ import {
   G_BALL,
   NET_H,
   NET_HALF,
-  NET_X,
 } from './constants';
 import { NORM, clamp, idiv, isqrt, scale } from './fixed';
 import { B_GROUNDED, B_VX, B_VY, B_X, B_Y, Ev } from './state';
@@ -74,7 +73,8 @@ export function clampBallSpeed(b: Int32Array, o: number): void {
  * ceiling, net). Works on any buffer + offset so the bot can run predictions
  * on a scratch copy. Returns the raised Ev bits.
  */
-export function stepBall(b: Int32Array, o: number): number {
+/** `w` = court width (FIELD_W, or FIELD_W_2V2 in 2v2); the net stands in the middle. */
+export function stepBall(b: Int32Array, o: number, w: number = FIELD_W): number {
   let ev = 0;
   let vx = b[o + B_VX];
   let vy = b[o + B_VY] - G_BALL;
@@ -107,8 +107,8 @@ export function stepBall(b: Int32Array, o: number): number {
     x = BALL_R;
     if (vx < 0) vx = -scale(vx, BALL_E_WALL_N, BALL_E_WALL_D);
     ev |= Ev.WALL;
-  } else if (x > FIELD_W - BALL_R) {
-    x = FIELD_W - BALL_R;
+  } else if (x > w - BALL_R) {
+    x = w - BALL_R;
     if (vx > 0) vx = -scale(vx, BALL_E_WALL_N, BALL_E_WALL_D);
     ev |= Ev.WALL;
   }
@@ -121,7 +121,7 @@ export function stepBall(b: Int32Array, o: number): number {
 
   // Net: a vertical capsule from (NET_X, 0) to (NET_X, NET_H).
   const cy = clamp(y, 0, NET_H);
-  if (collideBallCircle(b, o, NET_X, cy, NET_HALF, 0, 0, BALL_E_NET_N, BALL_E_NET_D)) {
+  if (collideBallCircle(b, o, w >> 1, cy, NET_HALF, 0, 0, BALL_E_NET_N, BALL_E_NET_D)) {
     ev |= Ev.NET;
   }
   return ev;
@@ -131,14 +131,14 @@ export function stepBall(b: Int32Array, o: number): number {
  * Keeps the ball inside the field after player contacts (a player standing at a
  * wall could otherwise push the ball through it). Returns the raised Ev bits.
  */
-export function confineBall(b: Int32Array, o: number): number {
+export function confineBall(b: Int32Array, o: number, w: number = FIELD_W): number {
   let ev = 0;
   if (b[o + B_X] < BALL_R) {
     b[o + B_X] = BALL_R;
     if (b[o + B_VX] < 0) b[o + B_VX] = -scale(b[o + B_VX], BALL_E_WALL_N, BALL_E_WALL_D);
     ev |= Ev.WALL;
-  } else if (b[o + B_X] > FIELD_W - BALL_R) {
-    b[o + B_X] = FIELD_W - BALL_R;
+  } else if (b[o + B_X] > w - BALL_R) {
+    b[o + B_X] = w - BALL_R;
     if (b[o + B_VX] > 0) b[o + B_VX] = -scale(b[o + B_VX], BALL_E_WALL_N, BALL_E_WALL_D);
     ev |= Ev.WALL;
   }
