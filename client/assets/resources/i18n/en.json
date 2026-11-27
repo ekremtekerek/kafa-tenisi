@@ -155,5 +155,11 @@
   "power.4.desc": "Opponent's head shrinks",
   "power.5.desc": "Opponent slowed for 5s",
   "power.6.desc": "Jump higher for 6s",
-  "powers.empty": "Empty"
+  "powers.empty": "Empty",
+  "settings.title": "Settings",
+  "settings.sfx": "Sound effects",
+  "settings.music": "Music",
+  "settings.vibration": "Vibration",
+  "settings.on": "ON",
+  "settings.off": "OFF"
 }

@@ -48,6 +48,8 @@ export interface Profile {
   powers?: Record<string, number>;
   /** Two equipped power ids (0 = empty slot). */
   loadout?: [number, number];
+  /** Sound, music, vibration toggles. */
+  sound?: { sfx: boolean; music: boolean; vibration: boolean };
 }
 
 export interface Reward {

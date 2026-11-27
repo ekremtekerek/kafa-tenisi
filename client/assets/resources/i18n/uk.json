@@ -155,5 +155,11 @@
   "power.4.desc": "Голова суперника зменшується",
   "power.5.desc": "Суперник повільніший 5 с",
   "power.6.desc": "Стрибок вище 6 с",
-  "powers.empty": "Порожньо"
+  "powers.empty": "Порожньо",
+  "settings.title": "Налаштування",
+  "settings.sfx": "Звукові ефекти",
+  "settings.music": "Музика",
+  "settings.vibration": "Вібрація",
+  "settings.on": "УВІМК",
+  "settings.off": "ВИМК"
 }

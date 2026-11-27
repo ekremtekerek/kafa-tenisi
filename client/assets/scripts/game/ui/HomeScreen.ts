@@ -29,6 +29,7 @@ export interface HomeActions {
   season(): void;
   career(): void;
   powers(): void;
+  settings(): void;
 }
 
 // Sizes in design px (1080 high). Proportions follow the genre's lobby.
@@ -120,7 +121,7 @@ export class HomeScreen extends Screen {
     this.trophies = currencyPill(this.group, this.top, 'trophy', hex('#FFFFFF'), 220, PILL_H, null);
     // The trophy pill opens the leagues.
     this.group.add({ node: this.trophies.node, face: this.trophies.node, label: this.trophies.value, w: 250, h: PILL_H + 20, enabled: true, onTap: () => actions.league() });
-    const roundGo: Record<'gift' | 'medal' | 'gear', () => void> = { gift: soon, medal: () => actions.achievements(), gear: soon };
+    const roundGo: Record<'gift' | 'medal' | 'gear', () => void> = { gift: soon, medal: () => actions.achievements(), gear: () => actions.settings() };
     for (const n of ['gift', 'medal', 'gear'] as const) this.rounds.push(roundButton(this.group, this.top, n, ROUND, roundGo[n]));
 
     // Left: offers. Right: rewards and social.

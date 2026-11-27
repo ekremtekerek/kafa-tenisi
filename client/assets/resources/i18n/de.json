@@ -155,5 +155,11 @@
   "power.4.desc": "Gegnerkopf schrumpft",
   "power.5.desc": "Gegner 5 s langsamer",
   "power.6.desc": "6 s höher springen",
-  "powers.empty": "Leer"
+  "powers.empty": "Leer",
+  "settings.title": "Einstellungen",
+  "settings.sfx": "Soundeffekte",
+  "settings.music": "Musik",
+  "settings.vibration": "Vibration",
+  "settings.on": "AN",
+  "settings.off": "AUS"
 }

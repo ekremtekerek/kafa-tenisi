@@ -155,5 +155,11 @@
   "power.4.desc": "رأس الخصم يصغر",
   "power.5.desc": "إبطاء الخصم 5 ثوانٍ",
   "power.6.desc": "اقفز أعلى 6 ثوانٍ",
-  "powers.empty": "فارغ"
+  "powers.empty": "فارغ",
+  "settings.title": "الإعدادات",
+  "settings.sfx": "المؤثرات الصوتية",
+  "settings.music": "الموسيقى",
+  "settings.vibration": "الاهتزاز",
+  "settings.on": "تشغيل",
+  "settings.off": "إيقاف"
 }

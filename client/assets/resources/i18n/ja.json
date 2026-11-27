@@ -155,5 +155,11 @@
   "power.4.desc": "相手の頭が小さくなる",
   "power.5.desc": "相手が5秒遅くなる",
   "power.6.desc": "6秒間高くジャンプ",
-  "powers.empty": "空き"
+  "powers.empty": "空き",
+  "settings.title": "設定",
+  "settings.sfx": "効果音",
+  "settings.music": "音楽",
+  "settings.vibration": "振動",
+  "settings.on": "オン",
+  "settings.off": "オフ"
 }

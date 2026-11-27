@@ -6,6 +6,7 @@ import { Looks, makeHead } from '../character';
 import { type IconName, backdrop, hex, icon, makeGraphics, makeNode, setShown } from '../draw';
 import { type Profile, buyCoins, buyPack, charLevel, owns } from '../profile';
 import { RARITY_COLOR, closeButton } from './CharactersScreen';
+import { sound } from '../audio';
 import { type Frame, Screen, popIn } from './screen';
 import { Kit, Tones, block, caption, currencyPill, textButton } from './kit';
 import { type UiButton, progressBar } from './widgets';
@@ -284,6 +285,7 @@ export class PackOpenScreen extends Screen {
       .to(0.06, { angle: 0 })
       .to(0.18, { scale: new Vec3(1.35, 1.35, 1) }, { easing: 'quadIn' })
       .call(() => {
+        sound?.play('pack');
         setShown(this.pack, false);
         setShown(this.next.node, true);
         this.advance();
@@ -318,6 +320,7 @@ export class PackOpenScreen extends Screen {
       setShown(this.card, true);
       setShown(this.coinsNode, false);
       this.left.string = `${this.idx + 1}/${r.drops.length + r.powers.length}`;
+      sound?.play('card');
       const c = this.card;
       c.setScale(0.2, 0.2, 1);
       c.angle = -20;
@@ -351,6 +354,7 @@ export class PackOpenScreen extends Screen {
       this.coinsText.string = `+${r.coins.toLocaleString()}`;
       this.left.string = '';
       this.next.label.string = t('btn.collect');
+      sound?.play('reward');
       popIn(this.coinsNode, 0, 0.4);
     } else {
       this.next.label.string = t('btn.continue');

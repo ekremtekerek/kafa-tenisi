@@ -155,5 +155,11 @@
   "power.4.desc": "对手的头变小",
   "power.5.desc": "对手减速5秒",
   "power.6.desc": "6秒内跳得更高",
-  "powers.empty": "空"
+  "powers.empty": "空",
+  "settings.title": "设置",
+  "settings.sfx": "音效",
+  "settings.music": "音乐",
+  "settings.vibration": "振动",
+  "settings.on": "开",
+  "settings.off": "关"
 }

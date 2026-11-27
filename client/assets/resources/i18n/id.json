@@ -155,5 +155,11 @@
   "power.4.desc": "Kepala lawan mengecil",
   "power.5.desc": "Lawan melambat 5 dtk",
   "power.6.desc": "Lompat lebih tinggi 6 dtk",
-  "powers.empty": "Kosong"
+  "powers.empty": "Kosong",
+  "settings.title": "Pengaturan",
+  "settings.sfx": "Efek suara",
+  "settings.music": "Musik",
+  "settings.vibration": "Getar",
+  "settings.on": "NYALA",
+  "settings.off": "MATI"
 }

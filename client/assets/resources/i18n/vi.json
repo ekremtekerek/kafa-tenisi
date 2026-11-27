@@ -155,5 +155,11 @@
   "power.4.desc": "Đầu đối thủ nhỏ lại",
   "power.5.desc": "Đối thủ chậm 5 giây",
   "power.6.desc": "Nhảy cao hơn 6 giây",
-  "powers.empty": "Trống"
+  "powers.empty": "Trống",
+  "settings.title": "Cài đặt",
+  "settings.sfx": "Hiệu ứng âm thanh",
+  "settings.music": "Nhạc",
+  "settings.vibration": "Rung",
+  "settings.on": "BẬT",
+  "settings.off": "TẮT"
 }

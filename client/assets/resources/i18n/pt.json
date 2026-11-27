@@ -155,5 +155,11 @@
   "power.4.desc": "A cabeça rival encolhe",
   "power.5.desc": "Rival mais lento por 5 s",
   "power.6.desc": "Pule mais alto por 6 s",
-  "powers.empty": "Vazio"
+  "powers.empty": "Vazio",
+  "settings.title": "Configurações",
+  "settings.sfx": "Efeitos sonoros",
+  "settings.music": "Música",
+  "settings.vibration": "Vibração",
+  "settings.on": "LIGADO",
+  "settings.off": "DESLIGADO"
 }

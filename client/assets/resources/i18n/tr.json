@@ -155,5 +155,11 @@
   "power.4.desc": "Rakibin kafası küçülür",
   "power.5.desc": "Rakip 5 sn yavaşlar",
   "power.6.desc": "6 sn daha yükseğe zıpla",
-  "powers.empty": "Boş"
+  "powers.empty": "Boş",
+  "settings.title": "Ayarlar",
+  "settings.sfx": "Ses efektleri",
+  "settings.music": "Müzik",
+  "settings.vibration": "Titreşim",
+  "settings.on": "AÇIK",
+  "settings.off": "KAPALI"
 }

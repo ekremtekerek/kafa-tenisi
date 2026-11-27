@@ -155,5 +155,11 @@
   "power.4.desc": "หัวคู่แข่งเล็กลง",
   "power.5.desc": "คู่แข่งช้าลง 5 วิ",
   "power.6.desc": "กระโดดสูงขึ้น 6 วิ",
-  "powers.empty": "ว่าง"
+  "powers.empty": "ว่าง",
+  "settings.title": "การตั้งค่า",
+  "settings.sfx": "เสียงประกอบ",
+  "settings.music": "เพลง",
+  "settings.vibration": "การสั่น",
+  "settings.on": "เปิด",
+  "settings.off": "ปิด"
 }

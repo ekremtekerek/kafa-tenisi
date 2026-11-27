@@ -155,5 +155,11 @@
   "power.4.desc": "상대 머리가 작아짐",
   "power.5.desc": "상대 5초간 느려짐",
   "power.6.desc": "6초간 더 높이 점프",
-  "powers.empty": "비어 있음"
+  "powers.empty": "비어 있음",
+  "settings.title": "설정",
+  "settings.sfx": "효과음",
+  "settings.music": "음악",
+  "settings.vibration": "진동",
+  "settings.on": "켜짐",
+  "settings.off": "꺼짐"
 }

@@ -50,6 +50,8 @@ export interface UiButton {
 
 /** Touch routing for buttons: press on down, fire on up-inside (like native buttons). */
 export class ButtonGroup {
+  /** Called for every fired button (UI click sound). */
+  static onClick: (() => void) | null = null;
   private readonly buttons: UiButton[] = [];
   private pressed: UiButton | null = null;
   private pressedId = -1;
@@ -82,7 +84,10 @@ export class ButtonGroup {
     this.pressed = null;
     this.pressedId = -1;
     b.face.setPosition(0, 0);
-    if (this.contains(b, x, y, origin)) b.onTap();
+    if (this.contains(b, x, y, origin)) {
+      ButtonGroup.onClick?.();
+      b.onTap();
+    }
   }
 
   cancel(): void {

@@ -155,5 +155,11 @@
   "power.4.desc": "विरोधी का सिर छोटा",
   "power.5.desc": "विरोधी 5 से. धीमा",
   "power.6.desc": "6 से. ऊँची छलांग",
-  "powers.empty": "खाली"
+  "powers.empty": "खाली",
+  "settings.title": "सेटिंग्स",
+  "settings.sfx": "साउंड इफ़ेक्ट",
+  "settings.music": "संगीत",
+  "settings.vibration": "वाइब्रेशन",
+  "settings.on": "चालू",
+  "settings.off": "बंद"
 }

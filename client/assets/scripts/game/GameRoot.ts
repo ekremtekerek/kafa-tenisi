@@ -36,6 +36,7 @@ import {
   S_GOLDEN,
   S_PHASE,
   S_PHASE_TIMER,
+  S_POINT_WINNER,
   S_POWER_EV,
   P_METER,
   P_USES,
@@ -61,6 +62,7 @@ import { PackOpenScreen, ShopScreen } from './ui/ShopScreen';
 import { CalendarPopup, CoachPopup, type PopupHost, QuestsPopup, WatchPopup, prizeLook } from './ui/DailyPopups';
 import { AchievementsPopup, CareerPopup, LeaguePopup, SeasonPopup } from './ui/ProgressPopups';
 import { PowersPopup } from './ui/PowersPopup';
+import { SettingsPopup } from './ui/SettingsPopup';
 import { PauseScreen } from './ui/PauseScreen';
 import { ResultScreen } from './ui/ResultScreen';
 import { Scoreboard } from './ui/Scoreboard';
@@ -68,6 +70,8 @@ import { type Frame, type Screen } from './ui/screen';
 import { SearchScreen } from './ui/SearchScreen';
 import { Kit, caption } from './ui/kit';
 import { TestAds } from './ads';
+import { Audio, setSound } from './audio';
+import { ButtonGroup } from './ui/widgets';
 import { Confetti } from './fx';
 import { text } from './ui/widgets';
 
@@ -80,6 +84,8 @@ const STEP = 1 / TICK_RATE;
 const MAX_STEPS_PER_FRAME = 5;
 /** VS card stays up this long before the online match starts (both peers wait the same). */
 const VS_INTRO_S = 1.6;
+/** Shown in Settings; bump with each store release. */
+const APP_VERSION = '0.4.0';
 
 type Mode = 'bot' | 'local' | 'online';
 
@@ -128,8 +134,10 @@ export class GameRoot extends Component {
     season: SeasonPopup;
     career: CareerPopup;
     powers: PowersPopup;
+    settings: SettingsPopup;
   };
   private ads!: TestAds;
+  private audio!: Audio;
   /** Extra reward waiting for the ad on the result screen. */
   private lastReward: { coins: number; trophies: number } = { coins: 0, trophies: 0 };
   /** Powers equipped for the current match (charged at the end). */
@@ -219,6 +227,7 @@ export class GameRoot extends Component {
       season: () => this.popups.season.open(),
       career: () => this.popups.career.open(),
       powers: () => this.popups.powers.open(),
+      settings: () => this.popups.settings.open(),
     });
     const host: PopupHost = {
       profile: () => this.profile,
@@ -239,6 +248,7 @@ export class GameRoot extends Component {
       season: new SeasonPopup(root, host),
       career: new CareerPopup(root, host),
       powers: new PowersPopup(root, host),
+      settings: new SettingsPopup(root, host, APP_VERSION),
     };
     this.shop = new ShopScreen(root, () => this.goHome(), (r, fresh, id) => this.packOpen.open(this.profile, r, fresh, id));
     this.packOpen = new PackOpenScreen(root, () => {
@@ -261,6 +271,11 @@ export class GameRoot extends Component {
     this.screens = [this.packOpen, ...Object.values(pops), this.pause, this.result, this.search, this.shop, this.chars, this.home];
     // Topmost overlay: test rewarded ads (until AdMob, roadmap step 11).
     this.ads = new TestAds(root);
+    this.audio = new Audio(root);
+    setSound(this.audio);
+    if (this.profile.sound) this.audio.settings = { ...this.profile.sound };
+    ButtonGroup.onClick = () => this.audio.play('click', 0.55);
+    void this.audio.load().then(() => this.audio.refreshLoops());
     this.relayout(true);
   }
 
@@ -312,9 +327,11 @@ export class GameRoot extends Component {
     setShown(this.matchView.root, false);
     this.home.setProfile(this.profile);
     this.home.show();
+    this.audio.setLoop('lobby');
   }
 
   private showWorld(): void {
+    this.audio.setLoop('crowd');
     setShown(this.matchView.root, true);
     setShown(this.hud, true);
     this.touch.setVisible(true);
@@ -528,6 +545,27 @@ export class GameRoot extends Component {
   }
 
   private onEvents(ev: number): void {
+    const a = this.audio;
+    if (ev & Ev.SMASH) {
+      a.play('smash');
+      a.vibrate(0.04);
+    } else if (ev & Ev.KICK_HIT) a.play('hit');
+    if (ev & Ev.HEAD) a.play('head', 0.8);
+    if (ev & Ev.GROUND) a.play('bounce', 0.5);
+    if (ev & Ev.NET) a.play('net');
+    if (ev & Ev.JUMP) a.play('jump', 0.35);
+    if (ev & Ev.FIRE_HIT) a.play('fire');
+    if (ev & Ev.POWER) {
+      const id = this.cur[S_POWER_EV] & 15;
+      a.play(id === 1 ? 'freeze' : id === 3 ? 'fire' : 'power');
+      a.vibrate(0.05);
+    }
+    if (ev & Ev.POINT) {
+      const me = this.mode === 'online' && this.online ? this.online.seat : 0;
+      const mine = this.mode === 'local' || this.cur[S_POINT_WINNER] === me;
+      a.play(mine ? 'cheer' : 'ooh', 0.8);
+      if (mine) a.vibrate(0.06);
+    }
     if (ev & Ev.POWER) {
       const pe = this.cur[S_POWER_EV];
       const id = pe & 15;
@@ -559,6 +597,8 @@ export class GameRoot extends Component {
     this.touch.setVisible(false);
     this.message.string = '';
     const mode: ResultMode = this.mode;
+    this.audio.setLoop(null);
+    this.audio.play(mode === 'local' || won ? 'win' : 'lose');
     const reward = mode === 'local' ? null : applyReward(this.profile, rewardFor(mode, won, this.difficulty), mode, won);
     this.lastReward = { coins: reward?.coins ?? 0, trophies: reward?.trophies ?? 0 };
     // Daily quests + win streak.
@@ -647,8 +687,14 @@ export class GameRoot extends Component {
     const key = phase * 4 + s[S_POINT_REASON] + (s[S_GOLDEN] ? 100 : 0) + count * 1000;
     if (key !== this.shownPhase) {
       this.shownPhase = key;
-      if (kickoff) this.message.string = String(count);
-      else if (phase === Phase.READY) this.message.string = s[S_GOLDEN] ? t('hud.goldenPoint') : t('hud.go');
+      if (kickoff) {
+        this.message.string = String(count);
+        this.audio.play('beep', 0.8);
+      }
+      else if (phase === Phase.READY) {
+        this.message.string = s[S_GOLDEN] ? t('hud.goldenPoint') : t('hud.go');
+        this.audio.play('go', 0.6);
+      }
       else if (phase === Phase.POINT) {
         const r = s[S_POINT_REASON];
         this.message.string = r === Reason.BOUNCES ? t('reason.bounces') : r === Reason.TOUCHES ? t('reason.touches') : t('msg.point');

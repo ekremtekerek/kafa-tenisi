@@ -155,5 +155,11 @@
   "power.4.desc": "Hoofd tegenstander krimpt",
   "power.5.desc": "Tegenstander 5 s trager",
   "power.6.desc": "6 s hoger springen",
-  "powers.empty": "Leeg"
+  "powers.empty": "Leeg",
+  "settings.title": "Instellingen",
+  "settings.sfx": "Geluidseffecten",
+  "settings.music": "Muziek",
+  "settings.vibration": "Trillen",
+  "settings.on": "AAN",
+  "settings.off": "UIT"
 }

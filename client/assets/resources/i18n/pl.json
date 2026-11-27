@@ -155,5 +155,11 @@
   "power.4.desc": "Głowa rywala maleje",
   "power.5.desc": "Rywal wolniejszy na 5 s",
   "power.6.desc": "Wyższy skok na 6 s",
-  "powers.empty": "Puste"
+  "powers.empty": "Puste",
+  "settings.title": "Ustawienia",
+  "settings.sfx": "Efekty dźwiękowe",
+  "settings.music": "Muzyka",
+  "settings.vibration": "Wibracje",
+  "settings.on": "WŁ.",
+  "settings.off": "WYŁ."
 }

@@ -155,5 +155,11 @@
   "power.4.desc": "Голова соперника уменьшается",
   "power.5.desc": "Соперник медленнее 5 с",
   "power.6.desc": "Прыжок выше 6 с",
-  "powers.empty": "Пусто"
+  "powers.empty": "Пусто",
+  "settings.title": "Настройки",
+  "settings.sfx": "Звуковые эффекты",
+  "settings.music": "Музыка",
+  "settings.vibration": "Вибрация",
+  "settings.on": "ВКЛ",
+  "settings.off": "ВЫКЛ"
 }

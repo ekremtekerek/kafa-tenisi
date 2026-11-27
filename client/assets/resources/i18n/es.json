@@ -155,5 +155,11 @@
   "power.4.desc": "La cabeza rival encoge",
   "power.5.desc": "Rival más lento 5 s",
   "power.6.desc": "Salta más alto 6 s",
-  "powers.empty": "Vacío"
+  "powers.empty": "Vacío",
+  "settings.title": "Ajustes",
+  "settings.sfx": "Efectos de sonido",
+  "settings.music": "Música",
+  "settings.vibration": "Vibración",
+  "settings.on": "SÍ",
+  "settings.off": "NO"
 }

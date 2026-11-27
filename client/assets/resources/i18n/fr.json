@@ -155,5 +155,11 @@
   "power.4.desc": "La tête adverse rétrécit",
   "power.5.desc": "Adversaire ralenti 5 s",
   "power.6.desc": "Saute plus haut 6 s",
-  "powers.empty": "Vide"
+  "powers.empty": "Vide",
+  "settings.title": "Réglages",
+  "settings.sfx": "Effets sonores",
+  "settings.music": "Musique",
+  "settings.vibration": "Vibration",
+  "settings.on": "OUI",
+  "settings.off": "NON"
 }

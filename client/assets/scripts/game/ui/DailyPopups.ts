@@ -22,6 +22,7 @@ import {
 import { type IconName, hex, icon, makeGraphics, makeNode, setShown } from '../draw';
 import { type Granted, type Profile, daily, grantPrize, login, questEvent, saveProfile } from '../profile';
 import { closeButton } from './CharactersScreen';
+import { sound } from '../audio';
 import { type Frame, Screen, popIn } from './screen';
 import { Kit, Tones, block, caption, textButton } from './kit';
 import { type UiButton, progressBar } from './widgets';
@@ -110,6 +111,7 @@ export abstract class Popup extends Screen {
 
   protected give(prize: Prize | null): void {
     if (!prize) return;
+    sound?.play('reward');
     const g = grantPrize(this.host.profile(), prize);
     this.host.granted(g);
     if (!g.pack) this.say(prizeLook(prize).text);
