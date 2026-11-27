@@ -59,7 +59,7 @@ const EYES: Record<string, [number, number]> = {
   mateo: [0.575, 0.38],
 };
 /** Glasses art: 256 px squares drawn at 230/512 of the figure, anchored at the lens centre. */
-const GLASSES_SCALE = 230 / 256 / 512;
+const GLASSES_SCALE = 196 / 256 / 512;
 const glassesArt = new Map<number, SpriteFrame>();
 let glassesMeta: Record<string, { ax: number; ay: number }> = {};
 
@@ -163,18 +163,28 @@ export function makeCharacter(parent: Node, look: CharacterLook, facing: number,
     // Glasses hang on the head pivot (the head stays put in both poses), at the
     // eye midpoint measured on the idle art, mirrored with the facing.
     let glassesNode: Node | null = null;
+    let shadowNode: Node | null = null;
     const setGlasses = (n: number) => {
       glassesNode?.destroy();
+      shadowNode?.destroy();
       glassesNode = null;
+      shadowNode = null;
       const gf = glassesArt.get(n);
       const eye = EYES[look.id];
       if (!gf || !eye) return;
       const side = gf.originalSize.width * GLASSES_SCALE * FIGURE_ART;
+      // A soft contact shadow under the frame so it sits on the face, not on top of the picture.
+      const sh = sprite('GlassesShadow', pivot, gf, side);
+      sh.color = new Color(40, 16, 8, 95);
       const gs = sprite('Glasses', pivot, gf, side);
       const m = glassesMeta[String(n)] ?? { ax: 0.5, ay: 0.5 };
       gs.node.getComponent(UITransform)!.setAnchorPoint(m.ax, 1 - m.ay);
       gs.node.setPosition(facing * (eye[0] - 0.5) * FIGURE_ART, -HEAD_OY / FP + (1 - eye[1]) * FIGURE_ART);
       gs.node.setScale(facing, 1);
+      sh.node.getComponent(UITransform)!.setAnchorPoint(m.ax, 1 - m.ay);
+      sh.node.setPosition(gs.node.position.x + facing * 2, gs.node.position.y - 6);
+      sh.node.setScale(facing, 1);
+      shadowNode = sh.node;
       glassesNode = gs.node;
     };
     setGlasses(glasses);

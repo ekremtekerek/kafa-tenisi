@@ -564,7 +564,8 @@ export class CharactersScreen extends Screen {
     items.forEach((c, i) => c.btn.node.setPosition(-atotal / 2 + CARD_W / 2 + i * (CARD_W + gap), 0));
     // Tabs just above the strip.
     const shownK = this.tab === 'char' ? sk : ak;
-    const tabY = fr.bottom + (CARD_H + 30) * shownK + 58 * k;
+    // Strip top incl. selection ring and the star/lock badges, then a clear gap.
+    const tabY = fr.bottom + (CARD_H + 30 + 14) * shownK + 72 * k;
     this.tabs.forEach((tb, i) => {
       tb.btn.node.setScale(k * (tb.key === this.tab ? 1.06 : 1), k * (tb.key === this.tab ? 1.06 : 1));
       tb.btn.node.setPosition((i - (this.tabs.length - 1) / 2) * 310 * k, tabY);
@@ -572,7 +573,7 @@ export class CharactersScreen extends Screen {
 
     // Middle band: upgrade panel left, figure centre, power panel right.
     const midTop = fr.top - 200 * k;
-    const midBot = fr.bottom + (CARD_H + 140) * sk;
+    const midBot = tabY + 66 * k;
     const midY = (midTop + midBot) / 2;
     this.upgradePanel.setScale(k, k);
     this.upgradePanel.setPosition(L + (150 + 40) * k, midY);
