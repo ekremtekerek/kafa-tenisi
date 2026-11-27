@@ -1,4 +1,4 @@
-import { Color, JsonAsset, Node, Sprite, SpriteFrame, UITransform, resources } from 'cc';
+import { Color, Graphics, JsonAsset, Node, Sprite, SpriteFrame, UITransform, resources } from 'cc';
 import { BODY_OY, BODY_R, FOOT_KICK_R, FP, HEAD_OY, HEAD_R } from '../sim/constants';
 import { circle, hex, makeGraphics, makeNode } from './draw';
 
@@ -61,7 +61,18 @@ const EYES: Record<string, [number, number]> = {
 /** Glasses art: 256 px squares drawn at 230/512 of the figure, anchored at the lens centre. */
 const GLASSES_SCALE = 196 / 256 / 512;
 const glassesArt = new Map<number, SpriteFrame>();
-let glassesMeta: Record<string, { ax: number; ay: number }> = {};
+let glassesMeta: Record<string, { ax: number; ay: number; hx?: number; hy?: number; arm?: string }> = {};
+/** Where the temple arm rests: the top of the ear (or the hair line over it), idle art 0..1. */
+const EARS: Record<string, [number, number]> = {
+  deniz: [0.315, 0.425],
+  kofi: [0.34, 0.47],
+  ravi: [0.315, 0.39],
+  yuki: [0.335, 0.375],
+  bruno: [0.34, 0.38],
+  lena: [0.315, 0.405],
+  anya: [0.295, 0.405],
+  mateo: [0.29, 0.395],
+};
 
 /** Glasses art for UI cards (null if missing). */
 export function glassesFrame(n: number): SpriteFrame | null {
@@ -164,16 +175,44 @@ export function makeCharacter(parent: Node, look: CharacterLook, facing: number,
     // eye midpoint measured on the idle art, mirrored with the facing.
     let glassesNode: Node | null = null;
     let shadowNode: Node | null = null;
+    let armNode: Node | null = null;
     const setGlasses = (n: number) => {
       glassesNode?.destroy();
       shadowNode?.destroy();
+      armNode?.destroy();
       glassesNode = null;
       shadowNode = null;
+      armNode = null;
       const gf = glassesArt.get(n);
       const eye = EYES[look.id];
       if (!gf || !eye) return;
       const side = gf.originalSize.width * GLASSES_SCALE * FIGURE_ART;
       // A soft contact shadow under the frame so it sits on the face, not on top of the picture.
+      // Temple arm: from the frame hinge back to this character's ear, drawn under the frame.
+      const ear = EARS[look.id];
+      const m0 = glassesMeta[String(n)];
+      if (ear && m0?.hx !== undefined && m0.hy !== undefined) {
+        const gx = facing * (eye[0] - 0.5) * FIGURE_ART;
+        const gy = -HEAD_OY / FP + (1 - eye[1]) * FIGURE_ART;
+        const hx = gx + facing * (m0.hx - m0.ax) * side;
+        const hy = gy + (m0.ay - m0.hy) * side;
+        const ex = facing * (ear[0] - 0.5) * FIGURE_ART;
+        const ey = -HEAD_OY / FP + (1 - ear[1]) * FIGURE_ART;
+        const w = FIGURE_ART * 0.016;
+        const arm = makeGraphics('GlassesArm', pivot);
+        arm.lineCap = Graphics.LineCap.ROUND;
+        arm.strokeColor = new Color(30, 10, 10, 255);
+        arm.lineWidth = w + FIGURE_ART * 0.009;
+        arm.moveTo(hx, hy);
+        arm.lineTo(ex, ey);
+        arm.stroke();
+        arm.strokeColor = hex(m0.arm ?? '#2A2A30');
+        arm.lineWidth = w;
+        arm.moveTo(hx, hy);
+        arm.lineTo(ex + facing * w * 0.4, ey);
+        arm.stroke();
+        armNode = arm.node;
+      }
       const sh = sprite('GlassesShadow', pivot, gf, side);
       sh.color = new Color(40, 16, 8, 95);
       const gs = sprite('Glasses', pivot, gf, side);
