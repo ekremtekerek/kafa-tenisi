@@ -12,6 +12,8 @@ import {
   type BoardRow,
   type MatchMode,
   type MonthlyPrize,
+  type Pings,
+  type Region,
   type PlayerCard,
   type RoomKind,
   type RoomMember,
@@ -19,6 +21,10 @@ import {
 } from './protocol';
 
 export interface NetHandlers {
+  /** Central: a match is ready on this relay (url '' = this same server). */
+  onAssign?(url: string, ticket: string, matchId: string): void;
+  /** Server error (e.g. 'noshow': not everyone reached the match). */
+  onError?(code: string): void;
   onQueued?(): void;
   onStart?(seat: number, seed: number, matchId: string, opponent: PlayerCard, mode: MatchMode, players: PlayerCard[], friendly: boolean): void;
   onRemoteInput?(tick: number, input: number, seat: number): void;
@@ -46,46 +52,80 @@ export interface NetHandlers {
 export class NetClient {
   /** Smoothed round-trip time in ms (EWMA), 0 until measured. */
   rtt = 0;
+  /** Match regions the central server listed in its welcome (empty for a relay). */
+  regions: Region[] = [];
+  private pongWait = new Map<number, (ms: number) => void>();
   private ws: WebSocket | null = null;
   private readonly inBuf = new Uint8Array(INPUT_BYTES);
   private readonly sumBuf = new Uint8Array(CHECKSUM_BYTES);
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   private handlers: NetHandlers = {};
 
+  /** Resolves once the server welcomed us (same protocol version). */
   connect(url: string, handlers: NetHandlers): Promise<void> {
     this.handlers = handlers;
     return new Promise((resolve, reject) => {
-      const ws = new WebSocket(url);
+      let ws: WebSocket;
+      try {
+        ws = new WebSocket(url);
+      } catch (e) {
+        reject(e);
+        return;
+      }
       ws.binaryType = 'arraybuffer';
       this.ws = ws;
-      let opened = false;
-      ws.onopen = () => {
-        opened = true;
-        this.sendJson({ t: 'hello', v: PROTOCOL_VERSION });
+      let welcomed = false;
+      this.welcomed = () => {
+        welcomed = true;
         this.pingTimer = setInterval(() => this.sendJson({ t: 'ping', c: Date.now() }), 2000);
         resolve();
       };
+      ws.onopen = () => this.sendJson({ t: 'hello', v: PROTOCOL_VERSION });
       ws.onerror = () => {
-        if (!opened) reject(new Error('connect failed'));
+        if (!welcomed) reject(new Error('connect failed'));
       };
       ws.onclose = () => {
         this.stopPing();
-        this.handlers.onClosed?.();
+        if (!welcomed) reject(new Error('closed'));
+        else this.handlers.onClosed?.();
       };
       ws.onmessage = (ev: MessageEvent) => this.onMessage(ev.data);
     });
   }
 
-  queue(card?: PlayerCard, mode: MatchMode = '1v1'): void {
-    this.sendJson({ t: 'queue', mode, ...card });
+  private welcomed: (() => void) | null = null;
+
+  /** One round trip in ms (rejects after `timeoutMs`). */
+  pingOnce(timeoutMs = 2000): Promise<number> {
+    return new Promise((resolve, reject) => {
+      const c = Date.now() + Math.random();
+      const timer = setTimeout(() => {
+        this.pongWait.delete(c);
+        reject(new Error('timeout'));
+      }, timeoutMs);
+      this.pongWait.set(c, (ms) => {
+        clearTimeout(timer);
+        resolve(ms);
+      });
+      this.sendJson({ t: 'ping', c });
+    });
   }
 
-  roomCreate(kind: RoomKind, card?: PlayerCard): void {
-    this.sendJson({ t: 'roomCreate', kind, ...card });
+  /** Relay: enter the match the central server assigned. */
+  join(ticket: string): void {
+    this.sendJson({ t: 'join', ticket });
   }
 
-  roomJoin(code: string, card?: PlayerCard): void {
-    this.sendJson({ t: 'roomJoin', code, ...card });
+  queue(card?: PlayerCard, mode: MatchMode = '1v1', pings?: Pings): void {
+    this.sendJson({ t: 'queue', mode, pings, ...card });
+  }
+
+  roomCreate(kind: RoomKind, card?: PlayerCard, pings?: Pings): void {
+    this.sendJson({ t: 'roomCreate', kind, pings, ...card });
+  }
+
+  roomJoin(code: string, card?: PlayerCard, pings?: Pings): void {
+    this.sendJson({ t: 'roomJoin', code, pings, ...card });
   }
 
   roomTeam(): void {
@@ -161,6 +201,17 @@ export class NetClient {
       return;
     }
     switch (m.t) {
+      case 'welcome':
+        this.regions = Array.isArray(m.regions) ? m.regions : [];
+        this.welcomed?.();
+        this.welcomed = null;
+        break;
+      case 'assign':
+        this.handlers.onAssign?.(m.url, m.ticket, m.matchId);
+        break;
+      case 'error':
+        this.handlers.onError?.(m.code);
+        break;
       case 'queued':
         this.handlers.onQueued?.();
         break;
@@ -202,6 +253,12 @@ export class NetClient {
         break;
       case 'pong': {
         const sample = Date.now() - m.c;
+        const w = this.pongWait.get(m.c);
+        if (w) {
+          this.pongWait.delete(m.c);
+          w(sample);
+          break;
+        }
         this.rtt = this.rtt === 0 ? sample : this.rtt * 0.8 + sample * 0.2;
         break;
       }

@@ -1,17 +1,24 @@
-/** Match server port (dev). Production will use wss:// behind TLS. */
+/** Local development server port. */
 export const DEV_SERVER_PORT = 3720;
 
 /**
- * Where the match server is.
- * - Web: `?server=ws://host:port` overrides; default is the page's own host.
- * - Native dev build: 127.0.0.1, reached over USB with `adb reverse tcp:3720 tcp:3720`.
+ * The live central server (matchmaking, rooms, rankings). It lists the match
+ * regions itself, so adding a region never needs an app update.
+ */
+export const LIVE_SERVER = 'wss://kafatenisi.2-28-30-229.sslip.io';
+
+/**
+ * Where the central server is.
+ * - Web: `?server=ws://host:port` (or `?server=live`) overrides; default is the
+ *   page's own host on the dev port.
+ * - Native: the live server.
  */
 export function serverUrl(isNative: boolean): string {
   const loc = (globalThis as { location?: { hostname?: string; search?: string } }).location;
   if (!isNative && loc && loc.hostname) {
     const q = new URLSearchParams(loc.search ?? '').get('server');
-    if (q) return q;
+    if (q) return q === 'live' ? LIVE_SERVER : q;
     return `ws://${loc.hostname}:${DEV_SERVER_PORT}`;
   }
-  return `ws://127.0.0.1:${DEV_SERVER_PORT}`;
+  return LIVE_SERVER;
 }

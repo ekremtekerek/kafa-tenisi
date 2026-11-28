@@ -9,7 +9,7 @@
  * Control messages are rare and use JSON text frames.
  */
 
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 
 export const Bin = {
   INPUT: 1,
@@ -68,6 +68,18 @@ export interface MonthlyPrize {
   pack: number;
 }
 
+/**
+ * A match region. The central server (matchmaking, rooms, rankings) lists them;
+ * matches are played on the region's relay. url '' = the central server itself.
+ */
+export interface Region {
+  id: string;
+  url: string;
+}
+
+/** Measured round trip (ms) per region id, sent with every matchmaking request. */
+export type Pings = Record<string, number>;
+
 /** 1v1 or 2v2 (seats 0 and 2 play left, 1 and 3 right). */
 export type MatchMode = '1v1' | '2v2';
 
@@ -90,9 +102,11 @@ export type CardMsg = { name?: string; trophies?: number; look?: number; lvl?: n
 /** Client -> server control messages. */
 export type ClientMsg =
   | { t: 'hello'; v: number }
-  | ({ t: 'queue'; mode?: MatchMode } & CardMsg)
-  | ({ t: 'roomCreate'; kind: RoomKind } & CardMsg)
-  | ({ t: 'roomJoin'; code: string } & CardMsg)
+  | ({ t: 'queue'; mode?: MatchMode; pings?: Pings } & CardMsg)
+  | ({ t: 'roomCreate'; kind: RoomKind; pings?: Pings } & CardMsg)
+  | ({ t: 'roomJoin'; code: string; pings?: Pings } & CardMsg)
+  /** To a relay: the ticket the central server gave for this match. */
+  | { t: 'join'; ticket: string }
   /** Friendly room: move to the other team. */
   | { t: 'roomTeam' }
   /** Host: start the friendly match, or queue the party for 2v2. */
@@ -109,7 +123,9 @@ export type ClientMsg =
 
 /** Server -> client control messages. */
 export type ServerMsg =
-  | { t: 'welcome'; v: number }
+  | { t: 'welcome'; v: number; regions?: Region[] }
+  /** Central: a match is ready, play it on this relay (url '' = this server). */
+  | { t: 'assign'; url: string; ticket: string; matchId: string }
   | { t: 'queued' }
   /** seat 0..3; players[seat] = that seat's card; opponent = seat ^ 1 (the 1v1 opponent). */
   | { t: 'start'; seat: number; seed: number; matchId: string; mode: MatchMode; friendly?: boolean; players: PlayerCard[]; opponent: PlayerCard }

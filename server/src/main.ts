@@ -1,10 +1,34 @@
-import { startServer } from './server';
+import { parseRegions, startServer, type Role } from './server';
 
-const port = Number(process.env.PORT ?? 3720);
-// Rankings persist in a SQLite file next to the server (DB_FILE overrides).
-const server = await startServer(port, (m) => console.log(new Date().toISOString(), m), { dbFile: process.env.DB_FILE ?? 'kafa-tenisi.db' });
-console.log(`Kafa Tenisi match server on :${server.port}`);
+/**
+ * Environment:
+ *   PORT          listen port (default 3720)
+ *   ROLE          all | central | relay (default all)
+ *   REGIONS       central: "eu=,us=wss://us.example.com" ('' = this server)
+ *   RELAY_SECRET  shared by central and relays (required unless ROLE=all)
+ *   CENTRAL_URL   relay: central's http(s) base URL for match events
+ *   DB_FILE       central: SQLite file for rankings
+ */
+const env = process.env;
+const port = Number(env.PORT ?? 3720);
+const role = (env.ROLE ?? 'all') as Role;
+if (!['all', 'central', 'relay'].includes(role)) throw new Error(`ROLE must be all, central or relay (got ${role})`);
+if (role !== 'all' && !env.RELAY_SECRET) throw new Error('RELAY_SECRET is required when central and relays run apart');
+if (role === 'relay' && !env.CENTRAL_URL) throw new Error('CENTRAL_URL is required for a relay');
+
+const server = await startServer(port, (m) => console.log(new Date().toISOString(), m), {
+  role,
+  regions: parseRegions(env.REGIONS),
+  secret: env.RELAY_SECRET,
+  centralUrl: env.CENTRAL_URL,
+  dbFile: env.DB_FILE ?? 'kafa-tenisi.db',
+});
+console.log(`Kafa Tenisi server (${role}) on :${server.port}`);
 setInterval(() => {
   const s = server.stats;
   console.log(`connected=${s.connected} queued=${s.queued} matches=${s.matches} desyncs=${s.desyncs} relayed=${s.relayed}`);
 }, 60_000);
+
+const stop = () => server.close().then(() => process.exit(0));
+process.on('SIGTERM', stop);
+process.on('SIGINT', stop);

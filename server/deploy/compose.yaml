@@ -1,0 +1,31 @@
+# Kafa Tenisi on the shared Hetzner box. kamal-proxy (host 80/443) routes
+# kafatenisi.<ip>.sslip.io -> kafatenisi-api:3720 with auto-TLS (wss://).
+# No host ports are published.
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: server/deploy/Dockerfile
+    container_name: kafatenisi-api
+    restart: unless-stopped
+    environment:
+      ROLE: ${ROLE:-all}
+      REGIONS: ${REGIONS:-eu=}
+      RELAY_SECRET: ${RELAY_SECRET:-}
+      DB_FILE: /data/kafa-tenisi.db
+    volumes:
+      - data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    networks:
+      - kamal
+
+volumes:
+  data:
+
+networks:
+  kamal:
+    external: true

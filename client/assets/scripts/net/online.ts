@@ -1,8 +1,9 @@
 import { resetMatch } from '../sim/match';
 import { type Stats, statsFor, withBonus } from '../sim/roster';
 import { createState } from '../sim/state';
-import { NetClient } from './client';
+import { NetClient, type NetHandlers } from './client';
 import { CHECKSUM_EVERY, type MatchMode, type PlayerCard, type RoomKind, type RoomMember } from './protocol';
+import { measureRegions } from './regions';
 import { RollbackSession } from './rollback';
 
 export type OnlineStatus = 'connecting' | 'queued' | 'room' | 'playing' | 'opponentLeft' | 'playerLeft' | 'desync' | 'disconnected' | 'failed';
@@ -43,7 +44,10 @@ export type Entry = { queue: MatchMode } | { create: RoomKind } | { join: string
  */
 export class OnlineMatch {
   readonly state = createState();
+  /** Central server: matchmaking, rooms, results. */
   readonly net = new NetClient();
+  /** Carries the match: the region relay, or `net` itself when central serves it. */
+  relay: NetClient = this.net;
   session: RollbackSession | null = null;
   seat = 0;
   mode: MatchMode = '1v1';
@@ -69,39 +73,79 @@ export class OnlineMatch {
   async connect(url: string, me?: PlayerCard, entry: Entry = { queue: '1v1' }, identity?: Identity): Promise<void> {
     this.set('connecting');
     if (me) this.me = me;
+    // What the match connection reports (the relay, or central itself).
+    const match: NetHandlers = {
+      onStart: (seat, _seed, id, opponent, mode, players, friendly) => {
+        this.matchId = id;
+        this.begin(seat, opponent, mode, players, friendly);
+      },
+      onRemoteInput: (t, i, seat) => this.session?.receiveRemote(t, i, seat),
+      onOpponentLeft: () => this.set('opponentLeft'),
+      onPlayerLeft: (seat) => {
+        this.leftSeat = seat;
+        this.set('playerLeft');
+      },
+      onDesync: () => this.set('desync'),
+      // 'noshow' (someone never reached the match) or a refused ticket.
+      onError: () => {
+        if (this.status !== 'playing') this.set('failed');
+      },
+    };
     try {
       await this.net.connect(url, {
+        ...match,
         onQueued: () => this.set('queued'),
-        onStart: (seat, _seed, id, opponent, mode, players, friendly) => {
-          this.matchId = id;
-          this.begin(seat, opponent, mode, players, friendly);
-        },
+        onAssign: (relayUrl, ticket, id) => void this.goToRelay(relayUrl, ticket, id, match),
         onAuthed: (tr) => this.events.onTrophies?.(tr),
         onRated: (tr) => this.events.onTrophies?.(tr),
-        onRemoteInput: (t, i, seat) => this.session?.receiveRemote(t, i, seat),
-        onOpponentLeft: () => this.set('opponentLeft'),
-        onPlayerLeft: (seat) => {
-          this.leftSeat = seat;
-          this.set('playerLeft');
-        },
         onRoom: (room) => {
           this.room = room;
           if (this.status !== 'playing') this.set('room');
           this.events.onRoom?.(room);
         },
         onRoomError: (code) => this.events.onRoomError?.(code),
-        onDesync: () => this.set('desync'),
         onClosed: () => {
+          // A match on its own relay goes on without the lobby.
+          if (this.status === 'playing' && this.relay !== this.net) return;
           if (this.status === 'playing' || this.status === 'queued' || this.status === 'connecting' || this.status === 'room') this.set('disconnected');
         },
       });
       // Signed in first, so the match can be rated.
       if (identity) this.net.auth(identity.id, identity.token, me);
-      if ('queue' in entry) this.net.queue(me, entry.queue);
-      else if ('create' in entry) this.net.roomCreate(entry.create, me);
-      else this.net.roomJoin(entry.join, me);
+      // Region round trips go with the request so the match is played close to everyone.
+      const pings = await measureRegions(this.net.regions, this.net);
+      if (this.closed) return;
+      if ('queue' in entry) this.net.queue(me, entry.queue, pings);
+      else if ('create' in entry) this.net.roomCreate(entry.create, me, pings);
+      else this.net.roomJoin(entry.join, me, pings);
     } catch {
       this.set('failed');
+    }
+  }
+
+  private closed = false;
+
+  /** Central found the match: enter it on the assigned relay. */
+  private async goToRelay(url: string, ticket: string, matchId: string, handlers: NetHandlers): Promise<void> {
+    this.matchId = matchId;
+    if (!url) {
+      this.relay = this.net;
+      this.net.join(ticket);
+      return;
+    }
+    const relay = new NetClient();
+    this.relay = relay;
+    try {
+      await relay.connect(url, {
+        ...handlers,
+        onClosed: () => {
+          if (this.relay === relay && this.status === 'playing') this.set('disconnected');
+        },
+      });
+      if (this.closed || this.relay !== relay) return relay.close();
+      relay.join(ticket);
+    } catch {
+      if (this.relay === relay) this.set('failed');
     }
   }
 
@@ -124,7 +168,7 @@ export class OnlineMatch {
     while (this.nextChecksum <= s.tick) {
       const h = s.confirmedChecksum(this.nextChecksum);
       if (h < 0) break;
-      this.net.sendChecksum(this.nextChecksum, h);
+      this.relay.sendChecksum(this.nextChecksum, h);
       this.nextChecksum += CHECKSUM_EVERY;
     }
     return ok;
@@ -136,6 +180,11 @@ export class OnlineMatch {
   }
 
   close(): void {
+    this.closed = true;
+    if (this.relay !== this.net) {
+      this.relay.leave();
+      this.relay.close();
+    }
     this.net.leave();
     this.net.close();
     this.session = null;
@@ -160,7 +209,7 @@ export class OnlineMatch {
     this.session = new RollbackSession(this.state, {
       localPlayer: seat,
       players: doubles ? 4 : 2,
-      send: (t, i) => this.net.sendInput(t, i),
+      send: (t, i) => this.relay.sendInput(t, i),
     });
     this.set('playing');
     this.events.onMatchStart(seat, opponent);
