@@ -68,14 +68,14 @@ export class ButtonGroup {
     if (!b) return false;
     this.pressed = b;
     this.pressedId = id;
-    b.face.setPosition(0, -DEPTH * 0.6);
+    this.sink(b, true);
     return true;
   }
 
   move(id: number, x: number, y: number, origin: Vec3): void {
     if (!this.pressed || id !== this.pressedId) return;
     const inside = this.contains(this.pressed, x, y, origin);
-    this.pressed.face.setPosition(0, inside ? -DEPTH * 0.6 : 0);
+    this.sink(this.pressed, inside);
   }
 
   up(id: number, x: number, y: number, origin: Vec3): void {
@@ -83,7 +83,7 @@ export class ButtonGroup {
     if (!b || id !== this.pressedId) return;
     this.pressed = null;
     this.pressedId = -1;
-    b.face.setPosition(0, 0);
+    this.sink(b, false);
     if (this.contains(b, x, y, origin)) {
       ButtonGroup.onClick?.();
       b.onTap();
@@ -91,10 +91,28 @@ export class ButtonGroup {
   }
 
   cancel(): void {
-    if (this.pressed) this.pressed.face.setPosition(0, 0);
+    if (this.pressed) this.sink(this.pressed, false);
     this.pressed = null;
     this.pressedId = -1;
   }
+
+  /**
+   * Presses the face down from wherever it rests (some buttons use a node that
+   * sits elsewhere as their face: never move it to the origin).
+   */
+  private sink(b: UiButton, down: boolean): void {
+    let rest = ButtonGroup.rest.get(b.face);
+    // Not pressed yet: where it stands now is its rest (layout may have moved it).
+    if (!rest || (down && !ButtonGroup.down.has(b.face))) {
+      rest = b.face.position.clone();
+      ButtonGroup.rest.set(b.face, rest);
+    }
+    if (down) ButtonGroup.down.add(b.face);
+    else ButtonGroup.down.delete(b.face);
+    b.face.setPosition(rest.x, rest.y - (down ? DEPTH * 0.6 : 0), rest.z);
+  }
+  private static readonly rest = new WeakMap<Node, Vec3>();
+  private static readonly down = new WeakSet<Node>();
 
   private find(x: number, y: number, origin: Vec3): UiButton | null {
     for (let i = this.buttons.length - 1; i >= 0; i--) {

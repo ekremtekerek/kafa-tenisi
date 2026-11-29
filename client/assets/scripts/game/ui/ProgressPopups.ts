@@ -92,7 +92,9 @@ export class Tile {
 }
 
 /** Paging arrows shared by the road popups. */
-function arrows(p: Popup & { group: Popup['group'] }, parent: Node, y: number, span: number, go: (d: number) => void): [UiButton, UiButton] {
+function arrows(p: Popup & { group: Popup['group'] }, parent: Node, y: number, spanIn: number, go: (d: number) => void): [UiButton, UiButton] {
+  // Inside the window's light area, whatever the content width.
+  const span = Math.min(spanIn, (p as unknown as { pw: number }).pw - 140);
   const l = textButton(p.group, parent, '<', 70, 90, Tones.amber, () => go(-1));
   l.node.setPosition(-span / 2, y);
   const r = textButton(p.group, parent, '>', 70, 90, Tones.amber, () => go(1));

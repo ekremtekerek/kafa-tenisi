@@ -251,7 +251,7 @@ export class QuestsPopup extends Popup {
     super('Quests', parent, t('tab.quests'), 1240, 660, host);
     for (let i = 0; i < 4; i++) {
       const n = makeNode('Quest' + i, this.body, 800, 100);
-      n.setPosition(-200, 170 - i * 112);
+      n.setPosition(-200, 180 - i * 106);
       const g = makeGraphics('Bg', n);
       block(g, 800, 96, { top: hex('#5B6B8C'), mid: hex('#46546F'), low: hex('#2C3548') }, 14, 5);
       const name = caption(n, '', 30, 420);
@@ -295,7 +295,7 @@ export class QuestsPopup extends Popup {
     this.renew = caption(this.body, '', 24, 700, hex('#2E3A52'));
     this.renew.enableShadow = false;
     this.renew.outlineWidth = 0;
-    this.renew.node.setPosition(-200, -238);
+    this.renew.node.setPosition(-200, -232);
   }
 
   private claimAt(i: number): void {

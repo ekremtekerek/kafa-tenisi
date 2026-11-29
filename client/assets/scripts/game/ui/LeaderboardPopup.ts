@@ -16,7 +16,7 @@ export interface BoardSource {
 }
 
 const ROW_W = 1080;
-const ROW_H = 58;
+const ROW_H = 54;
 const PER_PAGE = 6;
 const PERIODS: BoardPeriod[] = ['week', 'month', 'all'];
 const MEDALS = ['#FFD23F', '#D9DEE8', '#E39A5B'];
@@ -61,28 +61,28 @@ export class LeaderboardPopup extends Popup {
   constructor(parent: Node, host: PopupHost, private readonly source: BoardSource) {
     super('Ranking', parent, t('rank.title'), 1300, 760, host);
     PERIODS.forEach((p, i) => {
-      const b = textButton(this.group, this.body, t(`rank.${p}`).toLocaleUpperCase(), 300, 64, Tones.slate, () => this.setPeriod(p));
-      b.node.setPosition((i - 1) * 320, 268);
+      const b = textButton(this.group, this.body, t(`rank.${p}`).toLocaleUpperCase(), 290, 62, Tones.slate, () => this.setPeriod(p));
+      b.node.setPosition((i - 1) * 340, 268);
       this.tabs.push({ p, b });
     });
     this.info = caption(this.body, '', 24, 1100, hex('#2E3A52'));
     this.info.enableShadow = false;
     this.info.outlineWidth = 0;
-    this.info.node.setPosition(0, 206);
-    for (let i = 0; i < PER_PAGE; i++) this.rows.push(this.makeRow(156 - i * (ROW_H + 4)));
-    this.mine = this.makeRow(-292);
+    this.info.node.setPosition(0, 208);
+    for (let i = 0; i < PER_PAGE; i++) this.rows.push(this.makeRow(160 - i * (ROW_H + 4)));
+    this.mine = this.makeRow(-268);
     this.status = caption(this.body, '', 34, 900, hex('#2E3A52'));
     this.status.enableShadow = false;
     this.status.outlineWidth = 0;
     this.status.node.setPosition(0, 0);
     const prev = textButton(this.group, this.body, '◀', 80, 56, Tones.slate, () => this.turn(-1));
-    prev.node.setPosition(-120, -226);
+    prev.node.setPosition(-120, -200);
     const next = textButton(this.group, this.body, '▶', 80, 56, Tones.slate, () => this.turn(1));
-    next.node.setPosition(120, -226);
+    next.node.setPosition(120, -200);
     this.pageLabel = caption(this.body, '', 28, 140, hex('#2E3A52'));
     this.pageLabel.enableShadow = false;
     this.pageLabel.outlineWidth = 0;
-    this.pageLabel.node.setPosition(0, -226);
+    this.pageLabel.node.setPosition(0, -200);
   }
 
   private makeRow(y: number): RowView {

@@ -8,8 +8,8 @@ import { Popup, type PopupHost } from './DailyPopups';
 import { Kit, Tones, block, caption, textButton } from './kit';
 import type { UiButton } from './widgets';
 
-const CW = 230;
-const CH = 300;
+const CW = 212;
+const CH = 276;
 
 interface Card {
   id: number;
@@ -79,7 +79,7 @@ export class PowersPopup extends Popup {
 
     POWER_IDS.forEach((id, i) => {
       const b = textButton(this.group, this.body, '', CW - 30, CH - 40, Tones.slate, () => this.pick(id));
-      b.node.setPosition((i - (POWER_IDS.length - 1) / 2) * (CW - 16), -130);
+      b.node.setPosition((i - (POWER_IDS.length - 1) / 2) * (CW + 4), -118);
       const sel = makeGraphics('Sel', b.node);
       sel.lineWidth = 8;
       sel.strokeColor = Kit.lime;

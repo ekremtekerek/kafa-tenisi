@@ -170,7 +170,7 @@ export class HomeScreen extends Screen {
       ['album', 'tab.collection'],
       ['career', 'tab.career'],
     ];
-    const go: Partial<Record<IconName, () => void>> = { cards: () => actions.characters(), quests: () => actions.quests(), coach: () => actions.coach(), career: () => actions.career(), powers: () => actions.powers(), wheel: () => actions.minigames(), album: () => actions.collection() };
+    const go: Partial<Record<IconName, () => void>> = { cards: () => actions.characters(), team: () => actions.local(), quests: () => actions.quests(), coach: () => actions.coach(), career: () => actions.career(), powers: () => actions.powers(), wheel: () => actions.minigames(), album: () => actions.collection() };
     for (const [n, key] of sys) this.bar.push(slateButton(this.group, this.root, n, t(key), BAR_W, BAR_H, go[n] ?? soon, 104, 26));
     // Real badges: something waiting to be collected.
     this.badges = {

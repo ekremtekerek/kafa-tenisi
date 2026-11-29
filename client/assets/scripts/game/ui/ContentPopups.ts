@@ -53,9 +53,9 @@ export class MiniGamesPopup extends Popup {
     super('MiniGames', parent, t('tab.minigames'), 1240, 680, host);
     // Lucky wheel (left).
     const wheelBox = makeNode('WheelBox', this.body);
-    wheelBox.setPosition(-280, 40);
+    wheelBox.setPosition(-280, 62);
     this.wheel = makeNode('Wheel', wheelBox);
-    const R = 200;
+    const R = 185;
     const g = makeGraphics('Segments', this.wheel);
     g.fillColor = Kit.outline;
     g.circle(0, 0, R + 12);
@@ -97,15 +97,15 @@ export class MiniGamesPopup extends Popup {
     ptr.close();
     ptr.fill();
     this.spinBtn = textButton(this.group, this.body, '', 300, 80, Tones.lime, () => void this.spin());
-    this.spinBtn.node.setPosition(-280, -230);
+    this.spinBtn.node.setPosition(-280, -192);
     this.spinLeft = caption(this.body, '', 24, 400, hex('#2E3A52'));
     this.spinLeft.enableShadow = false;
     this.spinLeft.outlineWidth = 0;
-    this.spinLeft.node.setPosition(-280, -285);
+    this.spinLeft.node.setPosition(-280, -246);
 
     // Scratch card (right).
     const card = makeNode('Scratch', this.body, 420, 420);
-    card.setPosition(300, 60);
+    card.setPosition(300, 72);
     block(makeGraphics('Bg', card), 400, 400, { top: hex('#3BA9FF'), mid: hex('#1F86E0'), low: hex('#0F4E94') }, 22, 6);
     caption(card, t('mini.scratch').toLocaleUpperCase(), 34, 360, Kit.amber).node.setPosition(0, 160);
     this.scratchArt = makeNode('Prize', card);
@@ -116,11 +116,11 @@ export class MiniGamesPopup extends Popup {
     block(cg, 300, 240, { top: hex('#E4E8EE'), mid: hex('#C3C9D3'), low: hex('#8E96A3') }, 16, 4);
     icon('scratch', this.cover, 150);
     this.scratchBtn = textButton(this.group, this.body, '', 300, 80, Tones.ad, () => void this.scratch());
-    this.scratchBtn.node.setPosition(300, -230);
+    this.scratchBtn.node.setPosition(300, -192);
     this.scratchLeft = caption(this.body, '', 24, 400, hex('#2E3A52'));
     this.scratchLeft.enableShadow = false;
     this.scratchLeft.outlineWidth = 0;
-    this.scratchLeft.node.setPosition(300, -285);
+    this.scratchLeft.node.setPosition(300, -246);
   }
 
   private async spin(): Promise<void> {
@@ -323,12 +323,12 @@ export class CollectionPopup extends Popup {
         locks.push(lk);
       });
       const look = prizeLook(c.prize);
-      icon(look.icon, n, 80).setPosition(300, 0);
-      if (c.prize.pack === undefined) caption(n, look.text, 28, 120, look.icon === 'gem' ? Kit.gem : Kit.coin).node.setPosition(380, 0);
+      icon(look.icon, n, 80).setPosition(262, 0);
+      if (c.prize.pack === undefined) caption(n, look.text, 28, 110, look.icon === 'gem' ? Kit.gem : Kit.coin).node.setPosition(340, 0);
       const btn = textButton(this.group, n, t('btn.collect'), 140, 64, Tones.lime, () => this.give(claimCollection(this.host.profile(), i)));
-      btn.node.setPosition(480, 0);
+      btn.node.setPosition(495, 0);
       const done = icon('medal', n, 70);
-      done.setPosition(480, 0);
+      done.setPosition(495, 0);
       this.rows.push({ heads, locks, btn, done, req });
     });
   }
