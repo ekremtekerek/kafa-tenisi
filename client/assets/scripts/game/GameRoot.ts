@@ -25,7 +25,7 @@ import { serverUrl } from '../net/config';
 import { OnlineMatch, type OnlineStatus } from '../net/online';
 import type { PlayerCard } from '../net/protocol';
 import { Bot, BotLevels } from '../sim/bot';
-import { CAPTURE } from './capture';
+import { CAPTURE, CAPTURE_LOCALE } from './capture';
 import { FP, READY_TICKS, TICK_RATE } from '../sim/constants';
 import { In } from '../sim/input';
 import { resetMatch, step } from '../sim/match';
@@ -293,7 +293,7 @@ export class GameRoot extends Component {
     game.frameRate = 120;
     profiler.hideStats(); // F3 toggles it
 
-    const locale = await initI18n();
+    const locale = await initI18n(CAPTURE_LOCALE || undefined);
     // Loading screen first (key art + font), then everything else with a real progress bar.
     const [art] = await Promise.all([loadKeyArt(), loadGameFont(locale)]);
     const loading = new LoadingScreen(this.node, art, APP_VERSION);

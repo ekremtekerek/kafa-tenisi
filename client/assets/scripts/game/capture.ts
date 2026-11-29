@@ -4,3 +4,6 @@
  * touch buttons are hidden, so screen recordings show clean, lively rallies.
  */
 export const CAPTURE = false;
+
+/** Capture builds only: UI language for the recording ('' = the phone's language). */
+export const CAPTURE_LOCALE: string = '';
