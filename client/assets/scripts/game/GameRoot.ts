@@ -1115,7 +1115,11 @@ export class GameRoot extends Component {
       a.play('smash');
       a.vibrate(0.04);
     } else if (ev & Ev.KICK_HIT) a.play('hit');
-    if (ev & Ev.HEAD) a.play('head', 0.8);
+    if (ev & Ev.HEAD_SHOT) {
+      this.matchView.headShot(this.cur);
+      a.play('head', 1);
+      a.vibrate(0.03);
+    } else if (ev & Ev.HEAD) a.play('head', 0.8);
     if (ev & Ev.GROUND) a.play('bounce', 0.5);
     if (ev & Ev.NET) a.play('net');
     if (ev & Ev.JUMP) a.play('jump', 0.35);
@@ -1141,7 +1145,7 @@ export class GameRoot extends Component {
     }
     if (ev & Ev.FIRE_HIT) this.kick(16, 0.25);
     if (ev & Ev.SMASH) this.kick(14, 0.22);
-    else if (ev & Ev.KICK_HIT) this.kick(5, 0.12);
+    else if (ev & Ev.KICK_HIT) this.kick(ev & Ev.HEAD_SHOT ? 7 : 5, 0.12);
     else if (ev & Ev.POINT) this.kick(8, 0.18);
     if (ev & Ev.POINT) {
       const pw = this.cur[S_POINT_WINNER];

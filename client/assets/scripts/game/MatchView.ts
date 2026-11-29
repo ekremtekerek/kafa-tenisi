@@ -81,6 +81,8 @@ export class MatchView {
   private readonly players: CharacterNodes[] = [];
   /** Render-only animation state per player (squash/stretch, run bob). */
   private readonly landT = [0, 0, 0, 0];
+  /** Header thrust animation time left per player (render only). */
+  private readonly nodT = [0, 0, 0, 0];
   private readonly lastY = [0, 0, 0, 0];
   private time = 0;
   private ballAngle = 0;
@@ -228,6 +230,25 @@ export class MatchView {
     this.gear[p] = { ...g, kit: g.kit ?? 0 };
     this.players[p].setGlasses(g.glasses);
     this.players[p].setKit(kitColor(g.kit ?? 0));
+  }
+
+  /** An aimed header happened (events of this frame): the player whose head is nearest the ball thrusts it. */
+  headShot(cur: Int32Array): void {
+    const bx = cur[S_BALL + B_X] / FP;
+    const by = cur[S_BALL + B_Y] / FP;
+    let best = -1;
+      let bestD = Infinity;
+      for (let p = 0; p < this.count; p++) {
+        const o = playerBase(p);
+        const dx = cur[o + P_X] / FP - bx;
+        const dy = cur[o + P_Y] / FP + HEAD_OY / FP - by;
+        const d = dx * dx + dy * dy;
+        if (d < bestD) {
+          bestD = d;
+          best = p;
+        }
+      }
+    if (best >= 0) this.nodT[best] = NOD_TIME;
   }
 
   /** Point celebration in the winner's style, above their head. */
@@ -475,12 +496,25 @@ export class MatchView {
     const lean = kf >= 0 ? f * Math.sin((kf / 16) * Math.PI) * 7 : running ? Math.sign(vx) * 2.5 : 0;
     v.body.setPosition(lean * 0.4, BODY_OY_PX + bob * 0.6);
     // The figure hangs from the head pivot: lift the pivot with the head scale so the feet stay on the ground.
-    v.head.setPosition(lean, (HEAD_OY / FP) * this.headScale[p] + bob);
-    v.head.angle = -lean * 1.4;
+    // Header thrust: the head snaps forward and down, then back (body follows a little).
+    let nodX = 0;
+    let nodY = 0;
+    let nodA = 0;
+    if (this.nodT[p] > 0) {
+      this.nodT[p] = Math.max(0, this.nodT[p] - dt);
+      const k = Math.sin((1 - this.nodT[p] / NOD_TIME) * Math.PI);
+      nodX = f * k * 14;
+      nodY = -k * 6;
+      nodA = -f * k * 26;
+      v.body.setPosition(lean * 0.4 + nodX * 0.35, BODY_OY_PX + bob * 0.6);
+    }
+    v.head.setPosition(lean + nodX, (HEAD_OY / FP) * this.headScale[p] + bob + nodY);
+    v.head.angle = -lean * 1.4 + nodA;
   }
 }
 
 const RUN_BOB_HZ = 3.2;
+const NOD_TIME = 0.22;
 const LAND_TIME = 0.14;
 
 function lerp(a: number, b: number, t: number): number {

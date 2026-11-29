@@ -38,6 +38,8 @@ export const Ev = {
   POWER: 1 << 11,
   /** A fire-powered shot was hit. */
   FIRE_HIT: 1 << 12,
+  /** An aimed header (shot button as the ball met the head). */
+  HEAD_SHOT: 1 << 13,
 } as const;
 
 // --- Global slots ---------------------------------------------------------------

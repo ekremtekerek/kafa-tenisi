@@ -372,6 +372,9 @@ function interact(s: Int32Array, p: number): void {
       // kick (drive or lob over the net). The button never does nothing.
       applyShot(s, s[o + P_SWING_KIND], f, s[o + P_GROUNDED] === 0, pvx, s[o + P_PWR]);
       s[o + P_KICK_HIT] = 1;
+      // The head did it: no foot swing after the header (it could touch the ball again).
+      s[o + P_KICK_TIMER] = 0;
+      s[S_EVENTS] |= Ev.HEAD_SHOT;
     } else if (s[S_BALL + B_Y] > hy) {
       // Plain header (no button): only boost when the ball is above the head center.
       s[S_BALL + B_VY] += HEAD_BONUS_UP;
