@@ -344,5 +344,19 @@
   "tut.great": "Harika!",
   "tut.won": "Tebrikler, ilk galibiyetin! Artık hazırsın",
   "tut.lost": "İyi deneme! Artık gerçek maçlara hazırsın",
-  "settings.tutorial": "Rehberi tekrar oyna"
+  "settings.tutorial": "Rehberi tekrar oyna",
+  "account.title": "Hesap ve Yedek",
+  "account.yourCode": "Hesap kodun",
+  "account.codeHint": "Yeni telefonda bu kodu girersen tüm ilerlemen taşınır. Kodu kimseyle paylaşma.",
+  "account.copy": "Kopyala",
+  "account.load": "Koddan hesap yükle",
+  "account.enter": "Diğer telefondaki 12 haneli kodu gir",
+  "account.short": "Kod 12 haneli olmalı",
+  "account.confirm": "Bu telefondaki ilerlemenin yerine o hesap gelecek. Onaylamak için ✓ tuşuna tekrar bas.",
+  "account.bad": "Kod yanlış ya da daha önce kullanılmış",
+  "account.tries": "Çok fazla deneme. Biraz sonra tekrar dene.",
+  "account.offline": "Sunucuya bağlanılamadı",
+  "account.copied": "Kod kopyalandı",
+  "account.lastBackup": "Son yedek: {t}",
+  "account.noBackup": "Henüz yedeklenmedi"
 }

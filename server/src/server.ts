@@ -123,7 +123,8 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}, 
     res.writeHead(404).end();
   });
 
-  const wss = new WebSocketServer({ server: http, perMessageDeflate: false, maxPayload: 8192 });
+  // Cloud saves are the largest messages (a profile, a few KB; capped in the lobby).
+  const wss = new WebSocketServer({ server: http, perMessageDeflate: false, maxPayload: 256 * 1024 });
   const conns = new Set<Conn>();
 
   const send = (c: Conn, m: ServerMsg) => {

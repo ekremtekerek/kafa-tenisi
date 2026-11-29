@@ -57,7 +57,7 @@ import { accDef } from '../meta/accessories';
 import { loadCrowd } from './crowd';
 import { isShown, loadBackdrops, loadGameFont, loadUiFrames, makeNode, setShown } from './draw';
 import { MatchView, makeBackground, paintBackground } from './MatchView';
-import { type Profile, type ResultMode, adFree, ensureWelcome, accStats, matchCards, wear, applyReward, charLevel, clubActive, daily, finishArena, grantProduct, startArena, grantExtra, grantPrize, loadProfile, matchLoadout, recordMatch, rewardFor, spendPowers, identity, country, addInbox, saveProfile } from './profile';
+import { type Profile, type ResultMode, adFree, ensureWelcome, accStats, matchCards, wear, applyReward, charLevel, clubActive, daily, finishArena, grantProduct, startArena, grantExtra, grantPrize, loadProfile, matchLoadout, recordMatch, rewardFor, spendPowers, identity, country, addInbox, saveProfile, adoptCloud, cloudData, markCloud } from './profile';
 import { detectCountry, loadFlags } from './flags';
 import { LeaderboardPopup } from './ui/LeaderboardPopup';
 import { RankingClient } from '../net/ranking';
@@ -80,6 +80,7 @@ import { type Frame, type Screen } from './ui/screen';
 import { SearchScreen } from './ui/SearchScreen';
 import { Kit, caption, roundButton } from './ui/kit';
 import { EmotePanel } from './ui/EmotePanel';
+import { AccountPopup } from './ui/AccountPopup';
 import { botAnswers, botReactsToPoint, emoteText, isEmoji } from './emotes';
 import { fakeCard, rng } from '../net/fakes';
 import { Tutorial } from './Tutorial';
@@ -109,7 +110,7 @@ const STEP = 1 / TICK_RATE;
 const MAX_STEPS_PER_FRAME = 5;
 /** VS card stays up this long before the online match starts (both peers wait the same). */
 const VS_INTRO_S = 1.6;
-type PopName = 'calendar' | 'quests' | 'watch' | 'coach' | 'league' | 'achievements' | 'season' | 'career' | 'powers' | 'settings' | 'minigames' | 'event' | 'arena' | 'collection' | 'news' | 'noAds' | 'club' | 'inbox' | 'team' | 'room' | 'ranking';
+type PopName = 'calendar' | 'quests' | 'watch' | 'coach' | 'league' | 'achievements' | 'season' | 'career' | 'powers' | 'settings' | 'minigames' | 'event' | 'arena' | 'collection' | 'news' | 'noAds' | 'club' | 'inbox' | 'team' | 'room' | 'ranking' | 'account';
 const NO_GEAR = { glasses: 0, trail: 0, shoefx: 0, celebrate: 0, kit: 0 };
 function capital(s: string): string {
   return s.charAt(0).toLocaleUpperCase() + s.slice(1);
@@ -411,7 +412,15 @@ export class GameRoot extends Component {
       season: () => new SeasonPopup(root, host),
       career: () => new CareerPopup(root, host),
       powers: () => new PowersPopup(root, host),
-      settings: () => new SettingsPopup(root, host, APP_VERSION, () => this.startTutorial()),
+      settings: () =>
+        new SettingsPopup(
+          root,
+          host,
+          APP_VERSION,
+          () => this.startTutorial(),
+          () => this.openPop('account'),
+        ),
+      account: () => new AccountPopup(root, host, { code: () => this.accountCode(), redeem: (c) => this.redeemAccount(c) }),
       minigames: () => new MiniGamesPopup(root, host),
       event: () => new EventPopup(root, host),
       arena: () => new ArenaPopup(root, host, (tier) => this.startArenaMatch(tier)),
@@ -595,6 +604,7 @@ export class GameRoot extends Component {
     const rc = new RankingClient();
     try {
       this.syncTrophies(await rc.connect(serverUrl(sys.isNative), identity(this.profile), this.myCard()));
+      if (await this.cloudRestore(rc)) return;
       for (const pr of await rc.prizes()) {
         addInbox(this.profile, 'inbox.monthly', { gems: pr.gems, pack: pr.pack as 0 | 1 | 2 | 3 }, pr.rank);
         await rc.claim(pr.pid);
@@ -604,12 +614,14 @@ export class GameRoot extends Component {
       // offline: try again next start
     } finally {
       rc.close();
+      this.bootChecked = true;
     }
   }
 
   private goHome(): void {
     if (this.tutorial) this.endTutorial(false);
     void this.checkPrizes();
+    void this.cloudSync();
     this.closeOnline();
     this.running = false;
     this.paused = false;
@@ -1027,6 +1039,90 @@ export class GameRoot extends Component {
 
   private onAppHide(): void {
     if (this.running && !this.result.visible) this.setPaused(true);
+    // Leaving the app: back up what changed.
+    void this.cloudSync();
+  }
+
+  // ---------------------------------------------------------------- cloud save
+
+  private cloudBusy = false;
+  private bootChecked = false;
+
+  /** Backs the profile up to the server when it changed since the last backup. */
+  private async cloudSync(): Promise<void> {
+    const p = this.profile;
+    // Not before the start-up check: a newer copy on the server must win over this phone first.
+    if (!p || !this.bootChecked || this.cloudBusy || (p.rev ?? 0) === p.cloudRev) return;
+    this.cloudBusy = true;
+    const rc = new RankingClient();
+    try {
+      await rc.connect(serverUrl(sys.isNative), identity(p), this.myCard());
+      const rev = p.rev ?? 0;
+      const r = await rc.save(rev, cloudData(p));
+      if (r.ok) markCloud(p, rev);
+      // The server holds a higher revision (an older copy of this phone was restored):
+      // this phone is the one in use, so it moves ahead and wins next time.
+      else if (r.rev >= rev) p.rev = r.rev + 1;
+    } catch {
+      // offline: next time
+    } finally {
+      rc.close();
+      this.cloudBusy = false;
+    }
+  }
+
+  /** On start: a newer copy on the server (restored backup of this phone) replaces the local one. */
+  private async cloudRestore(rc: RankingClient): Promise<boolean> {
+    const p = this.profile;
+    const d = await rc.load();
+    if (!d.data || d.rev <= (p.rev ?? 0)) return false;
+    if (!adoptCloud(d.data, d.rev, identity(p))) return false;
+    game.restart();
+    return true;
+  }
+
+  private async accountCode(): Promise<string> {
+    const rc = new RankingClient();
+    try {
+      await rc.connect(serverUrl(sys.isNative), identity(this.profile), this.myCard());
+      // Back up first, so the code always brings the latest progress.
+      const rev = this.profile.rev ?? 0;
+      const r = await rc.save(rev, cloudData(this.profile));
+      if (r.ok) markCloud(this.profile, rev);
+      return await rc.transferCode();
+    } finally {
+      rc.close();
+    }
+  }
+
+  /** Moves an account to this phone with its transfer code, then restarts with it. */
+  private async redeemAccount(code: string): Promise<'ok' | 'bad' | 'tries' | 'offline'> {
+    const url = serverUrl(sys.isNative);
+    let r: Awaited<ReturnType<typeof RankingClient.redeem>>;
+    try {
+      r = await RankingClient.redeem(url, code);
+    } catch {
+      return 'offline';
+    }
+    if (r === 'bad' || r === 'tries') return r;
+    const rc = new RankingClient();
+    try {
+      await rc.connect(url, r, this.myCard());
+      const d = await rc.load();
+      if (d.data && adoptCloud(d.data, d.rev, r)) {
+        game.restart();
+        return 'ok';
+      }
+      // No backup yet on that account: keep this phone's progress under it.
+      this.profile.net = r;
+      saveProfile(this.profile);
+      game.restart();
+      return 'ok';
+    } catch {
+      return 'offline';
+    } finally {
+      rc.close();
+    }
   }
 
   // ---------------------------------------------------------------- loop

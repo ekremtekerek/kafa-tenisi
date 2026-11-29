@@ -344,5 +344,19 @@
   "tut.great": "Hebat!",
   "tut.won": "Selamat, kemenangan pertamamu! Kamu siap",
   "tut.lost": "Usaha bagus! Kamu siap untuk laga sungguhan",
-  "settings.tutorial": "Ulangi tutorial"
+  "settings.tutorial": "Ulangi tutorial",
+  "account.title": "Akun & Cadangan",
+  "account.yourCode": "Kode akunmu",
+  "account.codeHint": "Masukkan kode ini di HP baru untuk memindahkan semua progresmu. Jangan bagikan.",
+  "account.copy": "Salin",
+  "account.load": "Muat akun dari kode",
+  "account.enter": "Masukkan kode 12 digit dari HP lain",
+  "account.short": "Kode harus 12 digit",
+  "account.confirm": "Akun itu akan menggantikan progres di HP ini. Tekan ✓ lagi untuk konfirmasi.",
+  "account.bad": "Kode salah atau sudah dipakai",
+  "account.tries": "Terlalu banyak percobaan. Coba lagi nanti.",
+  "account.offline": "Tidak dapat terhubung ke server",
+  "account.copied": "Kode disalin",
+  "account.lastBackup": "Cadangan terakhir: {t}",
+  "account.noBackup": "Belum dicadangkan"
 }

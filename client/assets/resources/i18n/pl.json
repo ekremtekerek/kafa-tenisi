@@ -344,5 +344,19 @@
   "tut.great": "Świetnie!",
   "tut.won": "Gratulacje, pierwsza wygrana! Jesteś gotowy",
   "tut.lost": "Dobra próba! Jesteś gotowy na prawdziwe mecze",
-  "settings.tutorial": "Powtórz samouczek"
+  "settings.tutorial": "Powtórz samouczek",
+  "account.title": "Konto i kopia",
+  "account.yourCode": "Twój kod konta",
+  "account.codeHint": "Wpisz ten kod na nowym telefonie, aby przenieść cały postęp. Nikomu go nie podawaj.",
+  "account.copy": "Kopiuj",
+  "account.load": "Wczytaj konto z kodu",
+  "account.enter": "Wpisz 12-cyfrowy kod z drugiego telefonu",
+  "account.short": "Kod ma 12 cyfr",
+  "account.confirm": "To konto zastąpi postęp na tym telefonie. Naciśnij ✓ ponownie, aby potwierdzić.",
+  "account.bad": "Zły kod albo już użyty",
+  "account.tries": "Za dużo prób. Spróbuj później.",
+  "account.offline": "Brak połączenia z serwerem",
+  "account.copied": "Skopiowano kod",
+  "account.lastBackup": "Ostatnia kopia: {t}",
+  "account.noBackup": "Brak kopii"
 }

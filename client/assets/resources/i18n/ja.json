@@ -344,5 +344,19 @@
   "tut.great": "いいね！",
   "tut.won": "おめでとう、初勝利！準備OK",
   "tut.lost": "ナイストライ！本番の準備OK",
-  "settings.tutorial": "チュートリアルをもう一度"
+  "settings.tutorial": "チュートリアルをもう一度",
+  "account.title": "アカウントとバックアップ",
+  "account.yourCode": "あなたのアカウントコード",
+  "account.codeHint": "新しいスマホでこのコードを入力すると、進行状況をすべて引き継げます。誰にも教えないでください。",
+  "account.copy": "コピー",
+  "account.load": "コードでアカウントを読み込む",
+  "account.enter": "別のスマホの12桁のコードを入力",
+  "account.short": "コードは12桁です",
+  "account.confirm": "このスマホの進行状況はそのアカウントに置き換わります。確認のためもう一度✓を押してください。",
+  "account.bad": "コードが違うか、使用済みです",
+  "account.tries": "試行回数が多すぎます。少し後でお試しください。",
+  "account.offline": "サーバーに接続できません",
+  "account.copied": "コードをコピーしました",
+  "account.lastBackup": "最終バックアップ: {t}",
+  "account.noBackup": "まだバックアップがありません"
 }

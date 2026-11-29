@@ -126,7 +126,14 @@ export type ClientMsg =
   | { t: 'result'; matchId: string; winner: number }
   | { t: 'board'; period: BoardPeriod }
   | { t: 'prizes' }
-  | { t: 'claim'; pid: number };
+  | { t: 'claim'; pid: number }
+  /** Cloud save (signed in): store the profile if `rev` is newer than the stored one. */
+  | { t: 'save'; rev: number; data: string }
+  | { t: 'load' }
+  /** A 12-digit code that moves this account to another phone. */
+  | { t: 'transferCode' }
+  /** On the new phone (no sign-in needed): the account's id and a fresh token. */
+  | { t: 'redeem'; code: string };
 
 /** Server -> client control messages. */
 export type ServerMsg =
@@ -156,6 +163,11 @@ export type ServerMsg =
   | { t: 'board'; period: BoardPeriod; rows: BoardRow[]; me: { rank: number; points: number } }
   | { t: 'prizes'; list: MonthlyPrize[] }
   | { t: 'claimed'; pid: number; ok: boolean }
+  | { t: 'saved'; rev: number; ok: boolean }
+  | { t: 'loaded'; rev: number; data: string | null }
+  | { t: 'transferCode'; code: string }
+  | { t: 'redeemed'; id: string; token: string }
+  | { t: 'redeemFail'; code: 'bad' | 'tries' }
   | { t: 'desync'; tick: number }
   | { t: 'pong'; c: number }
   | { t: 'error'; code: string };

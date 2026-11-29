@@ -344,5 +344,19 @@
   "tut.great": "Great!",
   "tut.won": "Congrats, your first win! You are ready",
   "tut.lost": "Nice try! You are ready for real matches",
-  "settings.tutorial": "Replay the tutorial"
+  "settings.tutorial": "Replay the tutorial",
+  "account.title": "Account & Backup",
+  "account.yourCode": "Your account code",
+  "account.codeHint": "Enter this code on a new phone to move all your progress. Never share it.",
+  "account.copy": "Copy",
+  "account.load": "Load account from code",
+  "account.enter": "Enter the 12-digit code from your other phone",
+  "account.short": "The code has 12 digits",
+  "account.confirm": "That account will replace the progress on this phone. Press ✓ again to confirm.",
+  "account.bad": "Wrong code, or it was already used",
+  "account.tries": "Too many tries. Try again a bit later.",
+  "account.offline": "Could not reach the server",
+  "account.copied": "Code copied",
+  "account.lastBackup": "Last backup: {t}",
+  "account.noBackup": "Not backed up yet"
 }

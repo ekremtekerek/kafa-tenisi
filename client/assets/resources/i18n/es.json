@@ -344,5 +344,19 @@
   "tut.great": "¡Genial!",
   "tut.won": "¡Enhorabuena, tu primera victoria! Ya estás listo",
   "tut.lost": "¡Buen intento! Ya estás listo para partidos reales",
-  "settings.tutorial": "Repetir el tutorial"
+  "settings.tutorial": "Repetir el tutorial",
+  "account.title": "Cuenta y copia",
+  "account.yourCode": "Tu código de cuenta",
+  "account.codeHint": "Introduce este código en un móvil nuevo para mover todo tu progreso. No lo compartas.",
+  "account.copy": "Copiar",
+  "account.load": "Cargar cuenta con código",
+  "account.enter": "Introduce el código de 12 dígitos de tu otro móvil",
+  "account.short": "El código tiene 12 dígitos",
+  "account.confirm": "Esa cuenta sustituirá el progreso de este móvil. Pulsa ✓ otra vez para confirmar.",
+  "account.bad": "Código incorrecto o ya usado",
+  "account.tries": "Demasiados intentos. Prueba más tarde.",
+  "account.offline": "No se pudo conectar al servidor",
+  "account.copied": "Código copiado",
+  "account.lastBackup": "Última copia: {t}",
+  "account.noBackup": "Aún sin copia"
 }

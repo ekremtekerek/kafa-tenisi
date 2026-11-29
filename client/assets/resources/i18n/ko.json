@@ -344,5 +344,19 @@
   "tut.great": "좋아요!",
   "tut.won": "첫 승리 축하해요! 준비 완료",
   "tut.lost": "좋은 시도! 실전 준비 완료",
-  "settings.tutorial": "튜토리얼 다시 하기"
+  "settings.tutorial": "튜토리얼 다시 하기",
+  "account.title": "계정 및 백업",
+  "account.yourCode": "내 계정 코드",
+  "account.codeHint": "새 휴대폰에서 이 코드를 입력하면 모든 진행 상황이 옮겨집니다. 절대 공유하지 마세요.",
+  "account.copy": "복사",
+  "account.load": "코드로 계정 불러오기",
+  "account.enter": "다른 휴대폰의 12자리 코드를 입력하세요",
+  "account.short": "코드는 12자리입니다",
+  "account.confirm": "이 휴대폰의 진행 상황이 그 계정으로 바뀝니다. 확인하려면 ✓를 한 번 더 누르세요.",
+  "account.bad": "잘못되었거나 이미 사용된 코드",
+  "account.tries": "시도 횟수가 너무 많아요. 잠시 후 다시 시도하세요.",
+  "account.offline": "서버에 연결할 수 없어요",
+  "account.copied": "코드를 복사했어요",
+  "account.lastBackup": "마지막 백업: {t}",
+  "account.noBackup": "아직 백업 없음"
 }

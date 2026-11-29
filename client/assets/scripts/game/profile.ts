@@ -58,6 +58,11 @@ export interface Profile {
   chatMuted?: boolean;
   /** The first-run training match was played (or skipped). */
   tutorialDone?: boolean;
+  /** Cloud save: local revision (bumped on every save) and the last one the server took. */
+  rev?: number;
+  cloudRev?: number;
+  /** When the server last took a save (ms). */
+  cloudAt?: number;
   event?: EventState;
   arena?: ArenaState;
   /** Collection indices already rewarded. */
@@ -679,7 +684,40 @@ export function matchCards(p: Profile, won: boolean, rng: () => number = Math.ra
 }
 
 export function saveProfile(p: Profile): void {
+  p.rev = (p.rev ?? 0) + 1;
   sys.localStorage.setItem(KEY, JSON.stringify(p));
+}
+
+/** The server took the save of local revision `rev` (written without bumping it). */
+export function markCloud(p: Profile, rev: number): void {
+  p.cloudRev = rev;
+  p.cloudAt = Date.now();
+  sys.localStorage.setItem(KEY, JSON.stringify(p));
+}
+
+/** What goes to the cloud: everything except the sign-in secret. */
+export function cloudData(p: Profile): string {
+  const { net: _net, cloudRev: _c, cloudAt: _a, ...rest } = p;
+  return JSON.stringify(rest);
+}
+
+/**
+ * Replaces this phone's profile with a cloud copy (after moving an account):
+ * keeps the given sign-in and marks it as in sync.
+ */
+export function adoptCloud(data: string, rev: number, net: { id: string; token: string }): boolean {
+  try {
+    const p = JSON.parse(data) as Profile;
+    if (!p || p.v !== 2) return false;
+    p.net = net;
+    p.rev = rev;
+    p.cloudRev = rev;
+    p.cloudAt = Date.now();
+    sys.localStorage.setItem(KEY, JSON.stringify(p));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Rewards for one finished match; online counts for trophies, offline only for coins/xp. */

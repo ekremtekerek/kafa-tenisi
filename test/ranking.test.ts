@@ -144,3 +144,43 @@ test('leaving a running match forfeits it', async () => {
   await until(() => b.trophies() === WIN_POINTS);
   b.m.close();
 });
+
+test('cloud save: newer revisions replace older ones; a transfer code moves the account and signs the old phone out', () => {
+  const r = new Ranking();
+  const a = ident(301);
+  r.auth(a.id, a.token, card('Save'));
+  assert.equal(r.loadData(a.id), null);
+  assert.deepEqual(r.saveData(a.id, 5, '{"v":2,"coins":10}'), { ok: true, rev: 5 });
+  assert.deepEqual(r.saveData(a.id, 4, '{"v":2,"coins":1}'), { ok: false, rev: 5 }, 'an older copy never overwrites');
+  assert.deepEqual(r.saveData(a.id, 9, '{"v":2,"coins":99}'), { ok: true, rev: 9 });
+  assert.equal(r.loadData(a.id)?.data, '{"v":2,"coins":99}');
+  const code = r.transferCode(a.id);
+  assert.match(code, /^[1-9]\d{11}$/);
+  assert.equal(r.transferCode(a.id), code, 'the same code until it is used');
+  assert.equal(r.redeem('123456789012'), null);
+  const moved = r.redeem(code)!;
+  assert.equal(moved.id, a.id);
+  assert.equal(r.auth(a.id, a.token, card('Save')), null, 'the old phone is signed out');
+  assert.equal(r.auth(moved.id, moved.token, card('Save')), 0, 'the new phone signs in');
+  assert.equal(r.redeem(code), null, 'a code works once');
+  assert.notEqual(r.transferCode(a.id), code, 'a fresh code afterwards');
+  r.close();
+});
+
+test('cloud save over the socket: save, load, code, redeem on a new connection', async () => {
+  const url = `ws://127.0.0.1:${server.port}`;
+  const a = ident(302);
+  const rc = new RankingClient();
+  await rc.connect(url, a, card('Cloud'));
+  assert.deepEqual(await rc.save(3, '{"v":2}'), { rev: 3, ok: true });
+  assert.deepEqual(await rc.load(), { rev: 3, data: '{"v":2}' });
+  const code = await rc.transferCode();
+  rc.close();
+  assert.equal(await RankingClient.redeem(url, '000000000000'), 'bad');
+  const moved = await RankingClient.redeem(url, code);
+  assert.ok(typeof moved === 'object' && moved.id === a.id);
+  const rc2 = new RankingClient();
+  await rc2.connect(url, moved as { id: string; token: string }, card('Cloud'));
+  assert.deepEqual(await rc2.load(), { rev: 3, data: '{"v":2}' });
+  rc2.close();
+});

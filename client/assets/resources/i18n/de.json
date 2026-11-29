@@ -344,5 +344,19 @@
   "tut.great": "Super!",
   "tut.won": "Glückwunsch, dein erster Sieg! Du bist bereit",
   "tut.lost": "Guter Versuch! Du bist bereit für echte Spiele",
-  "settings.tutorial": "Tutorial wiederholen"
+  "settings.tutorial": "Tutorial wiederholen",
+  "account.title": "Konto & Sicherung",
+  "account.yourCode": "Dein Kontocode",
+  "account.codeHint": "Gib diesen Code auf einem neuen Handy ein, um deinen ganzen Fortschritt zu übertragen. Teile ihn mit niemandem.",
+  "account.copy": "Kopieren",
+  "account.load": "Konto per Code laden",
+  "account.enter": "Gib den 12-stelligen Code deines anderen Handys ein",
+  "account.short": "Der Code hat 12 Stellen",
+  "account.confirm": "Dieses Konto ersetzt den Fortschritt auf diesem Handy. Zum Bestätigen ✓ erneut drücken.",
+  "account.bad": "Falscher oder bereits benutzter Code",
+  "account.tries": "Zu viele Versuche. Versuch es später noch einmal.",
+  "account.offline": "Server nicht erreichbar",
+  "account.copied": "Code kopiert",
+  "account.lastBackup": "Letzte Sicherung: {t}",
+  "account.noBackup": "Noch nicht gesichert"
 }

@@ -18,7 +18,7 @@ const ROWS: { key: Key; icon: IconName; label: string }[] = [
 export class SettingsPopup extends Popup {
   private readonly toggles: { key: Key; on: UiButton; off: UiButton }[] = [];
 
-  constructor(parent: Node, host: PopupHost, private readonly version: string, onTutorial?: () => void) {
+  constructor(parent: Node, host: PopupHost, private readonly version: string, onTutorial?: () => void, onAccount?: () => void) {
     super('Settings', parent, t('settings.title'), 900, 600, host);
     ROWS.forEach((r, i) => {
       const y = 150 - i * 120;
@@ -39,11 +39,19 @@ export class SettingsPopup extends Popup {
     });
     if (onTutorial) {
       // Replay the coach's training match.
-      const tb = textButton(this.group, this.body, t('settings.tutorial'), 420, 70, Tones.amber, () => {
+      const tb = textButton(this.group, this.body, t('settings.tutorial'), 390, 70, Tones.amber, () => {
         this.hide();
         onTutorial();
       });
-      tb.node.setPosition(0, -170);
+      tb.node.setPosition(onAccount ? -205 : 0, -170);
+    }
+    if (onAccount) {
+      // Account & backup (transfer code for a new phone).
+      const ab = textButton(this.group, this.body, t('account.title'), 390, 70, Tones.lime, () => {
+        this.hide();
+        onAccount();
+      });
+      ab.node.setPosition(onTutorial ? 205 : 0, -170);
     }
     const v = caption(this.body, `v${this.version}`, 24, 400, hex('#5A6478'));
     v.enableShadow = false;

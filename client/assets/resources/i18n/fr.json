@@ -344,5 +344,19 @@
   "tut.great": "Bravo !",
   "tut.won": "Bravo, ta première victoire ! Tu es prêt",
   "tut.lost": "Bel essai ! Tu es prêt pour les vrais matchs",
-  "settings.tutorial": "Rejouer le tutoriel"
+  "settings.tutorial": "Rejouer le tutoriel",
+  "account.title": "Compte et sauvegarde",
+  "account.yourCode": "Ton code de compte",
+  "account.codeHint": "Saisis ce code sur un nouveau téléphone pour transférer toute ta progression. Ne le partage jamais.",
+  "account.copy": "Copier",
+  "account.load": "Charger un compte avec un code",
+  "account.enter": "Saisis le code à 12 chiffres de ton autre téléphone",
+  "account.short": "Le code a 12 chiffres",
+  "account.confirm": "Ce compte remplacera la progression de ce téléphone. Appuie encore sur ✓ pour confirmer.",
+  "account.bad": "Code incorrect ou déjà utilisé",
+  "account.tries": "Trop d’essais. Réessaie un peu plus tard.",
+  "account.offline": "Serveur injoignable",
+  "account.copied": "Code copié",
+  "account.lastBackup": "Dernière sauvegarde : {t}",
+  "account.noBackup": "Pas encore sauvegardé"
 }

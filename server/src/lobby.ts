@@ -45,6 +45,8 @@ export interface LobbyPlayer {
   /** Friendly rooms: 0 left team, 1 right team. */
   team: 0 | 1;
   match: CentralMatch | null;
+  /** Transfer-code attempts on this connection. */
+  redeemTries?: number;
 }
 
 export interface CentralMatch {
@@ -110,6 +112,8 @@ export interface LobbyOptions {
 }
 
 const ROOM_SIZE: Record<RoomKind, number> = { party: 2, friendly: 4 };
+/** Largest cloud save accepted (the profile is a few KB). */
+const MAX_SAVE = 200_000;
 const NO_PING = 9999;
 
 export function createLobby(opts: LobbyOptions) {
@@ -119,6 +123,8 @@ export function createLobby(opts: LobbyOptions) {
   const botAt = (now: number) => (botAfter ? now + botAfter[0] + Math.random() * (botAfter[1] - botAfter[0]) : Infinity);
   /** Recent results per ranking id ('W'/'L', newest last): filler opponents adapt to them. */
   const recent = new Map<string, string>();
+  let redeemWindow = 0;
+  let redeemFails = 0;
   const residentEvery = opts.residentBots ? (opts.residentEveryMs ?? 20 * 60_000) : 0;
   let lastResidentRun = clock();
   if (opts.residentBots) {
@@ -673,6 +679,45 @@ export function createLobby(opts: LobbyOptions) {
       case 'claim':
         if (p.id && Number.isInteger(msg.pid)) p.send({ t: 'claimed', pid: msg.pid as number, ok: ranking.claim(p.id, msg.pid as number) });
         break;
+      case 'save': {
+        if (!p.id || typeof msg.data !== 'string' || msg.data.length > MAX_SAVE || !Number.isInteger(msg.rev)) break;
+        const r = ranking.saveData(p.id, msg.rev as number, msg.data);
+        p.send({ t: 'saved', rev: r.rev, ok: r.ok });
+        break;
+      }
+      case 'load': {
+        if (!p.id) break;
+        const d = ranking.loadData(p.id);
+        p.send({ t: 'loaded', rev: d?.rev ?? 0, data: d?.data ?? null });
+        break;
+      }
+      case 'transferCode':
+        if (p.id) p.send({ t: 'transferCode', code: ranking.transferCode(p.id) });
+        break;
+      case 'redeem': {
+        // A few tries per connection: codes cannot be guessed by brute force.
+        p.redeemTries = (p.redeemTries ?? 0) + 1;
+        // ...and few wrong codes per minute server-wide (reconnecting does not help).
+        const now = clock();
+        if (now - redeemWindow > 60_000) {
+          redeemWindow = now;
+          redeemFails = 0;
+        }
+        if (p.redeemTries > 5 || redeemFails >= 30) {
+          p.send({ t: 'redeemFail', code: 'tries' });
+          break;
+        }
+        const code = typeof msg.code === 'string' ? msg.code.replace(/\D/g, '') : '';
+        const r = code.length === 12 ? ranking.redeem(code) : null;
+        if (r) {
+          p.send({ t: 'redeemed', id: r.id, token: r.token });
+          log(`account ${r.id.slice(0, 6)}… moved to a new phone`);
+        } else {
+          redeemFails++;
+          p.send({ t: 'redeemFail', code: 'bad' });
+        }
+        break;
+      }
       default:
         return false;
     }

@@ -344,5 +344,19 @@
   "tut.great": "Top!",
   "tut.won": "Gefeliciteerd, je eerste winst! Je bent klaar",
   "tut.lost": "Goede poging! Je bent klaar voor echte wedstrijden",
-  "settings.tutorial": "Tutorial opnieuw spelen"
+  "settings.tutorial": "Tutorial opnieuw spelen",
+  "account.title": "Account en back-up",
+  "account.yourCode": "Je accountcode",
+  "account.codeHint": "Voer deze code in op een nieuwe telefoon om al je voortgang mee te nemen. Deel hem met niemand.",
+  "account.copy": "Kopiëren",
+  "account.load": "Account laden met code",
+  "account.enter": "Voer de 12-cijferige code van je andere telefoon in",
+  "account.short": "De code heeft 12 cijfers",
+  "account.confirm": "Dat account vervangt de voortgang op deze telefoon. Druk nogmaals op ✓ om te bevestigen.",
+  "account.bad": "Verkeerde of al gebruikte code",
+  "account.tries": "Te veel pogingen. Probeer het later opnieuw.",
+  "account.offline": "Server niet bereikbaar",
+  "account.copied": "Code gekopieerd",
+  "account.lastBackup": "Laatste back-up: {t}",
+  "account.noBackup": "Nog geen back-up"
 }

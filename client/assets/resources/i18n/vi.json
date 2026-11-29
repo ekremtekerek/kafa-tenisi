@@ -344,5 +344,19 @@
   "tut.great": "Tuyệt!",
   "tut.won": "Chúc mừng chiến thắng đầu tiên! Bạn đã sẵn sàng",
   "tut.lost": "Cố gắng tốt! Bạn đã sẵn sàng thi đấu thật",
-  "settings.tutorial": "Chơi lại hướng dẫn"
+  "settings.tutorial": "Chơi lại hướng dẫn",
+  "account.title": "Tài khoản & Sao lưu",
+  "account.yourCode": "Mã tài khoản của bạn",
+  "account.codeHint": "Nhập mã này trên điện thoại mới để chuyển toàn bộ tiến trình. Đừng chia sẻ cho ai.",
+  "account.copy": "Sao chép",
+  "account.load": "Tải tài khoản bằng mã",
+  "account.enter": "Nhập mã 12 số từ điện thoại kia",
+  "account.short": "Mã gồm 12 số",
+  "account.confirm": "Tài khoản đó sẽ thay tiến trình trên máy này. Nhấn ✓ lần nữa để xác nhận.",
+  "account.bad": "Mã sai hoặc đã dùng",
+  "account.tries": "Thử quá nhiều lần. Hãy thử lại sau.",
+  "account.offline": "Không kết nối được máy chủ",
+  "account.copied": "Đã sao chép mã",
+  "account.lastBackup": "Sao lưu gần nhất: {t}",
+  "account.noBackup": "Chưa sao lưu"
 }

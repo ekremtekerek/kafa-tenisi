@@ -51,6 +51,12 @@ export interface NetHandlers {
   onBoard?(period: BoardPeriod, rows: BoardRow[], me: { rank: number; points: number }): void;
   onPrizes?(list: MonthlyPrize[]): void;
   onClaimed?(pid: number, ok: boolean): void;
+  /** Cloud save replies. */
+  onSaved?(rev: number, ok: boolean): void;
+  onLoaded?(rev: number, data: string | null): void;
+  onTransferCode?(code: string): void;
+  onRedeemed?(id: string, token: string): void;
+  onRedeemFail?(code: string): void;
   onDesync?(tick: number): void;
   onClosed?(): void;
 }
@@ -187,6 +193,11 @@ export class NetClient {
 
   private readonly botBuf = new Uint8Array(RELAY_BYTES);
 
+  /** Any control message (cloud save calls). */
+  send(m: ClientMsg): void {
+    this.sendJson(m);
+  }
+
   leave(): void {
     this.sendJson({ t: 'leave' });
   }
@@ -286,6 +297,21 @@ export class NetClient {
         break;
       case 'claimed':
         this.handlers.onClaimed?.(m.pid, m.ok);
+        break;
+      case 'saved':
+        this.handlers.onSaved?.(m.rev, m.ok);
+        break;
+      case 'loaded':
+        this.handlers.onLoaded?.(m.rev, m.data);
+        break;
+      case 'transferCode':
+        this.handlers.onTransferCode?.(m.code);
+        break;
+      case 'redeemed':
+        this.handlers.onRedeemed?.(m.id, m.token);
+        break;
+      case 'redeemFail':
+        this.handlers.onRedeemFail?.(m.code);
         break;
       case 'desync':
         this.handlers.onDesync?.(m.tick);

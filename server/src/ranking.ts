@@ -64,6 +64,8 @@ export class Ranking {
         pid INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, period TEXT NOT NULL, rank INTEGER NOT NULL,
         gems INTEGER NOT NULL, pack INTEGER NOT NULL, claimed INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS saves (id TEXT PRIMARY KEY, rev INTEGER NOT NULL, data TEXT NOT NULL, updated INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS transfers (code TEXT PRIMARY KEY, id TEXT NOT NULL UNIQUE, made INTEGER NOT NULL);
     `);
     // Resident computer players: bot = the trophy level they hover around (0 = a person).
     const cols = this.db.prepare('PRAGMA table_info(players)').all() as { name: string }[];
@@ -231,6 +233,49 @@ export class Ranking {
   }
 
   /** Marks a prize collected; false if it was not this player's or already taken. */
+  // ------------------------------------------------------------ cloud save
+
+  /** Stores a player's profile if `rev` is newer. Returns the stored rev and whether this one was taken. */
+  saveData(id: string, rev: number, data: string): { ok: boolean; rev: number } {
+    const row = this.db.prepare('SELECT rev FROM saves WHERE id = ?').get(id) as { rev: number } | undefined;
+    if (row && row.rev >= rev) return { ok: false, rev: row.rev };
+    this.db.prepare('INSERT INTO saves (id, rev, data, updated) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET rev = excluded.rev, data = excluded.data, updated = excluded.updated').run(id, rev, data, this.clock());
+    return { ok: true, rev };
+  }
+
+  loadData(id: string): { rev: number; data: string } | null {
+    return (this.db.prepare('SELECT rev, data FROM saves WHERE id = ?').get(id) as { rev: number; data: string } | undefined) ?? null;
+  }
+
+  /** The account's transfer code (12 digits), made once and kept until it is used. */
+  transferCode(id: string): string {
+    const row = this.db.prepare('SELECT code FROM transfers WHERE id = ?').get(id) as { code: string } | undefined;
+    if (row) return row.code;
+    for (;;) {
+      const code = Array.from(randomBytes(12), (b) => String(b % 10)).join('');
+      if (code[0] === '0') continue;
+      try {
+        this.db.prepare('INSERT INTO transfers (code, id, made) VALUES (?, ?, ?)').run(code, id, this.clock());
+        return code;
+      } catch {
+        // taken: try another
+      }
+    }
+  }
+
+  /**
+   * Moves an account to a new phone: a new token replaces the old one (the old
+   * phone is signed out) and the code is used up. Null if the code is unknown.
+   */
+  redeem(code: string): { id: string; token: string } | null {
+    const row = this.db.prepare('SELECT id FROM transfers WHERE code = ?').get(code) as { id: string } | undefined;
+    if (!row) return null;
+    const token = randomBytes(24).toString('hex');
+    this.db.prepare('UPDATE players SET token = ? WHERE id = ?').run(hash(token), row.id);
+    this.db.prepare('DELETE FROM transfers WHERE code = ?').run(code);
+    return { id: row.id, token };
+  }
+
   claim(id: string, pid: number): boolean {
     const r = this.db.prepare('UPDATE prizes SET claimed = 1 WHERE pid = ? AND id = ? AND claimed = 0').run(pid, id);
     return Number(r.changes) === 1;

@@ -344,5 +344,19 @@
   "tut.great": "太棒了！",
   "tut.won": "恭喜首胜！你准备好了",
   "tut.lost": "不错的尝试！你可以去打正式比赛了",
-  "settings.tutorial": "重玩教程"
+  "settings.tutorial": "重玩教程",
+  "account.title": "账号与备份",
+  "account.yourCode": "你的账号码",
+  "account.codeHint": "在新手机上输入此码即可转移全部进度。请勿告诉他人。",
+  "account.copy": "复制",
+  "account.load": "用账号码加载账号",
+  "account.enter": "输入另一部手机上的12位账号码",
+  "account.short": "账号码为12位数字",
+  "account.confirm": "该账号将替换此手机上的进度。再按一次✓确认。",
+  "account.bad": "账号码错误或已被使用",
+  "account.tries": "尝试次数过多，请稍后再试。",
+  "account.offline": "无法连接服务器",
+  "account.copied": "已复制账号码",
+  "account.lastBackup": "上次备份：{t}",
+  "account.noBackup": "尚未备份"
 }

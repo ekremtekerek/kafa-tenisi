@@ -344,5 +344,19 @@
   "tut.great": "太棒了！",
   "tut.won": "恭喜首勝！你準備好了",
   "tut.lost": "不錯的嘗試！你可以去打正式比賽了",
-  "settings.tutorial": "重玩教學"
+  "settings.tutorial": "重玩教學",
+  "account.title": "帳號與備份",
+  "account.yourCode": "你的帳號碼",
+  "account.codeHint": "在新手機上輸入此碼即可轉移全部進度。請勿告訴他人。",
+  "account.copy": "複製",
+  "account.load": "用帳號碼載入帳號",
+  "account.enter": "輸入另一支手機上的12位帳號碼",
+  "account.short": "帳號碼為12位數字",
+  "account.confirm": "該帳號將取代此手機上的進度。再按一次✓確認。",
+  "account.bad": "帳號碼錯誤或已被使用",
+  "account.tries": "嘗試次數過多，請稍後再試。",
+  "account.offline": "無法連線伺服器",
+  "account.copied": "已複製帳號碼",
+  "account.lastBackup": "上次備份：{t}",
+  "account.noBackup": "尚未備份"
 }
