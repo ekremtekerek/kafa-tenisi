@@ -66,6 +66,8 @@ export class Bot {
   private targetX = 0;
   private wantJump = false;
   private wantSmash = false;
+  /** Decided per approach: aim the next header with the shot button (better bots do it more). */
+  private wantHeadShot = false;
   private nextPlan = 0;
   private tick = 0;
 
@@ -141,6 +143,13 @@ export class Bot {
       input |= In.JUMP;
     }
 
+    // Aimed header: press the shot as the ball drops onto the head, so it goes over instead of up.
+    const headY = s[o + P_Y] + HEAD_OY;
+    if (s[o + P_KICK_TIMER] === 0 && relX > -30 * FP && relX < 50 * FP && by > headY && by < headY + 80 * FP && s[S_BALL + B_VY] < 0 && this.wantHeadShot) {
+      this.wantHeadShot = false;
+      return this.withPower(s, input | this.chooseShot(s));
+    }
+
     // Kick when the ball is in front, within the swing's reach.
     const reachLow = s[o + P_Y];
     if (
@@ -206,6 +215,8 @@ export class Bot {
       const behind = (lastTouch ? 26 : 14) * FP;
       this.targetX = sc[B_X] - f * behind + jitter;
       this.wantJump = sc[B_Y] > STRIKE_Y - 10 * FP;
+      // With the last touch left the ball must go over: aim it (if the bot is any good).
+      this.wantHeadShot = this.roll() < this.level.kickChance >> 1 || (lastTouch && this.roll() < this.level.kickChance);
       const nearNet = Math.abs(sc[B_X] - net) < SMASH_ZONE;
       this.wantSmash = nearNet && this.roll() < this.level.smashChance;
       // For a smash, stand a bit further back so the swing reaches the ball in the air.

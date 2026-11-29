@@ -324,6 +324,9 @@ export function kickFrame(s: Int32Array, p: number): number {
   return t > 0 ? KICK_TOTAL - t : -1;
 }
 
+/** An aimed header needs the shot press within this many swing ticks. */
+const HEADER_SHOT_TO = KICK_TOTAL - 4;
+
 function interact(s: Int32Array, p: number): void {
   const o = playerBase(p);
   const f = facing(p);
@@ -363,8 +366,14 @@ function interact(s: Int32Array, p: number): void {
   }
   const hy = py + headCenterY(s, p);
   if (collideBallCircle(s, S_BALL, px, hy, headRadius(s, p), pvx, pvy, HEAD_E_N, HEAD_E_D)) {
-    // Only boost when the ball is above the head center: a real header.
-    if (s[S_BALL + B_Y] > hy) {
+    const k2 = kickFrame(s, p);
+    if (s[S_BALL + B_Y] > hy - idiv(headRadius(s, p), 2) && s[o + P_KICK_HIT] === 0 && k2 >= 0 && k2 <= HEADER_SHOT_TO) {
+      // Shot button pressed as the ball meets the head: an aimed header, like a
+      // kick (drive or lob over the net). The button never does nothing.
+      applyShot(s, s[o + P_SWING_KIND], f, s[o + P_GROUNDED] === 0, pvx, s[o + P_PWR]);
+      s[o + P_KICK_HIT] = 1;
+    } else if (s[S_BALL + B_Y] > hy) {
+      // Plain header (no button): only boost when the ball is above the head center.
       s[S_BALL + B_VY] += HEAD_BONUS_UP;
       s[S_BALL + B_VX] += f * HEAD_BONUS_FWD;
     }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { OnlineMatch, type OnlineStatus } from '../client/assets/scripts/net/online';
-import type { Region, ServerMsg } from '../client/assets/scripts/net/protocol';
+import { PROTOCOL_VERSION, type Region, type ServerMsg } from '../client/assets/scripts/net/protocol';
 import { Bot, BotLevels } from '../client/assets/scripts/sim/bot';
 import { Phase, S_PHASE, S_WINNER } from '../client/assets/scripts/sim/state';
 import { ANY_MS, WIDEN_MS, createLobby, type LobbyPlayer } from '../server/src/lobby';
@@ -85,7 +85,7 @@ test('a relay refuses a socket without a valid ticket', async () => {
     const got: ServerMsg[] = [];
     ws.onmessage = (ev) => got.push(JSON.parse(String(ev.data)));
     await new Promise((r) => (ws.onopen = r));
-    ws.send(JSON.stringify({ t: 'hello', v: 3 }));
+    ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION }));
     const forged = signTicket('wrong', { m: 'x', s: 0, mode: '1v1', friendly: false, seed: 1, players: [card('A'), card('B')], exp: Date.now() + 10_000 });
     ws.send(JSON.stringify({ t: 'join', ticket: forged }));
     await until(() => got.some((m) => m.t === 'error'));

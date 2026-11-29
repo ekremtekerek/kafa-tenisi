@@ -74,13 +74,14 @@ function dragComp(v: number, t: number): number {
  * -1 right player). `airborne` is the shooter's state at contact.
  */
 /** `pwr` = shooter power stat in percent: scales drive/smash pace (arcs still clear the net). */
-export function applyShot(s: Int32Array, kind: number, f: number, airborne: boolean, playerVx: number, pwr = 100): void {
+export function applyShot(s: Int32Array, kindIn: number, f: number, airborne: boolean, playerVx: number, pwr = 100): void {
+  let kind = kindIn;
   const bx = s[S_BALL + B_X];
   const by = s[S_BALL + B_Y];
   // Distance to the net along the shot direction (>0 on the shooter's side).
   const toNet = Math.max(BALL_R, (netX(s) - bx) * f);
-  let vx: number;
-  let vy: number;
+  let vx = 0;
+  let vy = 0;
 
   if (kind === Shot.DRIVE) {
     if (airborne && by >= SMASH_MIN_Y && toNet <= SMASH_MAX_DIST) {
@@ -97,8 +98,11 @@ export function applyShot(s: Int32Array, kind: number, f: number, airborne: bool
         vx -= 250;
         vy = vyToClearNet(by, toNet, vx);
       }
+      // A low ball right at the net cannot be driven over: it becomes a drop shot.
+      if (vy > DRIVE_MAX_VY) kind = Shot.LOB;
     }
-  } else {
+  }
+  if (kind === Shot.LOB) {
     const drop = toNet <= DROP_ZONE;
     const landX = drop ? DROP_LAND_DEPTH : LOB_LAND_DEPTH;
     let apex = drop ? Math.max(DROP_APEX, by + 30 * FP) : Math.max(LOB_MIN_APEX, by + 80 * FP);

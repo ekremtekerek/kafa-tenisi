@@ -90,3 +90,10 @@ test('a lob near the net is a drop shot just behind the net', () => {
     }
   }
 });
+
+test('a drive pressed on a low ball right at the net becomes a drop shot instead of hitting the net', () => {
+  for (const y of [30, 60, 90]) {
+    const f = fly(0, NET_X - 40 * FP, y * FP, Shot.DRIVE, false);
+    assert.ok(f.clearedNet && !f.hitNet, `low ball at the net, height ${y}`);
+  }
+});
