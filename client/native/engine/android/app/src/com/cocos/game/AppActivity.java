@@ -30,6 +30,8 @@ import android.content.res.Configuration;
 
 import com.cocos.service.SDKWrapper;
 import com.cocos.lib.CocosActivity;
+import com.cocos.lib.CocosHelper;
+import com.cocos.lib.CocosJavascriptJavaBridge;
 
 public class AppActivity extends CocosActivity {
 
@@ -90,7 +92,8 @@ public class AppActivity extends CocosActivity {
     @Override
     public void onBackPressed() {
         SDKWrapper.shared().onBackPressed();
-        super.onBackPressed();
+        // The game decides (close a window, pause, ...): never quit on a back gesture.
+        CocosHelper.runOnGameThread(() -> CocosJavascriptJavaBridge.evalString("window.ktBack && window.ktBack()"));
     }
 
     @Override

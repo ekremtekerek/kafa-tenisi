@@ -142,11 +142,21 @@ export class ShopScreen extends Screen {
     this.offers[this.tab].forEach((o, i) => popIn(o.btn.face, i * 0.05, 0.7));
   }
 
+  /** Layout scale of the tab row (the selected tab is a little bigger). */
+  private tabK = 1;
+
+  private paintTabs(): void {
+    for (const key of Object.keys(this.tabs) as Tab[]) {
+      const s = (key === this.tab ? 1.08 : 1) * this.tabK;
+      this.tabs[key].node.setScale(s, s);
+    }
+  }
+
   private setTab(k: Tab): void {
     this.tab = k;
+    this.paintTabs();
     for (const key of Object.keys(this.pages) as Tab[]) {
       setShown(this.pages[key], key === k);
-      this.tabs[key].node.setScale(key === k ? 1.08 : 1, key === k ? 1.08 : 1);
       this.tabs[key].label.color = key === k ? Kit.amber : hex('#FFFFFF');
     }
     if (this.visible) this.offers[k].forEach((o, i) => popIn(o.btn.face, i * 0.05, 0.8));
@@ -236,7 +246,8 @@ export class ShopScreen extends Screen {
     tabs.forEach((b, i) => {
       b.node.setPosition((i - (tabs.length - 1) / 2) * 250 * k, f.top - 150 * k);
     });
-    tabs.forEach((b) => b.node.setScale(b.node.scale.x > 1 ? 1.08 * k : k, b.node.scale.x > 1 ? 1.08 * k : k));
+    this.tabK = k;
+    this.paintTabs();
     const cy = (f.top - 200 * k + f.bottom) / 2;
     for (const tab of Object.keys(this.pages) as Tab[]) {
       const list = this.offers[tab];
@@ -245,7 +256,7 @@ export class ShopScreen extends Screen {
       const rows = Math.ceil(list.length / cols);
       const total = cols * CARD_W + (cols - 1) * gap;
       const height = rows * CARD_H + (rows - 1) * gap;
-      const s = Math.min(k, (f.right - f.left - 40) / total, (f.top - f.bottom - 230 * k) / (height + 20));
+      const s = Math.min(k, (f.right - f.left - 40) / total, (f.top - f.bottom - 230 * k) / (height + 80));
       this.pages[tab].setScale(s, s);
       this.pages[tab].setPosition(0, cy - 10 * k);
       list.forEach((o, i) => {

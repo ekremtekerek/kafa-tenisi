@@ -98,6 +98,12 @@ export abstract class Popup extends Screen {
     setShown(this.toast.node, false);
   }
 
+  /** Closes like the X button (Android back). */
+  dismiss(): void {
+    this.hide();
+    this.host.closed();
+  }
+
   open(): void {
     this.refresh();
     this.show();

@@ -67,7 +67,7 @@ import { TouchControls } from './TouchControls';
 import { type Difficulty, HomeScreen } from './ui/HomeScreen';
 import { CharactersScreen } from './ui/CharactersScreen';
 import { PackOpenScreen, ShopScreen } from './ui/ShopScreen';
-import { CalendarPopup, CoachPopup, type Popup, type PopupHost, QuestsPopup, WatchPopup, prizeLook } from './ui/DailyPopups';
+import { CalendarPopup, CoachPopup, Popup, type PopupHost, QuestsPopup, WatchPopup, prizeLook } from './ui/DailyPopups';
 import { AchievementsPopup, CareerPopup, LeaguePopup, SeasonPopup } from './ui/ProgressPopups';
 import { PowersPopup } from './ui/PowersPopup';
 import { SettingsPopup } from './ui/SettingsPopup';
@@ -305,6 +305,8 @@ export class GameRoot extends Component {
     this.build();
     this.bindInput();
     game.on(Game.EVENT_HIDE, this.onAppHide, this);
+    // Android back (gesture or key): handled by the game, never quits it.
+    (globalThis as { ktBack?: () => void }).ktBack = () => this.onBack();
     // First run: a guided training match before the lobby.
     if (this.profile.tutorialDone) this.goHome();
     else this.startTutorial();
@@ -1037,6 +1039,30 @@ export class GameRoot extends Component {
     this.acc = 0;
   }
 
+  private lastBack = 0;
+
+  /** Back: close the top window, leave a screen, pause an offline match; ignored online. */
+  private onBack(): void {
+    const now = Date.now();
+    if (now - this.lastBack < 250) return; // key and gesture can both arrive
+    this.lastBack = now;
+    if (!this.ready || this.tutorial) return;
+    for (const s of this.screens) {
+      if (!s.visible) continue;
+      if (s === this.emotes) this.emotes.hide();
+      else if (s instanceof Popup) s.dismiss();
+      else if (s === this.pause) this.setPaused(false);
+      else if (s === this.search) {
+        if (this.vsTimer <= 0) this.goHome();
+      } else if (s === this.result) this.goHome();
+      else if (s === this.home) return;
+      else if (s === this.packOpen) return;
+      else this.goHome(); // shop, characters
+      return;
+    }
+    if (this.running && this.mode !== 'online') this.setPaused(true);
+  }
+
   private onAppHide(): void {
     if (this.running && !this.result.visible) this.setPaused(true);
     // Leaving the app: back up what changed.
@@ -1499,6 +1525,8 @@ export class GameRoot extends Component {
       this.statsOn = !this.statsOn;
       if (this.statsOn) profiler.showStats();
       else profiler.hideStats();
+    } else if (e.keyCode === KeyCode.MOBILE_BACK) {
+      this.onBack();
     } else if (e.keyCode === KeyCode.ESCAPE && this.running && !this.result.visible) {
       this.setPaused(!this.paused);
     }

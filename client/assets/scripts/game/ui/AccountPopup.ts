@@ -16,12 +16,10 @@ const DIGITS = 12;
 
 /** Local date and time of a backup. */
 function when(ms: number): string {
+  // Built by hand: native JS engines ignore toLocaleString options.
   const d = new Date(ms);
-  try {
-    return d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  } catch {
-    return `${d.getDate()}.${d.getMonth() + 1} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
-  }
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
 /**
@@ -72,11 +70,11 @@ export class AccountPopup extends Popup {
     ph.outlineWidth = 0;
     ph.node.setPosition(-250, 215);
     for (let i = 0; i < DIGITS; i++) {
-      const b = makeNode('Digit', this.pad, 52, 76);
-      // Groups of four.
-      b.setPosition(-520 + i * 56 + Math.floor(i / 4) * 18, 130);
-      block(makeGraphics('Bg', b), 52, 76, Tones.slate, 10, 4);
-      this.digits.push(caption(b, '', 44, 48));
+      const b = makeNode('Digit', this.pad, 46, 72);
+      // Groups of four, clear of the keypad.
+      b.setPosition(-545 + i * 50 + Math.floor(i / 4) * 16, 130);
+      block(makeGraphics('Bg', b), 46, 72, Tones.slate, 10, 4);
+      this.digits.push(caption(b, '', 40, 42));
     }
     this.padStatus = paragraph(this.pad, '', 26, 640, 3, hex('#B3261E'));
     this.padStatus.enableShadow = false;

@@ -34,9 +34,9 @@ abstract class OfferPopup extends Popup {
       txt.node.setPosition(20, 0);
     });
     this.buyBtn = textButton(this.group, this.body, '', 380, 90, Tones.lime, () => void this.purchase());
-    this.buyBtn.node.setPosition(170, -200);
+    this.buyBtn.node.setPosition(170, -168);
     this.status = caption(this.body, '', 30, 600, Kit.lime);
-    this.status.node.setPosition(170, -200);
+    this.status.node.setPosition(170, -168);
   }
 
   private async purchase(): Promise<void> {

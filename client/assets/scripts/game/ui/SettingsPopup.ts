@@ -19,9 +19,9 @@ export class SettingsPopup extends Popup {
   private readonly toggles: { key: Key; on: UiButton; off: UiButton }[] = [];
 
   constructor(parent: Node, host: PopupHost, private readonly version: string, onTutorial?: () => void, onAccount?: () => void) {
-    super('Settings', parent, t('settings.title'), 900, 600, host);
+    super('Settings', parent, t('settings.title'), 940, 700, host);
     ROWS.forEach((r, i) => {
-      const y = 150 - i * 120;
+      const y = 185 - i * 112;
       const row = makeNode('Row_' + r.key, this.body);
       row.setPosition(0, y);
       icon(r.icon, row, 80).setPosition(-320, 0);
@@ -43,7 +43,7 @@ export class SettingsPopup extends Popup {
         this.hide();
         onTutorial();
       });
-      tb.node.setPosition(onAccount ? -205 : 0, -170);
+      tb.node.setPosition(onAccount ? -210 : 0, -180);
     }
     if (onAccount) {
       // Account & backup (transfer code for a new phone).
@@ -51,12 +51,12 @@ export class SettingsPopup extends Popup {
         this.hide();
         onAccount();
       });
-      ab.node.setPosition(onTutorial ? 205 : 0, -170);
+      ab.node.setPosition(onTutorial ? 210 : 0, -180);
     }
     const v = caption(this.body, `v${this.version}`, 24, 400, hex('#5A6478'));
     v.enableShadow = false;
     v.outlineWidth = 0;
-    v.node.setPosition(0, -235);
+    v.node.setPosition(0, -258);
   }
 
   private audio(): Audio | null {
