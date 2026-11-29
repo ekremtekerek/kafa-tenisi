@@ -358,5 +358,8 @@
   "account.offline": "تعذّر الاتصال بالخادم",
   "account.copied": "تم نسخ الرمز",
   "account.lastBackup": "آخر نسخة: {t}",
-  "account.noBackup": "لا توجد نسخة بعد"
+  "account.noBackup": "لا توجد نسخة بعد",
+  "account.delete": "حذف حسابي",
+  "account.deleteSure": "متأكد؟ احذف",
+  "account.deleteWarn": "سيُحذف كل تقدمك وكؤوسك وتصنيفاتك نهائيًا. اضغط مرة أخرى للحذف."
 }

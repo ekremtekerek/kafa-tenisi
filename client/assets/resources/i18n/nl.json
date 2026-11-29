@@ -358,5 +358,8 @@
   "account.offline": "Server niet bereikbaar",
   "account.copied": "Code gekopieerd",
   "account.lastBackup": "Laatste back-up: {t}",
-  "account.noBackup": "Nog geen back-up"
+  "account.noBackup": "Nog geen back-up",
+  "account.delete": "Account verwijderen",
+  "account.deleteSure": "Zeker? Verwijder",
+  "account.deleteWarn": "Al je voortgang, trofeeën en ranglijsten worden definitief verwijderd. Tik nogmaals om te verwijderen."
 }

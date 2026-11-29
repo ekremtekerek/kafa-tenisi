@@ -305,6 +305,7 @@ export class GameRoot extends Component {
     this.build();
     this.bindInput();
     game.on(Game.EVENT_HIDE, this.onAppHide, this);
+    game.on(Game.EVENT_SHOW, this.onAppShow, this);
     // Android back (gesture or key): handled by the game, never quits it.
     (globalThis as { ktBack?: () => void }).ktBack = () => this.onBack();
     // First run: a guided training match before the lobby.
@@ -324,6 +325,7 @@ export class GameRoot extends Component {
     input.off(Input.EventType.KEY_DOWN, this.onKeyDown, this);
     input.off(Input.EventType.KEY_UP, this.onKeyUp, this);
     game.off(Game.EVENT_HIDE, this.onAppHide, this);
+    game.off(Game.EVENT_SHOW, this.onAppShow, this);
     this.closeOnline();
   }
 
@@ -422,7 +424,7 @@ export class GameRoot extends Component {
           () => this.startTutorial(),
           () => this.openPop('account'),
         ),
-      account: () => new AccountPopup(root, host, { code: () => this.accountCode(), redeem: (c) => this.redeemAccount(c) }),
+      account: () => new AccountPopup(root, host, { code: () => this.accountCode(), redeem: (c) => this.redeemAccount(c), deleteAccount: () => this.deleteAccount() }),
       minigames: () => new MiniGamesPopup(root, host),
       event: () => new EventPopup(root, host),
       arena: () => new ArenaPopup(root, host, (tier) => this.startArenaMatch(tier)),
@@ -1063,6 +1065,13 @@ export class GameRoot extends Component {
     if (this.running && this.mode !== 'online') this.setPaused(true);
   }
 
+  /** Back from a call or another app: touches that began before are gone (the first tap used to be lost). */
+  private onAppShow(): void {
+    for (const sc of this.screens) sc.group.cancel();
+    this.tutorial?.group.cancel();
+    this.touch.reset();
+  }
+
   private onAppHide(): void {
     if (this.running && !this.result.visible) this.setPaused(true);
     // Leaving the app: back up what changed.
@@ -1119,6 +1128,20 @@ export class GameRoot extends Component {
     } finally {
       rc.close();
     }
+  }
+
+  /** Deletes the account on the server and on this phone, then starts fresh. */
+  private async deleteAccount(): Promise<boolean> {
+    const rc = new RankingClient();
+    try {
+      await rc.connect(serverUrl(sys.isNative), identity(this.profile), this.myCard());
+      if (!(await rc.deleteAccount())) return false;
+    } finally {
+      rc.close();
+    }
+    sys.localStorage.clear();
+    game.restart();
+    return true;
   }
 
   /** Moves an account to this phone with its transfer code, then restarts with it. */

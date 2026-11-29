@@ -358,5 +358,8 @@
   "account.offline": "サーバーに接続できません",
   "account.copied": "コードをコピーしました",
   "account.lastBackup": "最終バックアップ: {t}",
-  "account.noBackup": "まだバックアップがありません"
+  "account.noBackup": "まだバックアップがありません",
+  "account.delete": "アカウントを削除",
+  "account.deleteSure": "本当に削除？",
+  "account.deleteWarn": "進行状況、トロフィー、ランキングはすべて完全に削除されます。もう一度タップで削除。"
 }

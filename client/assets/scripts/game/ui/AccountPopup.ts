@@ -3,6 +3,7 @@ import { t } from '../../i18n/i18n';
 import { hex, makeGraphics, makeNode, setShown } from '../draw';
 import { Popup, type PopupHost } from './DailyPopups';
 import { Kit, Tones, block, caption, paragraph, textButton } from './kit';
+import type { UiButton } from './widgets';
 
 /** What the account window asks the game to do. */
 export interface AccountActions {
@@ -10,6 +11,8 @@ export interface AccountActions {
   code(): Promise<string>;
   /** Moves the account behind `code` to this phone (the game restarts on success). */
   redeem(code: string): Promise<'ok' | 'bad' | 'tries' | 'offline'>;
+  /** Deletes the account everywhere and starts over (the game restarts). */
+  deleteAccount(): Promise<boolean>;
 }
 
 const DIGITS = 12;
@@ -37,6 +40,8 @@ export class AccountPopup extends Popup {
   private shownCode = '';
   private confirm = false;
   private busy = false;
+  private readonly delBtn: UiButton;
+  private delStep = 0;
 
   constructor(parent: Node, host: PopupHost, private readonly actions: AccountActions) {
     super('Account', parent, t('account.title'), 1200, 720, host);
@@ -62,6 +67,10 @@ export class AccountPopup extends Popup {
     this.backup.node.setPosition(0, -45);
     textButton(this.group, this.view, t('account.copy'), 300, 78, Tones.amber, () => this.copy()).node.setPosition(-200, -150);
     textButton(this.group, this.view, t('account.load'), 360, 78, Tones.lime, () => this.showPad()).node.setPosition(200, -150);
+    // Account deletion (store rule): asks twice.
+    this.delBtn = textButton(this.group, this.view, t('account.delete'), 300, 56, Tones.slate, () => this.deleteTap());
+    this.delBtn.node.setPosition(0, -235);
+    this.delBtn.label.color = hex('#FF8A80');
 
     // -- enter a code from another phone
     this.pad = makeNode('Pad', this.body);
@@ -110,7 +119,29 @@ export class AccountPopup extends Popup {
     this.backup.string = at ? t('account.lastBackup', { t: when(at) }) : t('account.noBackup');
   }
 
+  private deleteTap(): void {
+    if (this.busy) return;
+    if (this.delStep === 0) {
+      this.delStep = 1;
+      this.delBtn.label.string = t('account.deleteSure');
+      this.backup.string = t('account.deleteWarn');
+      this.backup.color = hex('#B3261E');
+      return;
+    }
+    this.busy = true;
+    this.actions
+      .deleteAccount()
+      .then((ok) => {
+        if (!ok) this.backup.string = t('rank.offline');
+      })
+      .catch(() => (this.backup.string = t('rank.offline')))
+      .finally(() => (this.busy = false));
+  }
+
   private showView(): void {
+    this.delStep = 0;
+    this.delBtn.label.string = t('account.delete');
+    this.backup.color = hex('#3C7A2A');
     setShown(this.view, true);
     setShown(this.pad, false);
     this.refresh();

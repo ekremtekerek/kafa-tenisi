@@ -276,6 +276,18 @@ export class Ranking {
     return { id: row.id, token };
   }
 
+  /** Removes a player and everything kept about them (account deletion). */
+  deleteAccount(id: string): void {
+    this.db.exec('BEGIN');
+    try {
+      for (const table of ['scores', 'prizes', 'saves', 'transfers', 'players']) this.db.prepare(`DELETE FROM ${table} WHERE id = ?`).run(id);
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+
   claim(id: string, pid: number): boolean {
     const r = this.db.prepare('UPDATE prizes SET claimed = 1 WHERE pid = ? AND id = ? AND claimed = 0').run(pid, id);
     return Number(r.changes) === 1;

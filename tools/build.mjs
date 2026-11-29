@@ -1,7 +1,7 @@
 // Headless Cocos Creator build. Creator exits with 36 on success.
 //   node tools/build.mjs web-mobile
 //   node tools/build.mjs android   (build-config/android.json, then Gradle -> APK)
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -43,8 +43,36 @@ if (r.status !== 36) {
   process.exit(1);
 }
 
-if (platform === 'android' || platform === 'ios') {
-  spawnSync(process.execPath, [join(ROOT, 'tools', 'native-app-names.mjs')], { stdio: 'inherit' });
+const android = platform === 'android' || platform === 'android-release';
+if (android || platform === 'ios') {
+  spawnSync(process.execPath, [join(ROOT, 'tools', 'native-app-names.mjs')], { stdio: 'inherit', env: { ...process.env, KT_ANDROID_OUT: platform === 'android-release' ? 'android-release' : 'android' } });
+}
+
+if (platform === 'android-release') {
+  // Store build: release JS, signed AAB with the upload key (password stays outside the repo).
+  const proj = join(project, 'build', 'android-release', 'proj');
+  const readme = process.env.KT_KEYSTORE_README ?? 'D:/Tools/android-keys/kafatenisi-upload.README.txt';
+  const pw = /store\/key password: (\S+)/.exec(readFileSync(readme, 'utf8'))?.[1];
+  if (!pw) {
+    console.error('no keystore password in ' + readme);
+    process.exit(1);
+  }
+  const code = process.env.KT_VERSION_CODE ?? '1';
+  const name = process.env.KT_VERSION_NAME ?? '1.0';
+  const g = spawnSync(
+    join(JAVA_HOME, 'bin', 'java.exe'),
+    [
+      '-classpath', join(proj, 'gradle', 'wrapper', 'gradle-wrapper.jar'), 'org.gradle.wrapper.GradleWrapperMain', 'bundleRelease', '--console=plain',
+      '-PRELEASE_STORE_FILE=D:/Tools/android-keys/kafatenisi-upload.keystore', '-PRELEASE_KEY_ALIAS=kafatenisi-upload',
+      '-PRELEASE_STORE_PASSWORD=' + pw, '-PRELEASE_KEY_PASSWORD=' + pw, '-PKT_VERSION_CODE=' + code, '-PKT_VERSION_NAME=' + name,
+    ],
+    { cwd: proj, stdio: 'inherit', env: { ...env, JAVA_HOME, GRADLE_USER_HOME: GRADLE_HOME } },
+  );
+  if (g.status !== 0) {
+    console.error('gradle bundleRelease: FAILED');
+    process.exit(1);
+  }
+  console.log('AAB: ' + join(proj, 'build', 'kafa-tenisi', 'outputs', 'bundle', 'release', 'kafa-tenisi-release.aab'));
 }
 
 if (platform === 'android') {

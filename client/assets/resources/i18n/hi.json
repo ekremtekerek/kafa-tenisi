@@ -358,5 +358,8 @@
   "account.offline": "सर्वर से नहीं जुड़ सका",
   "account.copied": "कोड कॉपी हुआ",
   "account.lastBackup": "पिछला बैकअप: {t}",
-  "account.noBackup": "अभी बैकअप नहीं हुआ"
+  "account.noBackup": "अभी बैकअप नहीं हुआ",
+  "account.delete": "मेरा खाता हटाएँ",
+  "account.deleteSure": "पक्का? हटाएँ",
+  "account.deleteWarn": "आपकी पूरी प्रगति, ट्रॉफी और रैंकिंग हमेशा के लिए हट जाएगी। हटाने के लिए फिर से टैप करें।"
 }

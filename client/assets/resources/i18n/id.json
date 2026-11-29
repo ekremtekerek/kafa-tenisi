@@ -358,5 +358,8 @@
   "account.offline": "Tidak dapat terhubung ke server",
   "account.copied": "Kode disalin",
   "account.lastBackup": "Cadangan terakhir: {t}",
-  "account.noBackup": "Belum dicadangkan"
+  "account.noBackup": "Belum dicadangkan",
+  "account.delete": "Hapus akunku",
+  "account.deleteSure": "Yakin? Hapus",
+  "account.deleteWarn": "Semua progres, trofi, dan peringkatmu akan dihapus permanen. Ketuk lagi untuk menghapus."
 }

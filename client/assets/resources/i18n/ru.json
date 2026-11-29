@@ -358,5 +358,8 @@
   "account.offline": "Нет связи с сервером",
   "account.copied": "Код скопирован",
   "account.lastBackup": "Последняя копия: {t}",
-  "account.noBackup": "Копии ещё нет"
+  "account.noBackup": "Копии ещё нет",
+  "account.delete": "Удалить аккаунт",
+  "account.deleteSure": "Точно? Удалить",
+  "account.deleteWarn": "Весь прогресс, кубки и рейтинги будут удалены навсегда. Нажми ещё раз, чтобы удалить."
 }

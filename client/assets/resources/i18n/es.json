@@ -358,5 +358,8 @@
   "account.offline": "No se pudo conectar al servidor",
   "account.copied": "Código copiado",
   "account.lastBackup": "Última copia: {t}",
-  "account.noBackup": "Aún sin copia"
+  "account.noBackup": "Aún sin copia",
+  "account.delete": "Eliminar mi cuenta",
+  "account.deleteSure": "¿Seguro? Eliminar",
+  "account.deleteWarn": "Todo tu progreso, trofeos y clasificaciones se borrarán para siempre. Toca otra vez para eliminar."
 }

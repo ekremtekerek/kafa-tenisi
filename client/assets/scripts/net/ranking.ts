@@ -20,6 +20,7 @@ export class RankingClient {
   private saves: ((r: { rev: number; ok: boolean }) => void)[] = [];
   private loads: ((r: { rev: number; data: string | null }) => void)[] = [];
   private codes: ((c: string) => void)[] = [];
+  private deletes: ((ok: boolean) => void)[] = [];
   /** Server trophies once signed in (-1 until then). */
   trophies = -1;
 
@@ -42,6 +43,7 @@ export class RankingClient {
           onSaved: (rev, ok) => this.saves.shift()?.({ rev, ok }),
           onLoaded: (rev, data) => this.loads.shift()?.({ rev, data }),
           onTransferCode: (c) => this.codes.shift()?.(c),
+          onDeleted: (ok) => this.deletes.shift()?.(ok),
           onClosed: () => reject(new Error('closed')),
         })
         .then(() => this.net.auth(identity.id, identity.token, card))
@@ -82,6 +84,14 @@ export class RankingClient {
     return new Promise((resolve) => {
       this.loads.push(resolve);
       this.net.send({ t: 'load' });
+    });
+  }
+
+  /** Deletes this account on the server. */
+  deleteAccount(): Promise<boolean> {
+    return new Promise((resolve) => {
+      this.deletes.push(resolve);
+      this.net.send({ t: 'deleteAccount' });
     });
   }
 

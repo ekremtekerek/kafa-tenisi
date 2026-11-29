@@ -133,7 +133,9 @@ export type ClientMsg =
   /** A 12-digit code that moves this account to another phone. */
   | { t: 'transferCode' }
   /** On the new phone (no sign-in needed): the account's id and a fresh token. */
-  | { t: 'redeem'; code: string };
+  | { t: 'redeem'; code: string }
+  /** Deletes this account and everything the server holds about it. */
+  | { t: 'deleteAccount' };
 
 /** Server -> client control messages. */
 export type ServerMsg =
@@ -168,6 +170,7 @@ export type ServerMsg =
   | { t: 'transferCode'; code: string }
   | { t: 'redeemed'; id: string; token: string }
   | { t: 'redeemFail'; code: 'bad' | 'tries' }
+  | { t: 'deleted'; ok: boolean }
   | { t: 'desync'; tick: number }
   | { t: 'pong'; c: number }
   | { t: 'error'; code: string };

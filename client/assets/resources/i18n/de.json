@@ -358,5 +358,8 @@
   "account.offline": "Server nicht erreichbar",
   "account.copied": "Code kopiert",
   "account.lastBackup": "Letzte Sicherung: {t}",
-  "account.noBackup": "Noch nicht gesichert"
+  "account.noBackup": "Noch nicht gesichert",
+  "account.delete": "Konto löschen",
+  "account.deleteSure": "Sicher? Löschen",
+  "account.deleteWarn": "Dein ganzer Fortschritt, deine Trophäen und Ranglisten werden endgültig gelöscht. Zum Löschen erneut tippen."
 }

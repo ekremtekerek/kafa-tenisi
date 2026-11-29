@@ -691,6 +691,13 @@ export function createLobby(opts: LobbyOptions) {
         p.send({ t: 'loaded', rev: d?.rev ?? 0, data: d?.data ?? null });
         break;
       }
+      case 'deleteAccount':
+        if (!p.id) break;
+        ranking.deleteAccount(p.id);
+        log(`account ${p.id.slice(0, 6)}… deleted`);
+        p.id = null;
+        p.send({ t: 'deleted', ok: true });
+        break;
       case 'transferCode':
         if (p.id) p.send({ t: 'transferCode', code: ranking.transferCode(p.id) });
         break;

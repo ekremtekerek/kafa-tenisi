@@ -358,5 +358,8 @@
   "account.offline": "Brak połączenia z serwerem",
   "account.copied": "Skopiowano kod",
   "account.lastBackup": "Ostatnia kopia: {t}",
-  "account.noBackup": "Brak kopii"
+  "account.noBackup": "Brak kopii",
+  "account.delete": "Usuń moje konto",
+  "account.deleteSure": "Na pewno? Usuń",
+  "account.deleteWarn": "Cały postęp, puchary i rankingi zostaną trwale usunięte. Dotknij ponownie, aby usunąć."
 }

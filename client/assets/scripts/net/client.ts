@@ -57,6 +57,7 @@ export interface NetHandlers {
   onTransferCode?(code: string): void;
   onRedeemed?(id: string, token: string): void;
   onRedeemFail?(code: string): void;
+  onDeleted?(ok: boolean): void;
   onDesync?(tick: number): void;
   onClosed?(): void;
 }
@@ -312,6 +313,9 @@ export class NetClient {
         break;
       case 'redeemFail':
         this.handlers.onRedeemFail?.(m.code);
+        break;
+      case 'deleted':
+        this.handlers.onDeleted?.(m.ok);
         break;
       case 'desync':
         this.handlers.onDesync?.(m.tick);

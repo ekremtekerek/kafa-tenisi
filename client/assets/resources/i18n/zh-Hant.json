@@ -358,5 +358,8 @@
   "account.offline": "無法連線伺服器",
   "account.copied": "已複製帳號碼",
   "account.lastBackup": "上次備份：{t}",
-  "account.noBackup": "尚未備份"
+  "account.noBackup": "尚未備份",
+  "account.delete": "刪除我的帳號",
+  "account.deleteSure": "確定？刪除",
+  "account.deleteWarn": "你的全部進度、獎盃和排名將被永久刪除。再次點擊以刪除。"
 }

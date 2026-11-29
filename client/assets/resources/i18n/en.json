@@ -358,5 +358,8 @@
   "account.offline": "Could not reach the server",
   "account.copied": "Code copied",
   "account.lastBackup": "Last backup: {t}",
-  "account.noBackup": "Not backed up yet"
+  "account.noBackup": "Not backed up yet",
+  "account.delete": "Delete my account",
+  "account.deleteSure": "Sure? Delete",
+  "account.deleteWarn": "All your progress, trophies and rankings are deleted for good. Tap again to delete."
 }

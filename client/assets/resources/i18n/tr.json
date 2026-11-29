@@ -358,5 +358,8 @@
   "account.offline": "Sunucuya bağlanılamadı",
   "account.copied": "Kod kopyalandı",
   "account.lastBackup": "Son yedek: {t}",
-  "account.noBackup": "Henüz yedeklenmedi"
+  "account.noBackup": "Henüz yedeklenmedi",
+  "account.delete": "Hesabımı sil",
+  "account.deleteSure": "Emin misin? Sil",
+  "account.deleteWarn": "Tüm ilerlemen, kupaların ve sıralaman kalıcı olarak silinir. Silmek için tekrar bas."
 }

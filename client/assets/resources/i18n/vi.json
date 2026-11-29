@@ -358,5 +358,8 @@
   "account.offline": "Không kết nối được máy chủ",
   "account.copied": "Đã sao chép mã",
   "account.lastBackup": "Sao lưu gần nhất: {t}",
-  "account.noBackup": "Chưa sao lưu"
+  "account.noBackup": "Chưa sao lưu",
+  "account.delete": "Xóa tài khoản",
+  "account.deleteSure": "Chắc chưa? Xóa",
+  "account.deleteWarn": "Toàn bộ tiến trình, cúp và xếp hạng sẽ bị xóa vĩnh viễn. Chạm lần nữa để xóa."
 }

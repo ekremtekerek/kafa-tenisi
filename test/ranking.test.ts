@@ -184,3 +184,18 @@ test('cloud save over the socket: save, load, code, redeem on a new connection',
   assert.deepEqual(await rc2.load(), { rev: 3, data: '{"v":2}' });
   rc2.close();
 });
+
+test('account deletion removes the player, scores, saves, codes and prizes', () => {
+  const r = new Ranking();
+  const a = ident(401);
+  r.auth(a.id, a.token, card('Gone'));
+  r.record([a.id], []);
+  r.saveData(a.id, 3, '{"v":2}');
+  r.transferCode(a.id);
+  r.deleteAccount(a.id);
+  assert.equal(r.loadData(a.id), null);
+  assert.equal(r.board('all', a.id).rows.length, 0);
+  assert.equal(r.games(a.id), 0);
+  assert.equal(r.auth(a.id, a.token, card('Again')), 0, 'the id starts over as a new player');
+  r.close();
+});

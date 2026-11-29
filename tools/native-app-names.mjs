@@ -13,7 +13,7 @@ const I18N = join(ROOT, 'client', 'assets', 'resources', 'i18n');
 const ANDROID_RES = join(ROOT, 'client', 'native', 'engine', 'android', 'res');
 const IOS_DIR = join(ROOT, 'client', 'native', 'engine', 'ios', 'Localization');
 /** Cocos regenerates the default app_name here on every build (from the build name). */
-const ANDROID_BUILD_STRINGS = join(ROOT, 'client', 'build', 'android', 'proj', 'res', 'values', 'strings.xml');
+const ANDROID_BUILD_STRINGS = join(ROOT, 'client', 'build', process.env.KT_ANDROID_OUT ?? 'android', 'proj', 'res', 'values', 'strings.xml');
 
 /** Our locale -> Android resource qualifiers (legacy + BCP-47 forms). */
 const ANDROID_QUALIFIERS = {

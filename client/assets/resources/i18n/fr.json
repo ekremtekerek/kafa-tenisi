@@ -358,5 +358,8 @@
   "account.offline": "Serveur injoignable",
   "account.copied": "Code copié",
   "account.lastBackup": "Dernière sauvegarde : {t}",
-  "account.noBackup": "Pas encore sauvegardé"
+  "account.noBackup": "Pas encore sauvegardé",
+  "account.delete": "Supprimer mon compte",
+  "account.deleteSure": "Sûr ? Supprimer",
+  "account.deleteWarn": "Toute ta progression, tes trophées et classements seront supprimés définitivement. Touche encore pour supprimer."
 }

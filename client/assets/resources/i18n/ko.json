@@ -358,5 +358,8 @@
   "account.offline": "서버에 연결할 수 없어요",
   "account.copied": "코드를 복사했어요",
   "account.lastBackup": "마지막 백업: {t}",
-  "account.noBackup": "아직 백업 없음"
+  "account.noBackup": "아직 백업 없음",
+  "account.delete": "계정 삭제",
+  "account.deleteSure": "정말 삭제?",
+  "account.deleteWarn": "모든 진행 상황, 트로피, 랭킹이 영구 삭제됩니다. 삭제하려면 다시 누르세요."
 }

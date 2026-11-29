@@ -358,5 +358,8 @@
   "account.offline": "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้",
   "account.copied": "คัดลอกรหัสแล้ว",
   "account.lastBackup": "สำรองล่าสุด: {t}",
-  "account.noBackup": "ยังไม่ได้สำรอง"
+  "account.noBackup": "ยังไม่ได้สำรอง",
+  "account.delete": "ลบบัญชีของฉัน",
+  "account.deleteSure": "แน่ใจ? ลบ",
+  "account.deleteWarn": "ความคืบหน้า ถ้วย และอันดับทั้งหมดจะถูกลบถาวร แตะอีกครั้งเพื่อลบ"
 }
