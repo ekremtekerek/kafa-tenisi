@@ -198,7 +198,7 @@ export class RoomPopup extends Popup {
     setShown(this.startBtn.node, room.host);
     this.startBtn.label.string = t(friendly ? 'room.start' : 'room.find').toLocaleUpperCase();
     this.startBtn.enabled = full;
-    this.startBtn.node.setPosition(friendly ? 200 : 0, -245);
+    this.startBtn.node.setPosition(friendly ? 200 : 0, -226);
     this.status.string = !full ? t('room.needPlayers') : room.host ? '' : t('room.waitHost');
   }
 
