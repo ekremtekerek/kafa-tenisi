@@ -115,7 +115,8 @@ export function fakeCard(me: PlayerCard, r: Rng): PlayerCard {
   return {
     name: nickname(cc, r),
     trophies,
-    look: int(0, LOOKS - 1, r),
+    // Never the same character as the player (two identical heads confuse).
+    look: (me.look + 1 + int(0, LOOKS - 2, r)) % LOOKS,
     lvl,
     form,
     pw: me.pw && (me.pw[0] || me.pw[1]) ? [pw1, pw2] : r() < 0.5 ? [pw1, pw2] : [0, 0],

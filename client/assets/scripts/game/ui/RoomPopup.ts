@@ -65,8 +65,8 @@ export class RoomPopup extends Popup {
       block(makeGraphics('Bg', n), 520, 440, { top: hex('#3BA9FF'), mid: hex('#1F86E0'), low: hex('#0F4E94') }, 18, 6);
       caption(n, title.toLocaleUpperCase(), 40, 480, Kit.amber).node.setPosition(0, 170);
       icon(art, n, 170).setPosition(0, 40);
-      paragraph(n, desc, 26, 470, 2).node.setPosition(0, -85);
-      textButton(this.group, n, title.toLocaleUpperCase(), 420, 80, tone, go).node.setPosition(0, -160);
+      paragraph(n, desc, 24, 470, 2).node.setPosition(0, -72);
+      textButton(this.group, n, title.toLocaleUpperCase(), 420, 76, tone, go).node.setPosition(0, -165);
     };
     option(-290, t('room.create'), t('room.createDesc'), 'friends', () => actions.create(this.kind), Tones.lime);
     option(290, t('room.join'), t('room.joinDesc'), 'chat', () => this.showPad(), Tones.amber);
@@ -102,11 +102,11 @@ export class RoomPopup extends Popup {
       for (let k = 0; k < 2; k++) this.slots.push(this.makeSlot(team === 0 ? -250 : 250, 35 - k * (SLOT_H + 14), TEAM_COLORS[team]));
     }
     this.status = caption(this.roomView, '', 30, 1100, Kit.amber);
-    this.status.node.setPosition(0, -165);
+    this.status.node.setPosition(0, -150);
     this.teamBtn = textButton(this.group, this.roomView, t('room.switchTeam'), 340, 78, Tones.amber, () => actions.switchTeam());
-    this.teamBtn.node.setPosition(-200, -245);
+    this.teamBtn.node.setPosition(-200, -226);
     this.startBtn = textButton(this.group, this.roomView, '', 340, 78, Tones.lime, () => actions.start());
-    this.startBtn.node.setPosition(200, -245);
+    this.startBtn.node.setPosition(200, -226);
   }
 
   private makeSlot(x: number, y: number, color: Color): Slot {
