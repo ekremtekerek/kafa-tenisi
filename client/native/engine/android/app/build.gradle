@@ -22,8 +22,8 @@ android {
         // Play automatic protection needs API 24+; Cocos generates 21.
         minSdkVersion Math.max(24, PROP_MIN_SDK_VERSION.toInteger())
         targetSdkVersion PROP_TARGET_SDK_VERSION
-        versionCode 1
-        versionName "1.0"
+        versionCode((project.findProperty('KT_VERSION_CODE') ?: '1').toInteger())
+        versionName((project.findProperty('KT_VERSION_NAME') ?: '1.0').toString())
 
         externalNativeBuild {
             cmake {
@@ -116,7 +116,7 @@ dependencies {
     // Ads (AdMob + UMP consent) and purchases (Play Billing): see src/com/cocos/game/KtPlatform.java
     implementation 'com.google.android.gms:play-services-ads:23.6.0'
     implementation 'com.google.android.ump:user-messaging-platform:3.1.0'
-    implementation 'com.android.billingclient:billing:7.1.1'
+    implementation 'com.android.billingclient:billing:8.0.0'
     if (Boolean.parseBoolean(PROP_ENABLE_INPUTSDK)) {
         implementation 'com.google.android.libraries.play.games:inputmapping:1.1.0-beta'
         implementation "org.jetbrains.kotlin:kotlin-stdlib:1.4.10"

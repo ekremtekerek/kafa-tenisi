@@ -223,7 +223,8 @@ public final class KtPlatform {
             if (id.isEmpty()) continue;
             list.add(QueryProductDetailsParams.Product.newBuilder().setProductId(id).setProductType(BillingClient.ProductType.INAPP).build());
         }
-        billing.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(list).build(), (r, details) -> {
+        billing.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(list).build(), (r, result) -> {
+            java.util.List<ProductDetails> details = result.getProductDetailsList();
             JSONArray out = new JSONArray();
             try {
                 for (ProductDetails d : details) {
