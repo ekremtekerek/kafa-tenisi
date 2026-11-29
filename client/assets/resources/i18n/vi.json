@@ -361,5 +361,11 @@
   "account.noBackup": "Chưa sao lưu",
   "account.delete": "Xóa tài khoản",
   "account.deleteSure": "Chắc chưa? Xóa",
-  "account.deleteWarn": "Toàn bộ tiến trình, cúp và xếp hạng sẽ bị xóa vĩnh viễn. Chạm lần nữa để xóa."
+  "account.deleteWarn": "Toàn bộ tiến trình, cúp và xếp hạng sẽ bị xóa vĩnh viễn. Chạm lần nữa để xóa.",
+  "shop.odds": "Tỉ lệ",
+  "odds.title": "Tỉ lệ trong gói",
+  "odds.perCard": "Mỗi thẻ ({n} thẻ)",
+  "odds.guarantee": "Đảm bảo ít nhất 1 {r}",
+  "odds.legendary": "Ít nhất 1 Huyền thoại: {p}",
+  "odds.note": "Nếu không thẻ nào đạt mức đảm bảo, thẻ thấp nhất sẽ được nâng cấp. Chạm để đóng."
 }

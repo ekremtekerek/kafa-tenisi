@@ -361,5 +361,11 @@
   "account.noBackup": "Nog geen back-up",
   "account.delete": "Account verwijderen",
   "account.deleteSure": "Zeker? Verwijder",
-  "account.deleteWarn": "Al je voortgang, trofeeën en ranglijsten worden definitief verwijderd. Tik nogmaals om te verwijderen."
+  "account.deleteWarn": "Al je voortgang, trofeeën en ranglijsten worden definitief verwijderd. Tik nogmaals om te verwijderen.",
+  "shop.odds": "Kansen",
+  "odds.title": "Kansen per pakket",
+  "odds.perCard": "Per kaart ({n} kaarten)",
+  "odds.guarantee": "Minstens 1 {r} gegarandeerd",
+  "odds.legendary": "Minstens 1 Legendarisch: {p}",
+  "odds.note": "Haalt geen kaart de garantie, dan wordt de laagste verbeterd. Tik om te sluiten."
 }

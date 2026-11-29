@@ -361,5 +361,11 @@
   "account.noBackup": "Belum dicadangkan",
   "account.delete": "Hapus akunku",
   "account.deleteSure": "Yakin? Hapus",
-  "account.deleteWarn": "Semua progres, trofi, dan peringkatmu akan dihapus permanen. Ketuk lagi untuk menghapus."
+  "account.deleteWarn": "Semua progres, trofi, dan peringkatmu akan dihapus permanen. Ketuk lagi untuk menghapus.",
+  "shop.odds": "Peluang",
+  "odds.title": "Peluang paket",
+  "odds.perCard": "Per kartu ({n} kartu)",
+  "odds.guarantee": "Minimal 1 {r} dijamin",
+  "odds.legendary": "Minimal 1 Legendaris: {p}",
+  "odds.note": "Jika tidak ada kartu yang mencapai jaminan, kartu terendah ditingkatkan. Ketuk untuk menutup."
 }

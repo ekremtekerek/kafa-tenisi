@@ -361,5 +361,11 @@
   "account.noBackup": "尚未備份",
   "account.delete": "刪除我的帳號",
   "account.deleteSure": "確定？刪除",
-  "account.deleteWarn": "你的全部進度、獎盃和排名將被永久刪除。再次點擊以刪除。"
+  "account.deleteWarn": "你的全部進度、獎盃和排名將被永久刪除。再次點擊以刪除。",
+  "shop.odds": "機率",
+  "odds.title": "卡包機率",
+  "odds.perCard": "每張卡（共{n}張）",
+  "odds.guarantee": "至少1張{r}保底",
+  "odds.legendary": "至少1張傳說：{p}",
+  "odds.note": "若沒有卡達到保底，最低的一張將被升級。點擊關閉。"
 }

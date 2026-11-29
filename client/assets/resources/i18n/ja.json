@@ -361,5 +361,11 @@
   "account.noBackup": "まだバックアップがありません",
   "account.delete": "アカウントを削除",
   "account.deleteSure": "本当に削除？",
-  "account.deleteWarn": "進行状況、トロフィー、ランキングはすべて完全に削除されます。もう一度タップで削除。"
+  "account.deleteWarn": "進行状況、トロフィー、ランキングはすべて完全に削除されます。もう一度タップで削除。",
+  "shop.odds": "排出確率",
+  "odds.title": "パックの排出確率",
+  "odds.perCard": "カード1枚ごと（{n}枚）",
+  "odds.guarantee": "{r}以上1枚確定",
+  "odds.legendary": "レジェンド1枚以上: {p}",
+  "odds.note": "確定枠に届かない場合、最も低いカードが格上げされます。タップで閉じる。"
 }

@@ -30,6 +30,30 @@ export const PACKS: readonly PackDef[] = [
   { id: 3, price: 400, currency: 'gems', drops: 6, weights: [10, 40, 35, 15], guarantee: Rarity.LEGENDARY, coins: [1000, 2000] },
 ];
 
+/** Published drop odds of a pack (store rule: shown before buying). */
+export interface PackOdds {
+  /** Chance per card for COMMON, RARE, EPIC, LEGENDARY (0..1), before the guarantee. */
+  perCard: number[];
+  /** Chance that the pack holds at least one LEGENDARY card (0..1). */
+  legendary: number;
+}
+
+export function packOdds(p: PackDef): PackOdds {
+  const total = p.weights.reduce((a, b) => a + b, 0);
+  const perCard = p.weights.map((w) => w / total);
+  // The guarantee only lifts a drop up to p.guarantee, so it adds legendaries only when it is LEGENDARY.
+  const legendary = p.guarantee === Rarity.LEGENDARY ? 1 : 1 - (1 - perCard[Rarity.LEGENDARY]) ** p.drops;
+  return { perCard, legendary };
+}
+
+/** "12%", "2.5%", "<0.1%": short percentages for the odds table. */
+export function pct(x: number): string {
+  if (x <= 0) return '0%';
+  if (x < 0.001) return '<0.1%';
+  const v = x * 100;
+  return `${v >= 10 || Number.isInteger(v) ? Math.round(v) : Math.round(v * 10) / 10}%`;
+}
+
 /** Gems -> coins bundles in the shop. */
 export const COIN_BUNDLES: readonly { gems: number; coins: number }[] = [
   { gems: 20, coins: 1000 },

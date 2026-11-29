@@ -1,6 +1,6 @@
 import { Graphics, Label, Node, UITransform, Vec3, tween } from 'cc';
 import { t } from '../../i18n/i18n';
-import { COIN_BUNDLES, PACKS, type PackResult } from '../../meta/economy';
+import { COIN_BUNDLES, PACKS, type PackResult, packOdds, pct } from '../../meta/economy';
 import { ROSTER, cardsToUpgrade } from '../../sim/roster';
 import { Looks, makeHead } from '../character';
 import { type IconName, backdrop, hex, icon, makeGraphics, makeNode, setShown } from '../draw';
@@ -48,6 +48,9 @@ export class ShopScreen extends Screen {
   private profile: Profile | null = null;
 
   private readonly gemPrices: Label[] = [];
+  /** Drop odds of every pack (shown before buying, store rule). */
+  private readonly odds: Node;
+  private readonly oddsDim: Graphics;
 
   constructor(
     parent: Node,
@@ -77,6 +80,12 @@ export class ShopScreen extends Screen {
       band.fill();
       band.node.setSiblingIndex(1);
     });
+    const oddsBtn = textButton(this.group, this.pages.packs, t('shop.odds'), 380, 64, Tones.slate, () => this.showOdds(true));
+    oddsBtn.node.setPosition(0, -CARD_H / 2 - 64);
+    this.odds = makeNode('Odds', this.root);
+    this.oddsDim = makeGraphics('Dim', this.odds);
+    this.buildOdds();
+    setShown(this.odds, false);
     // Character cards for coins: every character, priced by rarity (unlocks new ones).
     ROSTER.forEach((def, look) => {
       const offer = CARD_SHOP[def.rarity];
@@ -110,6 +119,32 @@ export class ShopScreen extends Screen {
     this.setTab('packs');
   }
 
+  /** Odds table: one row per pack, tap anywhere to close. */
+  private buildOdds(): void {
+    const W = 1560;
+    const H = 820;
+    const box = textButton(this.group, this.odds, '', W, H, Tones.slate, () => this.showOdds(false));
+    const face = box.face;
+    caption(face, t('odds.title').toLocaleUpperCase(), 52, W - 80, Kit.amber).node.setPosition(0, H / 2 - 60);
+    PACKS.forEach((p, i) => {
+      const o = packOdds(p);
+      const y = H / 2 - 160 - i * 150;
+      const name = caption(face, t(`pack.${p.id}`).toLocaleUpperCase(), 36, 420, RARITY_COLOR[p.guarantee]);
+      name.node.setPosition(0, y + 24);
+      const per = o.perCard.map((x, r) => `${t(`rarity.${r}`)} ${pct(x)}`).join('  ·  ');
+      const l1 = caption(face, `${t('odds.perCard', { n: p.drops })}: ${per}`, 28, W - 120);
+      l1.node.setPosition(0, y - 22);
+      const l2 = caption(face, `${t('odds.guarantee', { r: t(`rarity.${p.guarantee}`) })}  ·  ${t('odds.legendary', { p: pct(o.legendary) })}`, 26, W - 120, hex('#D8E2FF'));
+      l2.node.setPosition(0, y - 60);
+    });
+    caption(face, t('odds.note'), 24, W - 100, hex('#AFC0E0')).node.setPosition(0, -H / 2 + 44);
+  }
+
+  private showOdds(v: boolean): void {
+    setShown(this.odds, v);
+    if (v) popIn(this.odds, 0, 0.9);
+  }
+
   /** One shop card: art, name, info, price button. */
   private offer(tab: Tab, art: IconName, name: string, info: string, cur: IconName | null, price: number, onBuy: () => void): Offer {
     const btn = textButton(this.group, this.pages[tab], '', CARD_W, CARD_H, Tones.slate, onBuy);
@@ -137,6 +172,7 @@ export class ShopScreen extends Screen {
 
   open(p: Profile): void {
     this.profile = p;
+    this.showOdds(false);
     this.refresh();
     this.show();
     this.offers[this.tab].forEach((o, i) => popIn(o.btn.face, i * 0.05, 0.7));
@@ -154,6 +190,7 @@ export class ShopScreen extends Screen {
 
   private setTab(k: Tab): void {
     this.tab = k;
+    if (this.odds) this.showOdds(false);
     this.paintTabs();
     for (const key of Object.keys(this.pages) as Tab[]) {
       setShown(this.pages[key], key === k);
@@ -266,6 +303,13 @@ export class ShopScreen extends Screen {
       });
     }
     this.toast.node.setPosition(0, 0);
+    this.oddsDim.clear();
+    this.oddsDim.fillColor = hex('#000000', 150);
+    this.oddsDim.rect(-w, -h, w * 2, h * 2);
+    this.oddsDim.fill();
+    const ok = Math.min(k, (f.right - f.left - 40) / 1560, (f.top - f.bottom - 40) / 820);
+    const box = this.odds.children[1];
+    if (box) box.setScale(ok, ok);
   }
 }
 

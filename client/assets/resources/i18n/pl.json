@@ -361,5 +361,11 @@
   "account.noBackup": "Brak kopii",
   "account.delete": "Usuń moje konto",
   "account.deleteSure": "Na pewno? Usuń",
-  "account.deleteWarn": "Cały postęp, puchary i rankingi zostaną trwale usunięte. Dotknij ponownie, aby usunąć."
+  "account.deleteWarn": "Cały postęp, puchary i rankingi zostaną trwale usunięte. Dotknij ponownie, aby usunąć.",
+  "shop.odds": "Szanse",
+  "odds.title": "Szanse w paczkach",
+  "odds.perCard": "Na kartę ({n} kart)",
+  "odds.guarantee": "Co najmniej 1 {r} gwarantowana",
+  "odds.legendary": "Co najmniej 1 Legendarna: {p}",
+  "odds.note": "Jeśli żadna karta nie osiągnie gwarancji, najsłabsza zostanie ulepszona. Dotknij, aby zamknąć."
 }

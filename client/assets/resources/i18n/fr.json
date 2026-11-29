@@ -361,5 +361,11 @@
   "account.noBackup": "Pas encore sauvegardé",
   "account.delete": "Supprimer mon compte",
   "account.deleteSure": "Sûr ? Supprimer",
-  "account.deleteWarn": "Toute ta progression, tes trophées et classements seront supprimés définitivement. Touche encore pour supprimer."
+  "account.deleteWarn": "Toute ta progression, tes trophées et classements seront supprimés définitivement. Touche encore pour supprimer.",
+  "shop.odds": "Probabilités",
+  "odds.title": "Probabilités des packs",
+  "odds.perCard": "Par carte ({n} cartes)",
+  "odds.guarantee": "Au moins 1 {r} garantie",
+  "odds.legendary": "Au moins 1 Légendaire : {p}",
+  "odds.note": "Si aucune carte n’atteint la garantie, la plus faible est améliorée. Touche pour fermer."
 }

@@ -361,5 +361,11 @@
   "account.noBackup": "Not backed up yet",
   "account.delete": "Delete my account",
   "account.deleteSure": "Sure? Delete",
-  "account.deleteWarn": "All your progress, trophies and rankings are deleted for good. Tap again to delete."
+  "account.deleteWarn": "All your progress, trophies and rankings are deleted for good. Tap again to delete.",
+  "shop.odds": "Drop rates",
+  "odds.title": "Pack drop rates",
+  "odds.perCard": "Per card ({n} cards)",
+  "odds.guarantee": "At least 1 {r} guaranteed",
+  "odds.legendary": "At least 1 Legendary: {p}",
+  "odds.note": "If no card reaches the guarantee, the lowest card is upgraded. Tap to close."
 }

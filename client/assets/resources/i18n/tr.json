@@ -361,5 +361,11 @@
   "account.noBackup": "Henüz yedeklenmedi",
   "account.delete": "Hesabımı sil",
   "account.deleteSure": "Emin misin? Sil",
-  "account.deleteWarn": "Tüm ilerlemen, kupaların ve sıralaman kalıcı olarak silinir. Silmek için tekrar bas."
+  "account.deleteWarn": "Tüm ilerlemen, kupaların ve sıralaman kalıcı olarak silinir. Silmek için tekrar bas.",
+  "shop.odds": "Olasılıklar",
+  "odds.title": "Paket olasılıkları",
+  "odds.perCard": "Kart başına ({n} kart)",
+  "odds.guarantee": "En az 1 {r} garanti",
+  "odds.legendary": "En az 1 Efsanevi: {p}",
+  "odds.note": "Garanti yoksa paketteki en düşük kart yükseltilir. Kapatmak için dokun."
 }

@@ -361,5 +361,11 @@
   "account.noBackup": "Noch nicht gesichert",
   "account.delete": "Konto löschen",
   "account.deleteSure": "Sicher? Löschen",
-  "account.deleteWarn": "Dein ganzer Fortschritt, deine Trophäen und Ranglisten werden endgültig gelöscht. Zum Löschen erneut tippen."
+  "account.deleteWarn": "Dein ganzer Fortschritt, deine Trophäen und Ranglisten werden endgültig gelöscht. Zum Löschen erneut tippen.",
+  "shop.odds": "Chancen",
+  "odds.title": "Pack-Chancen",
+  "odds.perCard": "Pro Karte ({n} Karten)",
+  "odds.guarantee": "Mindestens 1 {r} garantiert",
+  "odds.legendary": "Mindestens 1 Legendär: {p}",
+  "odds.note": "Erreicht keine Karte die Garantie, wird die niedrigste aufgewertet. Zum Schließen tippen."
 }

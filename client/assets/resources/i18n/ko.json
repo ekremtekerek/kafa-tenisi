@@ -361,5 +361,11 @@
   "account.noBackup": "아직 백업 없음",
   "account.delete": "계정 삭제",
   "account.deleteSure": "정말 삭제?",
-  "account.deleteWarn": "모든 진행 상황, 트로피, 랭킹이 영구 삭제됩니다. 삭제하려면 다시 누르세요."
+  "account.deleteWarn": "모든 진행 상황, 트로피, 랭킹이 영구 삭제됩니다. 삭제하려면 다시 누르세요.",
+  "shop.odds": "확률",
+  "odds.title": "팩 확률",
+  "odds.perCard": "카드당 ({n}장)",
+  "odds.guarantee": "{r} 이상 1장 확정",
+  "odds.legendary": "전설 1장 이상: {p}",
+  "odds.note": "확정 등급에 못 미치면 가장 낮은 카드가 업그레이드됩니다. 탭하여 닫기."
 }

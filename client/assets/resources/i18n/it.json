@@ -361,5 +361,11 @@
   "account.noBackup": "Nessun backup ancora",
   "account.delete": "Elimina il mio account",
   "account.deleteSure": "Sicuro? Elimina",
-  "account.deleteWarn": "Tutti i progressi, trofei e classifiche verranno eliminati per sempre. Tocca di nuovo per eliminare."
+  "account.deleteWarn": "Tutti i progressi, trofei e classifiche verranno eliminati per sempre. Tocca di nuovo per eliminare.",
+  "shop.odds": "Probabilità",
+  "odds.title": "Probabilità dei pacchetti",
+  "odds.perCard": "Per carta ({n} carte)",
+  "odds.guarantee": "Almeno 1 {r} garantita",
+  "odds.legendary": "Almeno 1 Leggendaria: {p}",
+  "odds.note": "Se nessuna carta raggiunge la garanzia, la più bassa viene migliorata. Tocca per chiudere."
 }
