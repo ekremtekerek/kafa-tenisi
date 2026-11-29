@@ -18,6 +18,11 @@ export interface TicketBody {
   players: PlayerCard[];
   /** Expiry, ms since epoch. */
   exp: number;
+  /** Computer seats (party vs bots), driven by the player in seat `driver`. */
+  bots?: number[];
+  driver?: number;
+  /** Computer skill 0..100. */
+  skill?: number;
 }
 
 const b64 = (b: Buffer) => b.toString('base64url');

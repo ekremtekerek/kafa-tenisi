@@ -1,7 +1,11 @@
 import { resetMatch } from '../sim/match';
 import { type Stats, statsFor, withBonus } from '../sim/roster';
 import { createState } from '../sim/state';
-import { NetClient, type NetHandlers } from './client';
+import { type Computers, NetClient, type NetHandlers } from './client';
+import { Bot } from '../sim/bot';
+import { Ev, S_EVENTS, S_POINT_WINNER } from '../sim/state';
+import { levelFor } from './ghost';
+import { answer, hello, reactToPoint } from './quickchat';
 import { CHECKSUM_EVERY, type MatchMode, type PlayerCard, type RoomKind, type RoomMember } from './protocol';
 import { measureRegions } from './regions';
 import { GhostSession } from './ghost';
@@ -80,13 +84,17 @@ export class OnlineMatch {
     if (me) this.me = me;
     // What the match connection reports (the relay, or central itself).
     const match: NetHandlers = {
-      onStart: (seat, _seed, id, opponent, mode, players, friendly) => {
+      onStart: (seat, seed, id, opponent, mode, players, friendly, computers) => {
         this.matchId = id;
-        this.begin(seat, opponent, mode, players, friendly);
+        this.begin(seat, opponent, mode, players, friendly, undefined, computers && computers.driver === seat ? { ...computers, seed } : undefined);
       },
       onRemoteInput: (t, i, seat) => this.session?.receiveRemote(t, i, seat),
       onOpponentLeft: () => this.set('opponentLeft'),
-      onEmote: (seat, e) => this.events.onEmote?.(seat, e),
+      onEmote: (seat, e) => {
+        this.events.onEmote?.(seat, e);
+        // A mate's taunt may get an answer from the computer side.
+        if (this.driven && !this.driven.seats.includes(seat)) this.botSay(answer(e), 0.8 + Math.random() * 1.2);
+      },
       onPlayerLeft: (seat) => {
         this.leftSeat = seat;
         this.set('playerLeft');
@@ -136,6 +144,23 @@ export class OnlineMatch {
   }
 
   private closed = false;
+  /** This phone drives the computer seats of a party-vs-computer match. */
+  private driven: { seats: number[]; bots: Bot[]; lastTick: number } | null = null;
+  private readonly chatTimers: ReturnType<typeof setTimeout>[] = [];
+
+  /** A computer seat says something (to everyone, and here). */
+  private botSay(e: number, delayS: number): void {
+    const d = this.driven;
+    if (e < 0 || !d) return;
+    const seat = d.seats[Math.floor(Math.random() * d.seats.length)];
+    this.chatTimers.push(
+      setTimeout(() => {
+        if (this.status !== 'playing') return;
+        this.relay.emote(e, seat);
+        this.events.onEmote?.(seat, e);
+      }, delayS * 1000),
+    );
+  }
   private identity: Identity | null = null;
   private url = '';
 
@@ -177,7 +202,21 @@ export class OnlineMatch {
   advance(localInput: number): boolean {
     const s = this.session;
     if (!s || this.status !== 'playing') return false;
+    const d = this.driven;
+    if (d && s instanceof RollbackSession) {
+      // Computer seats decide on this phone and go to everyone like a player's input.
+      const t = s.tick + s.inputDelay;
+      if (t > d.lastTick) {
+        d.lastTick = t;
+        d.seats.forEach((seat, i) => {
+          const input = d.bots[i].think(this.state);
+          s.receiveRemote(t, input, seat);
+          this.relay.sendBotInput(t, input, seat);
+        });
+      }
+    }
     const ok = s.advance(localInput);
+    if (d && this.state[S_EVENTS] & Ev.POINT) this.botSay(reactToPoint((this.state[S_POINT_WINNER] & 1) === (d.seats[0] & 1)), 0.7 + Math.random() * 0.8);
     // Report final (fully confirmed) states only.
     while (this.nextChecksum <= s.tick) {
       const h = s.confirmedChecksum(this.nextChecksum);
@@ -192,7 +231,10 @@ export class OnlineMatch {
   sendEmote(e: number): void {
     if (this.status !== 'playing') return;
     if (this.session instanceof GhostSession) this.session.heard(e);
-    else this.relay.emote(e);
+    else {
+      this.relay.emote(e);
+      if (this.driven) this.botSay(answer(e), 0.8 + Math.random() * 1.2);
+    }
   }
 
   /** Match over: tell the server which team won (rated when both teams agree). */
@@ -219,6 +261,9 @@ export class OnlineMatch {
   close(): void {
     this.closed = true;
     if (this.session instanceof GhostSession) this.session.close();
+    for (const t of this.chatTimers) clearTimeout(t);
+    this.chatTimers.length = 0;
+    this.driven = null;
     if (this.relay !== this.net) {
       this.relay.leave();
       this.relay.close();
@@ -228,8 +273,12 @@ export class OnlineMatch {
     this.session = null;
   }
 
-  private begin(seat: number, opponent: PlayerCard, mode: MatchMode, players: PlayerCard[], friendly: boolean, ghost?: { skill: number; seed: number }): void {
+  private begin(seat: number, opponent: PlayerCard, mode: MatchMode, players: PlayerCard[], friendly: boolean, ghost?: { skill: number; seed: number }, drive?: Computers & { seed: number }): void {
     this.ghost = !!ghost;
+    this.driven = drive
+      ? { seats: drive.bots, bots: drive.bots.map((p) => new Bot(p, levelFor(drive.skill), (drive.seed ^ (p * 0x9e3779b1)) | 0)), lastTick: -1 }
+      : null;
+    if (this.driven) this.botSay(hello(), 1.5 + Math.random() * 2);
     this.seat = seat;
     this.mode = mode;
     this.friendly = friendly;

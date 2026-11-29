@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import type { BoardPeriod, BoardRow, MonthlyPrize, PlayerCard } from '../../client/assets/scripts/net/protocol';
 
@@ -65,6 +65,55 @@ export class Ranking {
         gems INTEGER NOT NULL, pack INTEGER NOT NULL, claimed INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
     `);
+    // Resident computer players: bot = the trophy level they hover around (0 = a person).
+    const cols = this.db.prepare('PRAGMA table_info(players)').all() as { name: string }[];
+    if (!cols.some((c) => c.name === 'bot')) this.db.exec('ALTER TABLE players ADD COLUMN bot INTEGER NOT NULL DEFAULT 0');
+  }
+
+  // ------------------------------------------------------------ resident bots
+
+  /**
+   * Keeps `count` resident computer players on the boards. They play now and
+   * then (simulateBots), and matchmaking may send them as filler opponents, so
+   * the names met in matches are the names on the boards.
+   */
+  ensureBots(count: number, make: (i: number) => { name: string; cc: string; look: number; target: number }): number {
+    const have = (this.db.prepare('SELECT COUNT(*) AS n FROM players WHERE bot > 0').get() as { n: number }).n;
+    const now = this.clock();
+    for (let i = have; i < count; i++) {
+      const b = make(i);
+      const start = Math.round(b.target * (0.55 + Math.random() * 0.4));
+      this.db
+        .prepare('INSERT INTO players (id, token, name, cc, look, trophies, updated, bot) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(randomBytes(8).toString('hex'), hash(randomBytes(32).toString('hex')), b.name, b.cc, b.look, start, now, b.target);
+    }
+    return Math.max(0, count - have);
+  }
+
+  /**
+   * One round of resident-bot activity: each plays a match with a small chance,
+   * winning more often below its level and less above it.
+   */
+  simulateBots(activity = 0.08): number {
+    const bots = this.db.prepare('SELECT id, trophies, bot FROM players WHERE bot > 0').all() as { id: string; trophies: number; bot: number }[];
+    let games = 0;
+    for (const b of bots) {
+      // A steady per-bot rhythm: some play a lot, some rarely.
+      const rate = activity * (0.4 + (parseInt(b.id.slice(0, 2), 16) / 255) * 1.2);
+      if (Math.random() >= rate) continue;
+      // +30 a win, -15 a loss: 1/3 is break-even, so they hover around their level.
+      const win = Math.random() < (b.trophies < b.bot ? 0.55 : 0.25);
+      this.record(win ? [b.id] : [], win ? [] : [b.id]);
+      games++;
+    }
+    return games;
+  }
+
+  /** A resident bot with trophies near `trophies` (null if none). */
+  botNear(trophies: number): { id: string; name: string; cc: string; look: number; trophies: number } | null {
+    const near = this.db.prepare('SELECT id, name, cc, look, trophies FROM players WHERE bot > 0 ORDER BY ABS(trophies - ?) LIMIT 4').all(trophies) as { id: string; name: string; cc: string; look: number; trophies: number }[];
+    const ok = near.filter((b) => Math.abs(b.trophies - trophies) <= 250);
+    return ok.length ? ok[Math.floor(Math.random() * ok.length)] : null;
   }
 
   close(): void {
@@ -154,10 +203,11 @@ export class Ranking {
     const prev = prevMonthKey(this.clock());
     const done = this.db.prepare('SELECT v FROM meta WHERE k = ?').get(`settled:${prev}`);
     if (done) return;
-    const top = this.db.prepare('SELECT id FROM scores WHERE period = ? AND points > 0 ORDER BY points DESC LIMIT 10').all(prev) as { id: string }[];
+    const top = this.db.prepare('SELECT s.id, p.bot FROM scores s JOIN players p ON p.id = s.id WHERE s.period = ? AND s.points > 0 ORDER BY s.points DESC LIMIT 10').all(prev) as { id: string; bot: number }[];
+    // Ranks as the board showed them; resident bots take no prizes.
     top.forEach((r, i) => {
       const p = monthlyPrize(i + 1);
-      if (p) this.db.prepare('INSERT INTO prizes (id, period, rank, gems, pack) VALUES (?, ?, ?, ?, ?)').run(r.id, prev, i + 1, p.gems, p.pack);
+      if (p && !r.bot) this.db.prepare('INSERT INTO prizes (id, period, rank, gems, pack) VALUES (?, ?, ?, ?, ?)').run(r.id, prev, i + 1, p.gems, p.pack);
     });
     this.db.prepare('INSERT INTO meta (k, v) VALUES (?, ?)').run(`settled:${prev}`, String(this.clock()));
   }

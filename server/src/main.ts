@@ -8,6 +8,7 @@ import { parseRegions, startServer, type Role } from './server';
  *   RELAY_SECRET  shared by central and relays (required unless ROLE=all)
  *   CENTRAL_URL   relay: central's http(s) base URL for match events
  *   DB_FILE       central: SQLite file for rankings
+ *   RESIDENT_BOTS central: computer players kept on the boards (default 12)
  */
 const env = process.env;
 const port = Number(env.PORT ?? 3720);
@@ -22,6 +23,7 @@ const server = await startServer(port, (m) => console.log(new Date().toISOString
   secret: env.RELAY_SECRET,
   centralUrl: env.CENTRAL_URL,
   dbFile: env.DB_FILE ?? 'kafa-tenisi.db',
+  residentBots: Number(env.RESIDENT_BOTS ?? 12),
 });
 console.log(`Kafa Tenisi server (${role}) on :${server.port}`);
 setInterval(() => {

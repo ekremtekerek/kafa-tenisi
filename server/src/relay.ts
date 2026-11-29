@@ -24,6 +24,10 @@ export interface RelayMatch {
   readonly friendly: boolean;
   readonly seed: number;
   readonly cards: PlayerCard[];
+  /** Computer seats and the seat whose phone drives them. */
+  readonly bots: number[];
+  readonly driver: number;
+  readonly skill: number;
   /** By seat; null until that seat joins. */
   readonly conns: (RelayConn | null)[];
   started: boolean;
@@ -79,7 +83,8 @@ export function createRelay(secret: string, events: RelayEvents, log: (m: string
     if (!t || c.rm) return send(c, { t: 'error', code: 'ticket' });
     let m = matches.get(t.m);
     if (!m) {
-      m = { id: t.m, mode: t.mode, friendly: !!t.friendly, seed: t.seed, cards: t.players, conns: t.players.map(() => null), started: false, desynced: false, sums: new Map(), timer: null };
+      const bots = Array.isArray(t.bots) ? t.bots.filter((x) => Number.isInteger(x) && x >= 0 && x < t.players.length) : [];
+      m = { id: t.m, mode: t.mode, friendly: !!t.friendly, seed: t.seed, cards: t.players, bots, driver: t.driver ?? -1, skill: t.skill ?? 50, conns: t.players.map(() => null), started: false, desynced: false, sums: new Map(), timer: null };
       const mm = m;
       m.timer = setTimeout(() => noshow(mm), JOIN_WINDOW_MS);
       m.timer.unref?.();
@@ -90,14 +95,17 @@ export function createRelay(secret: string, events: RelayEvents, log: (m: string
     m.conns[t.s] = c;
     c.rm = m;
     c.seat = t.s;
-    if (!m.conns.every((x) => x && x.ws.readyState === WebSocket.OPEN)) return;
+    if (!m.conns.every((x, s) => m!.bots.includes(s) || (x && x.ws.readyState === WebSocket.OPEN))) return;
     // Everyone is here: start together.
     if (m.timer) clearTimeout(m.timer);
     m.timer = null;
     m.started = true;
     stats.matches++;
     const cards = m.cards;
-    m.conns.forEach((x, seat) => send(x!, { t: 'start', seat, seed: m!.seed, matchId: m!.id, mode: m!.mode, friendly: m!.friendly, players: cards, opponent: cards[seat ^ 1] }));
+    const extra = m.bots.length ? { bots: m.bots, driver: m.driver, skill: m.skill } : {};
+    m.conns.forEach((x, seat) => {
+      if (x) send(x, { t: 'start', seat, seed: m!.seed, matchId: m!.id, mode: m!.mode, friendly: m!.friendly, players: cards, opponent: cards[seat ^ 1], ...extra });
+    });
     log(`match ${m.id} (${m.mode}${m.friendly ? ', friendly' : ''}) started`);
   };
 
@@ -127,9 +135,16 @@ export function createRelay(secret: string, events: RelayEvents, log: (m: string
     const m = c.rm;
     if (!m || !m.started) return;
     const type = buf[0];
-    if (type === Bin.INPUT && buf.length === INPUT_BYTES) {
+    if ((type === Bin.INPUT && buf.length === INPUT_BYTES) || (type === Bin.BOT_INPUT && buf.length === RELAY_BYTES)) {
+      let seat = c.seat;
+      if (type === Bin.BOT_INPUT) {
+        // Only the driver may speak for computer seats.
+        seat = buf[INPUT_BYTES];
+        if (c.seat !== m.driver || !m.bots.includes(seat)) return;
+      }
       buf.copy(relay, 0, 0, INPUT_BYTES);
-      relay[INPUT_BYTES] = c.seat;
+      relay[0] = Bin.INPUT;
+      relay[INPUT_BYTES] = seat;
       for (const other of m.conns) {
         if (other && other !== c && other.ws.readyState === WebSocket.OPEN) {
           other.ws.send(relay, { binary: true });
@@ -146,7 +161,7 @@ export function createRelay(secret: string, events: RelayEvents, log: (m: string
         return;
       }
       prev.n++;
-      if (prev.n >= m.conns.length) m.sums.delete(tick);
+      if (prev.n >= m.conns.length - m.bots.length) m.sums.delete(tick);
       if (prev.hash !== hash && !m.desynced) {
         m.desynced = true;
         stats.desyncs++;
@@ -158,13 +173,18 @@ export function createRelay(secret: string, events: RelayEvents, log: (m: string
   };
 
   /** Quick chat: forwarded to everyone else in the match, at most one per EMOTE_GAP_MS. */
-  const emote = (c: RelayConn, e: unknown) => {
+  const emote = (c: RelayConn, e: unknown, as?: unknown) => {
     const m = c.rm;
     if (!m || !m.started || !Number.isInteger(e) || (e as number) < 0 || (e as number) > MAX_EMOTE) return;
-    const now = Date.now();
-    if (c.emoteAt !== undefined && now - c.emoteAt < EMOTE_GAP_MS) return;
-    c.emoteAt = now;
-    for (const other of m.conns) if (other && other !== c) send(other, { t: 'emote', seat: c.seat, e: e as number });
+    // The driver also speaks for its computer seats (their own pace, no flood guard).
+    const bot = Number.isInteger(as) && c.seat === m.driver && m.bots.includes(as as number);
+    if (!bot) {
+      const now = Date.now();
+      if (c.emoteAt !== undefined && now - c.emoteAt < EMOTE_GAP_MS) return;
+      c.emoteAt = now;
+    }
+    const seat = bot ? (as as number) : c.seat;
+    for (const other of m.conns) if (other && other !== c) send(other, { t: 'emote', seat, e: e as number });
   };
 
   const close = () => {

@@ -51,6 +51,8 @@ export interface ServerOptions {
   /** Filler matches against computer players after this wait (ms range); null = never. */
   botAfter?: [number, number] | null;
   minBotMatchMs?: number;
+  /** Resident computer players on the boards (default 0). */
+  residentBots?: number;
 }
 
 interface Conn extends RelayConn {
@@ -65,7 +67,7 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}, 
   const stats: ServerStats = { connected: 0, queued: 0, matches: 0, desyncs: 0, relayed: 0, rooms: 0 };
 
   const ranking = role === 'relay' ? null : (opts.ranking ?? new Ranking(opts.dbFile ?? ':memory:'));
-  const lobby = ranking ? createLobby({ regions, secret, ranking, log, botAfter: opts.botAfter, minBotMatchMs: opts.minBotMatchMs }) : null;
+  const lobby = ranking ? createLobby({ regions, secret, ranking, log, botAfter: opts.botAfter, minBotMatchMs: opts.minBotMatchMs, residentBots: opts.residentBots }) : null;
 
   // Relay events go straight to the lobby in one process, else over HTTP.
   const remote = (ev: string) => (matchId: string, seat = -1) => {
@@ -150,7 +152,7 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}, 
         relay?.join(c, msg.ticket);
         return;
       case 'emote':
-        relay?.emote(c, msg.e);
+        relay?.emote(c, msg.e, msg.seat);
         return;
       case 'leave':
         relay?.leave(c);

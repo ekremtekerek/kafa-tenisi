@@ -259,3 +259,65 @@ test('a filler match plays on the phone like any match and is rated by the repor
     await server.close();
   }
 });
+
+test('a party of two meets computer opponents in time: one phone drives them, both phones agree', async () => {
+  const server = await startServer(0, () => {}, { botAfter: [0, 0] });
+  try {
+    const url = `ws://127.0.0.1:${server.port}`;
+    let code = '';
+    let members = 0;
+    const st = { host: false, friend: false };
+    const host = new OnlineMatch({ onStatus: () => {}, onMatchStart: () => (st.host = true), onRoom: (r) => (code = r.code) });
+    await host.connect(url, card('Host'), { create: 'party' }, ident(21));
+    await until(() => code.length === 4);
+    const friend = new OnlineMatch({ onStatus: () => {}, onMatchStart: () => (st.friend = true), onRoom: (r) => (members = r.members.length) });
+    await friend.connect(url, card('Friend'), { join: code }, ident(22));
+    await until(() => members === 2);
+    host.startRoom();
+    await until(() => st.host && st.friend, 12_000);
+    assert.equal(host.players.length, 4);
+    assert.equal(host.seat & 1, friend.seat & 1, 'friends on one team');
+    const others = host.players.filter((_, s) => (s & 1) !== (host.seat & 1));
+    assert.ok(others.every((c) => c.name !== 'Host' && c.name !== 'Friend'), 'computer opponents look like players');
+    const bh = new Bot(host.seat, BotLevels.normal, 1);
+    const bf = new Bot(friend.seat, BotLevels.normal, 2);
+    const T = 900;
+    while (host.session!.tick < T || friend.session!.tick < T) {
+      if (host.session!.tick < T) host.advance(bh.think(host.state));
+      if (friend.session!.tick < T) friend.advance(bf.think(friend.state));
+      await new Promise<void>((r) => setImmediate(r));
+    }
+    await until(() => host.session!.lastConfirmedTick() >= T && friend.session!.lastConfirmedTick() >= T);
+    assert.equal(host.session!.confirmedChecksum(T - 5), friend.session!.confirmedChecksum(T - 5), 'same match on both phones');
+    assert.equal(server.stats.desyncs, 0);
+    host.close();
+    friend.close();
+  } finally {
+    await server.close();
+  }
+});
+
+test('resident bots: listed on the boards, never take monthly prizes', () => {
+  let now = Date.UTC(2026, 10, 20);
+  const r = new Ranking(':memory:', () => now);
+  const made = r.ensureBots(5, (i) => ({ name: `Bot${i}`, cc: 'tr', look: 1, target: 500 + i * 100 }));
+  assert.equal(made, 5);
+  assert.equal(r.ensureBots(5, () => ({ name: 'x', cc: 'tr', look: 0, target: 1 })), 0, 'kept, not duplicated');
+  for (let i = 0; i < 400; i++) r.simulateBots(0.5);
+  const all = r.board('all', null);
+  assert.equal(all.rows.length, 5);
+  const month = r.board('month', null);
+  assert.ok(month.rows.length >= 3, 'they play this month');
+  // A person below them on the monthly board.
+  const me = { id: '00000000000000aa', token: 'ef'.repeat(17) };
+  r.auth(me.id, me.token, { name: 'Me', trophies: 0, look: 0, lvl: 1, cc: 'tr' });
+  r.record([me.id], []);
+  now = Date.UTC(2026, 11, 2);
+  const prizes = r.prizes(me.id);
+  const rows = month.rows.length + 1;
+  assert.equal(prizes.length, rows <= 10 ? 1 : 0, 'the person gets the prize of their shown rank');
+  if (prizes.length) assert.equal(prizes[0].rank, rows);
+  const near = r.botNear(600);
+  assert.ok(near && Math.abs(near.trophies - 600) <= 250);
+  r.close();
+});

@@ -14,6 +14,8 @@ export const PROTOCOL_VERSION = 3;
 export const Bin = {
   INPUT: 1,
   CHECKSUM: 2,
+  /** From the driver of computer seats: [u8 3][u32 tick][u8 input][u8 seat] (relayed as INPUT). */
+  BOT_INPUT: 3,
 } as const;
 
 export const INPUT_BYTES = 6;
@@ -111,7 +113,7 @@ export type ClientMsg =
   /** To a relay: the ticket the central server gave for this match. */
   | { t: 'join'; ticket: string }
   /** In-match quick chat: an emote id (game/emotes.ts), forwarded to the other players. */
-  | { t: 'emote'; e: number }
+  | { t: 'emote'; e: number; seat?: number }
   /** Friendly room: move to the other team. */
   | { t: 'roomTeam' }
   /** Host: start the friendly match, or queue the party for 2v2. */
@@ -133,7 +135,7 @@ export type ServerMsg =
   | { t: 'assign'; url: string; ticket: string; matchId: string }
   | { t: 'queued' }
   /** seat 0..3; players[seat] = that seat's card; opponent = seat ^ 1 (the 1v1 opponent). */
-  | { t: 'start'; seat: number; seed: number; matchId: string; mode: MatchMode; friendly?: boolean; players: PlayerCard[]; opponent: PlayerCard }
+  | { t: 'start'; seat: number; seed: number; matchId: string; mode: MatchMode; friendly?: boolean; players: PlayerCard[]; opponent: PlayerCard; bots?: number[]; driver?: number; skill?: number }
   | { t: 'opponentLeft' }
   /**
    * Matchmaking found nobody in time: a match against computer players, run on

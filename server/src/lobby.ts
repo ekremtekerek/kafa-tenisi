@@ -2,7 +2,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import type { BoardPeriod, CardMsg, MatchMode, Pings, PlayerCard, Region, RoomKind, ServerMsg } from '../../client/assets/scripts/net/protocol';
 import type { Ranking } from './ranking';
 import { signTicket } from './ticket';
-import { fakeCard, rng } from '../../client/assets/scripts/net/fakes';
+import { fakeCard, fakeCountry, nickname, rng } from '../../client/assets/scripts/net/fakes';
 
 /**
  * Central server: matchmaking (1v1, 2v2, private rooms), region choice and
@@ -24,6 +24,8 @@ export const BOT_AFTER_MS: [number, number] = [8_000, 13_000];
 export const MIN_BOT_MATCH_MS = 25_000;
 /** A filler match never reported is lost after this. */
 const BOT_REPORT_MS = 15 * 60_000;
+/** Chance that a filler opponent is one of the resident bots from the boards. */
+const RESIDENT_CHANCE = 0.35;
 export const WIDE_MAX_PING = 220;
 /** A ticket must be used within this long. */
 const TICKET_MS = 60_000;
@@ -47,8 +49,8 @@ export interface CentralMatch {
   readonly mode: MatchMode;
   readonly friendly: boolean;
   readonly region: string;
-  /** By seat. */
-  readonly players: LobbyPlayer[];
+  /** By seat; null = a computer player. */
+  readonly players: (LobbyPlayer | null)[];
   /** Ranking ids by seat, kept after players leave. */
   readonly ids: (string | null)[];
   /** seat -> winning team that seat reported at the end. */
@@ -56,7 +58,9 @@ export interface CentralMatch {
   rated: boolean;
   desynced: boolean;
   ended: boolean;
-  /** Filler match: the human's seat and when it began (everyone else is a computer player). */
+  /** Resident bots (ranking ids) playing computer seats: their boards move too. */
+  readonly residents: Map<number, string>;
+  /** Filler match played on one phone: the human's seat and when it began. */
   bot?: { seat: number; at: number };
 }
 
@@ -93,6 +97,9 @@ export interface LobbyOptions {
   botAfter?: [number, number] | null;
   /** Shortest filler match that counts (tests shorten it). */
   minBotMatchMs?: number;
+  /** Resident bots on the boards (0 = none) and how often they play (ms per round). */
+  residentBots?: number;
+  residentEveryMs?: number;
 }
 
 const ROOM_SIZE: Record<RoomKind, number> = { party: 2, friendly: 4 };
@@ -105,6 +112,17 @@ export function createLobby(opts: LobbyOptions) {
   const botAt = (now: number) => (botAfter ? now + botAfter[0] + Math.random() * (botAfter[1] - botAfter[0]) : Infinity);
   /** Recent results per ranking id ('W'/'L', newest last): filler opponents adapt to them. */
   const recent = new Map<string, string>();
+  const residentEvery = opts.residentBots ? (opts.residentEveryMs ?? 20 * 60_000) : 0;
+  let lastResidentRun = clock();
+  if (opts.residentBots) {
+    const made = ranking.ensureBots(opts.residentBots, (i) => residentProfile(i));
+    // New residents catch up on the month so far, as if they had been playing.
+    if (made > 0) {
+      const d = new Date(clock());
+      const rounds = Math.min(2500, Math.round((clock() - Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)) / (20 * 60_000)));
+      for (let i = 0; i < rounds; i++) ranking.simulateBots();
+    }
+  }
   const stats: LobbyStats = { queued: 0, rooms: 0, assigned: 0, bots: 0 };
   const byId = new Map<string, CentralMatch>();
   const rooms = new Map<string, Room>();
@@ -142,55 +160,84 @@ export function createLobby(opts: LobbyOptions) {
 
   // ------------------------------------------------------------ matches
 
-  const startMatch = (mode: MatchMode, bySeat: LobbyPlayer[], friendly = false) => {
-    const region = bestRegion(bySeat).id;
-    const m: CentralMatch = { id: randomBytes(6).toString('hex'), mode, friendly, region, players: bySeat, ids: bySeat.map((p) => p.id), reports: new Map(), rated: false, desynced: false, ended: false };
+  /** Computer seats of a match: their cards, resident bot ids, who drives them, how well they play. */
+  interface Computers {
+    cards: Map<number, PlayerCard>;
+    residents: Map<number, string>;
+    driver: number;
+    skill: number;
+  }
+
+  const newMatch = (mode: MatchMode, bySeat: (LobbyPlayer | null)[], friendly: boolean, region: string, residents = new Map<number, string>()): CentralMatch => {
+    const m: CentralMatch = { id: randomBytes(6).toString('hex'), mode, friendly, region, players: bySeat, ids: bySeat.map((p) => p?.id ?? null), reports: new Map(), rated: false, desynced: false, ended: false, residents };
     byId.set(m.id, m);
     setTimeout(() => byId.delete(m.id), 60 * 60_000).unref?.();
+    for (const p of bySeat) if (p) p.match = m;
+    return m;
+  };
+
+  const humans = (m: CentralMatch) => m.players.filter((p): p is LobbyPlayer => !!p);
+
+  /** Starts a match on the best relay; computer seats (party vs bots) are driven by one of the players. */
+  const startMatch = (mode: MatchMode, bySeat: (LobbyPlayer | null)[], friendly = false, comp?: Computers) => {
+    const people = bySeat.filter((p): p is LobbyPlayer => !!p);
+    const region = bestRegion(people).id;
+    const m = newMatch(mode, bySeat, friendly, region, comp?.residents);
     const seed = randomInt(0x7fffffff);
-    const players = bySeat.map((p) => p.card);
+    const players = bySeat.map((p, s) => p?.card ?? comp!.cards.get(s)!);
     const url = regions.find((r) => r.id === region)!.url;
     const exp = clock() + TICKET_MS;
+    const bots = comp ? bySeat.flatMap((p, s) => (p ? [] : [s])) : undefined;
     stats.assigned++;
     bySeat.forEach((p, s) => {
-      p.match = m;
-      const ticket = signTicket(secret, { m: m.id, s, mode, friendly, seed, players, exp });
+      if (!p) return;
+      const ticket = signTicket(secret, { m: m.id, s, mode, friendly, seed, players, exp, ...(comp ? { bots, driver: comp.driver, skill: comp.skill } : {}) });
       p.send({ t: 'assign', url, ticket, matchId: m.id });
     });
-    log(`match ${m.id} (${mode}${friendly ? ', friendly' : ''}) assigned to ${region}`);
+    log(`match ${m.id} (${mode}${friendly ? ', friendly' : ''}${comp ? ', vs computer' : ''}) assigned to ${region}`);
   };
 
   const finish = (m: CentralMatch) => {
     m.ended = true;
-    for (const p of m.players) if (p.match === m) p.match = null;
+    for (const p of m.players) if (p && p.match === m) p.match = null;
+  };
+
+  /** Everyone who counts on a team: signed-in people and resident bots. */
+  const teamIds = (m: CentralMatch, team: number, except = -1) => {
+    const out: string[] = [];
+    m.ids.forEach((id, s) => {
+      if (id && (s & 1) === team && s !== except) out.push(id);
+    });
+    m.residents.forEach((id, s) => {
+      if ((s & 1) === team) out.push(id);
+    });
+    return out;
   };
 
   /** Rates a match once (winners/losers by team), then tells everyone still online their trophies. */
-  const rate = (m: CentralMatch, win: string[], lose: string[], skip?: LobbyPlayer) => {
+  const rate = (m: CentralMatch, win: string[], lose: string[], skip?: LobbyPlayer | null) => {
     m.rated = true;
     for (const [ids, r] of [[win, 'W'], [lose, 'L']] as const) for (const id of ids) recent.set(id, ((recent.get(id) ?? '') + r).slice(-5));
     if (recent.size > 100_000) recent.clear();
     const now = ranking.record(win, lose);
-    for (const p of m.players) if (p !== skip && p.id && now.has(p.id) && p.isOpen()) p.send({ t: 'rated', trophies: now.get(p.id)! });
+    for (const p of m.players) if (p && p !== skip && p.id && now.has(p.id) && p.isOpen()) p.send({ t: 'rated', trophies: now.get(p.id)! });
   };
 
-  /** End-of-match reports: rated when every report agrees and both teams reported. */
+  /** End-of-match reports: rated when every report agrees and every team with people reported. */
   const onResult = (p: LobbyPlayer, matchId: string, winner: unknown) => {
     const m = byId.get(matchId);
     if (!m || (winner !== 0 && winner !== 1)) return;
     if (m.bot) return botResult(m, p, winner);
-    const seat = m.players.indexOf(p);
+    let seat = m.players.indexOf(p);
+    // Reported over a new connection (the old one dropped): find the seat by ranking id.
+    if (seat < 0 && p.id) seat = m.ids.indexOf(p.id);
     if (seat < 0 || m.reports.has(seat)) return;
     m.reports.set(seat, winner);
     const teams = new Set([...m.reports.keys()].map((st) => st & 1));
+    const needed = new Set(humans(m).map((h) => m.players.indexOf(h) & 1));
     const winners = new Set(m.reports.values());
-    if (teams.size === 2 && winners.size === 1 && !m.rated && !m.friendly && !m.desynced) {
-      const w: string[] = [];
-      const l: string[] = [];
-      m.ids.forEach((id, s) => {
-        if (id) ((s & 1) === winner ? w : l).push(id);
-      });
-      rate(m, w, l);
+    if ([...needed].every((t) => teams.has(t)) && winners.size === 1 && !m.rated && !m.friendly && !m.desynced) {
+      rate(m, teamIds(m, winner), teamIds(m, 1 - winner));
       log(`match ${m.id} rated: team ${winner} won`);
     }
   };
@@ -202,43 +249,83 @@ export function createLobby(opts: LobbyOptions) {
     const tr = p.card.trophies;
     const form = p.id ? (recent.get(p.id) ?? '') : '';
     if (tr === 0 && !form) return 15; // the very first match should feel good
-    let s = 25 + Math.min(55, Math.sqrt(tr) * 1.6);
-    if (form.endsWith('LL')) s -= 15;
-    if (form.endsWith('LLL')) s -= 10;
-    if (form.endsWith('WWW')) s += 12;
-    s += (Math.random() - 0.5) * 16;
-    return Math.round(Math.max(8, Math.min(92, s)));
+    let sk = 25 + Math.min(55, Math.sqrt(tr) * 1.6);
+    if (form.endsWith('LL')) sk -= 15;
+    if (form.endsWith('LLL')) sk -= 10;
+    if (form.endsWith('WWW')) sk += 12;
+    sk += (Math.random() - 0.5) * 16;
+    return Math.round(Math.max(8, Math.min(92, sk)));
   };
 
+  /**
+   * Cards for computer seats near \`me\`. With \`residentOk\`, one of them may be a
+   * resident bot from the boards (same name and trophies as listed there).
+   */
+  const computerCards = (me: LobbyPlayer, seats: number[], seed: number, residentOk: boolean) => {
+    const r = rng(seed ^ 0x5bd1e995);
+    const cards = new Map<number, PlayerCard>();
+    const residents = new Map<number, string>();
+    for (const s of seats) {
+      let c = fakeCard(me.card, r);
+      if (residentOk && residents.size === 0 && Math.random() < RESIDENT_CHANCE) {
+        const b = ranking.botNear(me.card.trophies);
+        if (b) {
+          c = { ...c, name: b.name, cc: b.cc, look: b.look, trophies: b.trophies };
+          residents.set(s, b.id);
+        }
+      }
+      cards.set(s, c);
+    }
+    return { cards, residents };
+  };
+
+  /** One person against computer players, simulated on their phone. */
   const startBotMatch = (mode: MatchMode, p: LobbyPlayer) => {
     const n = mode === '2v2' ? 4 : 2;
     const seat = randomInt(n);
     const seed = randomInt(0x7fffffff);
-    const r = rng(seed ^ 0x5bd1e995);
-    const players = Array.from({ length: n }, (_, s) => (s === seat ? p.card : fakeCard(p.card, r)));
-    const m: CentralMatch = { id: randomBytes(6).toString('hex'), mode, friendly: false, region: '', players: [p], ids: [p.id], reports: new Map(), rated: false, desynced: false, ended: false, bot: { seat, at: clock() } };
-    byId.set(m.id, m);
-    p.match = m;
+    const others = Array.from({ length: n }, (_, s) => s).filter((s) => s !== seat);
+    // Only opponents can be resident bots (a mate from the boards would be odd).
+    const opp = computerCards(p, others.filter((s) => (s & 1) !== (seat & 1)), seed, true);
+    const mates = computerCards(p, others.filter((s) => (s & 1) === (seat & 1)), seed ^ 7, false);
+    const bySeat = Array.from({ length: n }, (_, s) => (s === seat ? p : null));
+    const m = newMatch(mode, bySeat, false, '', opp.residents);
+    m.bot = { seat, at: clock() };
+    const players = Array.from({ length: n }, (_, s) => (s === seat ? p.card : (opp.cards.get(s) ?? mates.cards.get(s))!));
     stats.bots++;
     // Never reported (app killed mid-match): counted as a loss, like leaving.
     setTimeout(() => {
-      if (!m.rated && m.ids[0]) rate(m, [], [m.ids[0]]);
+      if (!m.rated) rate(m, teamIds(m, 1 - (seat & 1)), teamIds(m, seat & 1));
       finish(m);
       byId.delete(m.id);
     }, BOT_REPORT_MS).unref?.();
     const skill = skillFor(p);
     p.send({ t: 'bot', matchId: m.id, seat, seed, mode, players, skill });
-    log(`match ${m.id} (${mode}) filler, skill ${skill}`);
+    log(`match ${m.id} (${mode}) filler, skill ${skill}${m.residents.size ? ', resident' : ''}`);
+  };
+
+  /** A party of two against two computer players, on a relay; the host's phone drives them. */
+  const startPartyBotMatch = (unit: LobbyPlayer[]) => {
+    const team = randomInt(2);
+    const bySeat: (LobbyPlayer | null)[] = [null, null, null, null];
+    bySeat[team] = unit[0];
+    bySeat[team + 2] = unit[1];
+    const botSeats = [1 - team, 3 - team];
+    const best = unit[0].card.trophies >= unit[1].card.trophies ? unit[0] : unit[1];
+    const { cards, residents } = computerCards(best, botSeats, randomInt(0x7fffffff), true);
+    const skill = Math.round((skillFor(unit[0]) + skillFor(unit[1])) / 2);
+    for (const p of unit) if (p.room) p.room.queued = false;
+    stats.bots++;
+    startMatch('2v2', bySeat, false, { cards, residents, driver: team, skill });
   };
 
   /** The human's own report decides a filler match (it cannot end before MIN_BOT_MATCH_MS). */
   const botResult = (m: CentralMatch, p: LobbyPlayer, winner: number) => {
-    const id = m.ids[0];
-    if (m.rated || (p !== m.players[0] && (!p.id || p.id !== id))) return;
+    const seat = m.bot!.seat;
+    const id = m.ids[seat];
+    if (m.rated || (p !== m.players[seat] && (!p.id || p.id !== id))) return;
     if (clock() - m.bot!.at < (opts.minBotMatchMs ?? MIN_BOT_MATCH_MS)) return;
-    const won = winner === (m.bot!.seat & 1);
-    if (id) rate(m, won ? [id] : [], won ? [] : [id]);
-    else m.rated = true;
+    rate(m, teamIds(m, winner), teamIds(m, 1 - winner));
     finish(m);
   };
 
@@ -246,8 +333,8 @@ export function createLobby(opts: LobbyOptions) {
   const quitBot = (p: LobbyPlayer) => {
     const m = p.match;
     if (!m?.bot || m.rated) return;
-    if (m.ids[0]) rate(m, [], [m.ids[0]]);
-    else m.rated = true;
+    const team = m.bot.seat & 1;
+    rate(m, teamIds(m, 1 - team), teamIds(m, team));
     finish(m);
   };
 
@@ -258,12 +345,9 @@ export function createLobby(opts: LobbyOptions) {
       const m = byId.get(matchId);
       if (!m || !Number.isInteger(seat) || seat < 0 || seat >= m.ids.length) return;
       if (m.reports.size === 0 && !m.rated && !m.friendly && !m.desynced) {
-        const w: string[] = [];
-        m.ids.forEach((id, s) => {
-          if (id && (s & 1) !== (seat & 1)) w.push(id);
-        });
         const leaverId = m.ids[seat];
-        rate(m, w, leaverId ? [leaverId] : [], m.players[seat]);
+        // The leaver loses; their mate is spared.
+        rate(m, teamIds(m, 1 - (seat & 1)), leaverId ? [leaverId] : [], m.players[seat]);
       }
       finish(m);
     },
@@ -375,8 +459,8 @@ export function createLobby(opts: LobbyOptions) {
 
   const queue2v2 = (unit: LobbyPlayer[]) => {
     if (waiting2v2.some((u) => u.players.some((p) => unit.includes(p)))) return;
-    // Parties (two friends) wait for people: their bots could not run on two phones at once.
-    waiting2v2.push({ players: unit, since: clock(), botAt: unit.length === 1 ? botAt(clock()) : Infinity });
+    // Parties wait a little longer for people before computer opponents step in.
+    waiting2v2.push({ players: unit, since: clock(), botAt: botAt(clock()) + (unit.length === 2 ? 4000 : 0) });
     for (const p of unit) p.send({ t: 'queued' });
     match2v2();
     recount();
@@ -403,7 +487,12 @@ export function createLobby(opts: LobbyOptions) {
     }
     for (const w of waiting2v2.filter((x) => now >= x.botAt && usable(x))) {
       waiting2v2 = waiting2v2.filter((x) => x !== w);
-      startBotMatch('2v2', w.players[0]);
+      if (w.players.length === 2) startPartyBotMatch(w.players);
+      else startBotMatch('2v2', w.players[0]);
+    }
+    if (residentEvery && now - lastResidentRun >= residentEvery) {
+      lastResidentRun = now;
+      ranking.simulateBots();
     }
     recount();
   };
@@ -602,4 +691,12 @@ export function sanitizeCard(m: CardMsg): PlayerCard {
   };
   const cc = typeof m.cc === 'string' && /^[a-z]{2}$/.test(m.cc) ? m.cc : 'xx';
   return { name, trophies, look, lvl, form, pw, acc: four(m.acc, 20), gear: four(m.gear, 12), kit: Number.isInteger(m.kit) ? Math.max(0, Math.min(6, m.kit as number)) : 0, cc };
+}
+
+/** Resident bot i: mostly from Turkey at first, spread over the trophy ladder. */
+const RESIDENT_LEVELS = [160, 240, 320, 420, 520, 640, 780, 930, 1120, 1350, 1650, 2050];
+function residentProfile(i: number): { name: string; cc: string; look: number; target: number } {
+  const r = rng(0x1234567 + i * 7919 + Date.now());
+  const cc = fakeCountry(i % 3 === 2 ? undefined : 'tr', r);
+  return { name: nickname(cc, r), cc, look: Math.floor(r() * 8), target: RESIDENT_LEVELS[i % RESIDENT_LEVELS.length] + Math.floor(r() * 60) };
 }

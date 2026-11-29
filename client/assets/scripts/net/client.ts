@@ -20,13 +20,20 @@ import {
   type ServerMsg,
 } from './protocol';
 
+/** Computer seats of a match against a party, driven by the player in seat `driver`. */
+export interface Computers {
+  bots: number[];
+  driver: number;
+  skill: number;
+}
+
 export interface NetHandlers {
   /** Central: a match is ready on this relay (url '' = this same server). */
   onAssign?(url: string, ticket: string, matchId: string): void;
   /** Server error (e.g. 'noshow': not everyone reached the match). */
   onError?(code: string): void;
   onQueued?(): void;
-  onStart?(seat: number, seed: number, matchId: string, opponent: PlayerCard, mode: MatchMode, players: PlayerCard[], friendly: boolean): void;
+  onStart?(seat: number, seed: number, matchId: string, opponent: PlayerCard, mode: MatchMode, players: PlayerCard[], friendly: boolean, computers?: Computers): void;
   onRemoteInput?(tick: number, input: number, seat: number): void;
   onOpponentLeft?(): void;
   /** A filler match against computer players (see protocol 'bot'). */
@@ -162,9 +169,23 @@ export class NetClient {
     this.sendJson({ t: 'claim', pid });
   }
 
-  emote(e: number): void {
-    this.sendJson({ t: 'emote', e });
+  /** Quick chat; the driver of computer seats may speak as one (`seat`). */
+  emote(e: number, seat?: number): void {
+    this.sendJson(seat === undefined ? { t: 'emote', e } : { t: 'emote', e, seat });
   }
+
+  /** Driver of computer seats: one of their inputs. */
+  sendBotInput(tick: number, input: number, seat: number): void {
+    const ws = this.ws;
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    const b = this.botBuf;
+    encodeInput(b, tick, input);
+    b[0] = Bin.BOT_INPUT;
+    b[INPUT_BYTES] = seat;
+    ws.send(b);
+  }
+
+  private readonly botBuf = new Uint8Array(RELAY_BYTES);
 
   leave(): void {
     this.sendJson({ t: 'leave' });
@@ -228,7 +249,7 @@ export class NetClient {
         this.handlers.onQueued?.();
         break;
       case 'start':
-        this.handlers.onStart?.(m.seat, m.seed, m.matchId, m.opponent ?? { name: '?', trophies: 0, look: 1, lvl: 1 }, m.mode ?? '1v1', m.players ?? [], !!m.friendly);
+        this.handlers.onStart?.(m.seat, m.seed, m.matchId, m.opponent ?? { name: '?', trophies: 0, look: 1, lvl: 1 }, m.mode ?? '1v1', m.players ?? [], !!m.friendly, Array.isArray(m.bots) && m.bots.length ? { bots: m.bots, driver: m.driver ?? -1, skill: m.skill ?? 50 } : undefined);
         break;
       case 'emote':
         this.handlers.onEmote?.(m.seat, m.e);
