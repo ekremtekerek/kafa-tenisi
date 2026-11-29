@@ -1,6 +1,7 @@
 import { Color, Graphics, Node, Sprite } from 'cc';
 import { In } from '../sim/input';
 import { type IconName, hex, icon, makeGraphics, makeNode, setShown } from './draw';
+import { CAPTURE } from './capture';
 
 interface Button {
   readonly player: number;
@@ -219,7 +220,7 @@ export class TouchControls {
   }
 
   setVisible(v: boolean): void {
-    setShown(this.root, v);
+    setShown(this.root, v && !CAPTURE);
   }
 
   /** x, y are in canvas-centered UI coordinates. */

@@ -25,6 +25,7 @@ import { serverUrl } from '../net/config';
 import { OnlineMatch, type OnlineStatus } from '../net/online';
 import type { PlayerCard } from '../net/protocol';
 import { Bot, BotLevels } from '../sim/bot';
+import { CAPTURE } from './capture';
 import { FP, READY_TICKS, TICK_RATE } from '../sim/constants';
 import { In } from '../sim/input';
 import { resetMatch, step } from '../sim/match';
@@ -734,6 +735,21 @@ export class GameRoot extends Component {
     if (tut.current === 'play') this.scheduleOnce(() => this.tutRestart?.(), 0.9);
   }
 
+  /** Capture builds only: a strong bot plays our seat. */
+  private autoBot: Bot | null = null;
+  private autoSeat = -1;
+
+  /** This phone's input for the next tick (touch + keys, or the capture bot). */
+  private myInput(): number {
+    if (!CAPTURE) return this.touch.input(0) | this.keys[0];
+    const seat = this.mode === 'online' && this.online ? this.online.seat : 0;
+    if (!this.autoBot || this.autoSeat !== seat) {
+      this.autoBot = new Bot(seat, BotLevels.hard, 0x51ed270b ^ seat);
+      this.autoSeat = seat;
+    }
+    return this.autoBot.think(this.cur);
+  }
+
   private startOffline(mode: 'bot' | 'local', doubles = false, tutorial = false): void {
     this.closeOnline();
     this.mode = mode;
@@ -1219,13 +1235,13 @@ export class GameRoot extends Component {
       while (this.acc >= STEP && steps < MAX_STEPS_PER_FRAME) {
         this.prev.set(this.cur);
         if (om) {
-          if (!om.advance(this.touch.input(0) | this.keys[0])) {
+          if (!om.advance(this.myInput())) {
             // Waiting for the peer: hold the frame instead of predicting further.
             this.acc = 0;
             break;
           }
         } else {
-          const ia = this.touch.input(0) | this.keys[0];
+          const ia = this.myInput();
           // Training: the coach waits while you learn to move and jump, then feeds you balls to hit.
           const tc = this.tutorial?.current;
           const ib = this.bot
