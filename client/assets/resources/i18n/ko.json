@@ -331,5 +331,7 @@
   "emote.comeon": "덤벼!",
   "emote.gg": "좋은 경기!",
   "emote.mute": "상대 메시지 숨기기",
-  "emote.unmute": "상대 메시지 보기"
+  "emote.unmute": "상대 메시지 보기",
+  "lobby.friends": "친구와 함께",
+  "lobby.teamMatch": "팀 매치"
 }

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { OnlineMatch, type OnlineStatus } from '../client/assets/scripts/net/online';
 import type { Region, ServerMsg } from '../client/assets/scripts/net/protocol';
 import { Bot, BotLevels } from '../client/assets/scripts/sim/bot';
+import { Phase, S_PHASE, S_WINNER } from '../client/assets/scripts/sim/state';
 import { ANY_MS, WIDEN_MS, createLobby, type LobbyPlayer } from '../server/src/lobby';
 import { Ranking, WIN_POINTS } from '../server/src/ranking';
 import { startServer } from '../server/src/server';
@@ -100,15 +101,15 @@ test('a relay refuses a socket without a valid ticket', async () => {
 
 // ------------------------------------------------------------ region choice
 
-function lobbyWith(regions: Region[]) {
+function lobbyWith(regions: Region[], botAfter: [number, number] | null = null) {
   let now = 1_000_000;
   const ranking = new Ranking(':memory:');
-  const lobby = createLobby({ regions, secret: 's', ranking, log: () => {}, clock: () => now });
+  const lobby = createLobby({ regions, secret: 's', ranking, log: () => {}, clock: () => now, botAfter });
   const player = (pings: Record<string, number>) => {
     const inbox: ServerMsg[] = [];
     const p: LobbyPlayer = lobby.newPlayer((m) => inbox.push(m), () => true);
     lobby.onMessage(p, { t: 'queue', mode: '1v1', name: 'P', pings });
-    return { p, inbox, assigned: () => inbox.find((m) => m.t === 'assign') as Extract<ServerMsg, { t: 'assign' }> | undefined };
+    return { p, inbox, assigned: () => inbox.find((m) => m.t === 'assign') as Extract<ServerMsg, { t: 'assign' }> | undefined, bot: () => inbox.find((m) => m.t === 'bot') as Extract<ServerMsg, { t: 'bot' }> | undefined };
   };
   return {
     player,
@@ -156,7 +157,7 @@ test('a newcomer from the home region beats a long-waiting far player', () => {
   const l = lobbyWith(REGIONS);
   const tokyo = l.player({ eu: 260, us: 150, asia: 30 });
   const berlin = l.player({ eu: 20, us: 110, asia: 240 });
-  l.advance(5000);
+  l.advance(3000);
   const paris = l.player({ eu: 25, us: 100, asia: 250 });
   assert.equal(berlin.assigned()?.url, 'wss://eu.example');
   assert.equal(paris.assigned()?.url, 'wss://eu.example');
@@ -195,6 +196,65 @@ test('quick chat: an emote reaches the other player with the sender seat, floods
     assert.deepEqual(got, [[a.seat, 3]]);
     a.close();
     b.close();
+  } finally {
+    await server.close();
+  }
+});
+
+// ------------------------------------------------------------ filler matches
+
+test('nobody found in time: a filler match whose opponent looks like a player', () => {
+  const l = lobbyWith(REGIONS, [8000, 8000]);
+  const a = l.player({ eu: 30 });
+  l.advance(5000);
+  assert.equal(a.bot(), undefined, 'people first');
+  l.advance(4000);
+  const b = a.bot();
+  assert.ok(b, 'a filler match after the wait');
+  assert.equal(b.players.length, 2);
+  assert.equal(b.players[b.seat].name, 'P');
+  const opp = b.players[b.seat ^ 1];
+  assert.ok(opp.name.length >= 2 && opp.name.length <= 16 && opp.name !== 'P');
+  assert.match(opp.cc ?? '', /^[a-z]{2}$/);
+  assert.ok(b.skill >= 8 && b.skill <= 92);
+  l.close();
+});
+
+test('two people still meet each other before any filler match', () => {
+  const l = lobbyWith(REGIONS, [8000, 8000]);
+  const a = l.player({ eu: 30 });
+  l.advance(4000);
+  const b = l.player({ eu: 40 });
+  assert.ok(a.assigned() && b.assigned());
+  l.advance(10_000);
+  assert.equal(a.bot(), undefined);
+  l.close();
+});
+
+test('a filler match plays on the phone like any match and is rated by the report', async () => {
+  const server = await startServer(0, () => {}, { botAfter: [0, 0], minBotMatchMs: 0 });
+  try {
+    let started = false;
+    let trophies = -1;
+    const log: OnlineStatus[] = [];
+    const m = new OnlineMatch({ onStatus: (s) => log.push(s), onMatchStart: () => (started = true), onTrophies: (t) => (trophies = t) });
+    await m.connect(`ws://127.0.0.1:${server.port}`, card('Solo'), { queue: '1v1' }, ident(9));
+    await until(() => started, 6000);
+    assert.ok(m.ghost);
+    assert.notEqual(m.opponent.name, 'Solo');
+    const me = new Bot(m.seat, BotLevels.hard, 5);
+    let guard = 0;
+    while (m.state[S_PHASE] !== Phase.END && guard++ < 20_000) m.advance(me.think(m.state));
+    assert.equal(m.state[S_PHASE], Phase.END, 'the match ends');
+    const w = m.state[S_WINNER];
+    m.reportResult(w);
+    if (w === (m.seat & 1)) await until(() => trophies === WIN_POINTS);
+    else {
+      await new Promise((r) => setTimeout(r, 200));
+      assert.equal(trophies, 0, 'a loss at 0 trophies stays 0');
+    }
+    assert.ok(!log.includes('disconnected'));
+    m.close();
   } finally {
     await server.close();
   }

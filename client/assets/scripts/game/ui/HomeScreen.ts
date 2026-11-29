@@ -21,7 +21,8 @@ export type Difficulty = 'easy' | 'normal' | 'hard';
 
 export interface HomeActions {
   online(): void;
-  bot(d: Difficulty): void;
+  /** Online 2v2 with random mates and opponents (the big card). */
+  doubles(): void;
   local(): void;
   characters(): void;
   shop(): void;
@@ -90,9 +91,7 @@ export class HomeScreen extends Screen {
   private readonly streak: Node;
   private readonly modeCard: UiButton;
   private readonly smallCards: UiButton[] = [];
-  private readonly diffBtn: UiButton;
   private readonly toast: Label;
-  private difficulty: Difficulty = 'normal';
   private streakChecks: Node[] = [];
   private badges!: Record<'calendar' | 'watch' | 'quests' | 'coach' | 'career' | 'medal' | 'league' | 'season' | 'event' | 'arena' | 'mini' | 'coll' | 'gift', Node>;
   private time = 0;
@@ -148,12 +147,9 @@ export class HomeScreen extends Screen {
     this.leftCol.push(side('noads', 'lobby.noAds', () => actions.noAds()), side('crown', 'lobby.clubCard', () => actions.club()), side('shop', 'tab.shop', () => actions.shop()), side('event', 'lobby.event', () => actions.event()), side('arena', 'arena.title', () => actions.arena()));
     this.rightCol.push(side('calendar', 'lobby.daily', () => actions.calendar()), side('video', 'lobby.watch', () => actions.watch()), side('news', 'lobby.news', () => actions.news()), side('league', 'lobby.ranking', () => actions.ranking()));
 
-    // Mode cards: practice vs bot (big), local 2P and event (small).
-    this.modeCard = this.makeModeCard(() => actions.bot(this.difficulty));
-    this.diffBtn = textButton(this.group, this.modeCard.face, '', 200, 58, Tones.amber, () => this.cycleDifficulty());
-    this.diffBtn.node.setPosition(CARD_W / 2 - 124, -CARD_H / 2 + 52);
-    this.updateDifficulty();
-    this.smallCards.push(this.makeSmallCard('friends', t('team.title'), () => actions.local()));
+    // Mode cards: online 2v2 (big), playing with friends and the season (small).
+    this.modeCard = this.makeModeCard(() => actions.doubles());
+    this.smallCards.push(this.makeSmallCard('friends', t('lobby.friends'), () => actions.local()));
     this.smallCards.push(this.makeSmallCard('pass', t('lobby.season'), () => actions.season()));
 
     // Bottom-left: win streak strip + PLAY.
@@ -219,20 +215,25 @@ export class HomeScreen extends Screen {
       art.close();
     }
     art.fill();
-    for (const [x, look, face] of [
-      [-200, Looks[0], 1],
-      [-20, Looks[1], -1],
+    // Two teams of two heads (back heads smaller, behind).
+    for (const [x, y, s, look, face] of [
+      [-262, 52, 1.55, Looks[2], 1],
+      [-112, 52, 1.55, Looks[3], -1],
+      [-215, 18, 1.9, Looks[0], 1],
+      [-30, 18, 1.9, Looks[1], -1],
     ] as const) {
       const h = makeNode('Head', b.face);
-      h.setPosition(x, 30);
-      h.setScale(2.3, 2.3);
+      h.setPosition(x, y);
+      h.setScale(s, s);
       makeHead(h, look, face);
     }
-    const vs = caption(b.face, 'VS', 84, 160, Kit.amber);
-    vs.node.setPosition(-110, -40);
+    const vs = caption(b.face, 'VS', 76, 150, Kit.amber);
+    vs.node.setPosition(-122, -62);
     vs.node.angle = 8;
-    const title = caption(b.face, t('menu.vsBot').toLocaleUpperCase(), 50, 250);
-    title.node.setPosition(CARD_W / 2 - 150, 50);
+    const big = caption(b.face, '2V2', 96, 250, Kit.amber);
+    big.node.setPosition(CARD_W / 2 - 150, 70);
+    const title = caption(b.face, t('lobby.teamMatch').toLocaleUpperCase(), 40, 250);
+    title.node.setPosition(CARD_W / 2 - 150, -10);
     return b;
   }
 
@@ -243,16 +244,6 @@ export class HomeScreen extends Screen {
     const c = caption(b.face, label.toLocaleUpperCase(), 34, w - 140);
     c.node.setPosition(52, 0);
     return b;
-  }
-
-  private cycleDifficulty(): void {
-    this.difficulty = this.difficulty === 'easy' ? 'normal' : this.difficulty === 'normal' ? 'hard' : 'easy';
-    this.updateDifficulty();
-    popIn(this.diffBtn.node, 0, 0.85);
-  }
-
-  private updateDifficulty(): void {
-    this.diffBtn.label.string = t(`diff.${this.difficulty}`).toLocaleUpperCase();
   }
 
   private showToast(msg: string): void {

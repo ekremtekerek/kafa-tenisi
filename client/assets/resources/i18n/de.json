@@ -331,5 +331,7 @@
   "emote.comeon": "Na komm!",
   "emote.gg": "Gutes Spiel!",
   "emote.mute": "Gegnernachrichten ausblenden",
-  "emote.unmute": "Gegnernachrichten zeigen"
+  "emote.unmute": "Gegnernachrichten zeigen",
+  "lobby.friends": "Mit Freunden",
+  "lobby.teamMatch": "Teamspiel"
 }

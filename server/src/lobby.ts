@@ -2,6 +2,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import type { BoardPeriod, CardMsg, MatchMode, Pings, PlayerCard, Region, RoomKind, ServerMsg } from '../../client/assets/scripts/net/protocol';
 import type { Ranking } from './ranking';
 import { signTicket } from './ticket';
+import { fakeCard, rng } from '../../client/assets/scripts/net/fakes';
 
 /**
  * Central server: matchmaking (1v1, 2v2, private rooms), region choice and
@@ -15,8 +16,14 @@ import { signTicket } from './ticket';
  * hours.
  */
 
-export const WIDEN_MS = 15_000;
-export const ANY_MS = 40_000;
+export const WIDEN_MS = 5_000;
+export const ANY_MS = 9_000;
+/** Nobody found within this (random) wait: a filler match against computer players. */
+export const BOT_AFTER_MS: [number, number] = [8_000, 13_000];
+/** A filler match shorter than this cannot be won (a 2-minute match; 7 points take longer). */
+export const MIN_BOT_MATCH_MS = 25_000;
+/** A filler match never reported is lost after this. */
+const BOT_REPORT_MS = 15 * 60_000;
 export const WIDE_MAX_PING = 220;
 /** A ticket must be used within this long. */
 const TICKET_MS = 60_000;
@@ -49,6 +56,8 @@ export interface CentralMatch {
   rated: boolean;
   desynced: boolean;
   ended: boolean;
+  /** Filler match: the human's seat and when it began (everyone else is a computer player). */
+  bot?: { seat: number; at: number };
 }
 
 export interface Room {
@@ -63,12 +72,15 @@ export interface Room {
 interface Waiting {
   readonly players: LobbyPlayer[];
   readonly since: number;
+  /** When a filler match starts if no people were found (Infinity = never). */
+  readonly botAt: number;
 }
 
 export interface LobbyStats {
   queued: number;
   rooms: number;
   assigned: number;
+  bots: number;
 }
 
 export interface LobbyOptions {
@@ -77,6 +89,10 @@ export interface LobbyOptions {
   ranking: Ranking;
   log: (m: string) => void;
   clock?: () => number;
+  /** Filler matches after a random wait in this range (ms); null = people only. */
+  botAfter?: [number, number] | null;
+  /** Shortest filler match that counts (tests shorten it). */
+  minBotMatchMs?: number;
 }
 
 const ROOM_SIZE: Record<RoomKind, number> = { party: 2, friendly: 4 };
@@ -85,7 +101,11 @@ const NO_PING = 9999;
 export function createLobby(opts: LobbyOptions) {
   const { regions, secret, ranking, log } = opts;
   const clock = opts.clock ?? Date.now;
-  const stats: LobbyStats = { queued: 0, rooms: 0, assigned: 0 };
+  const botAfter = opts.botAfter === undefined ? BOT_AFTER_MS : opts.botAfter;
+  const botAt = (now: number) => (botAfter ? now + botAfter[0] + Math.random() * (botAfter[1] - botAfter[0]) : Infinity);
+  /** Recent results per ranking id ('W'/'L', newest last): filler opponents adapt to them. */
+  const recent = new Map<string, string>();
+  const stats: LobbyStats = { queued: 0, rooms: 0, assigned: 0, bots: 0 };
   const byId = new Map<string, CentralMatch>();
   const rooms = new Map<string, Room>();
   let waiting1v1: Waiting[] = [];
@@ -148,6 +168,8 @@ export function createLobby(opts: LobbyOptions) {
   /** Rates a match once (winners/losers by team), then tells everyone still online their trophies. */
   const rate = (m: CentralMatch, win: string[], lose: string[], skip?: LobbyPlayer) => {
     m.rated = true;
+    for (const [ids, r] of [[win, 'W'], [lose, 'L']] as const) for (const id of ids) recent.set(id, ((recent.get(id) ?? '') + r).slice(-5));
+    if (recent.size > 100_000) recent.clear();
     const now = ranking.record(win, lose);
     for (const p of m.players) if (p !== skip && p.id && now.has(p.id) && p.isOpen()) p.send({ t: 'rated', trophies: now.get(p.id)! });
   };
@@ -156,6 +178,7 @@ export function createLobby(opts: LobbyOptions) {
   const onResult = (p: LobbyPlayer, matchId: string, winner: unknown) => {
     const m = byId.get(matchId);
     if (!m || (winner !== 0 && winner !== 1)) return;
+    if (m.bot) return botResult(m, p, winner);
     const seat = m.players.indexOf(p);
     if (seat < 0 || m.reports.has(seat)) return;
     m.reports.set(seat, winner);
@@ -170,6 +193,62 @@ export function createLobby(opts: LobbyOptions) {
       rate(m, w, l);
       log(`match ${m.id} rated: team ${winner} won`);
     }
+  };
+
+  // ------------------------------------------------------------ filler matches
+
+  /** Bot skill 0..100 for this player: grows with trophies, eases off after losses, hardens after wins. */
+  const skillFor = (p: LobbyPlayer) => {
+    const tr = p.card.trophies;
+    const form = p.id ? (recent.get(p.id) ?? '') : '';
+    if (tr === 0 && !form) return 15; // the very first match should feel good
+    let s = 25 + Math.min(55, Math.sqrt(tr) * 1.6);
+    if (form.endsWith('LL')) s -= 15;
+    if (form.endsWith('LLL')) s -= 10;
+    if (form.endsWith('WWW')) s += 12;
+    s += (Math.random() - 0.5) * 16;
+    return Math.round(Math.max(8, Math.min(92, s)));
+  };
+
+  const startBotMatch = (mode: MatchMode, p: LobbyPlayer) => {
+    const n = mode === '2v2' ? 4 : 2;
+    const seat = randomInt(n);
+    const seed = randomInt(0x7fffffff);
+    const r = rng(seed ^ 0x5bd1e995);
+    const players = Array.from({ length: n }, (_, s) => (s === seat ? p.card : fakeCard(p.card, r)));
+    const m: CentralMatch = { id: randomBytes(6).toString('hex'), mode, friendly: false, region: '', players: [p], ids: [p.id], reports: new Map(), rated: false, desynced: false, ended: false, bot: { seat, at: clock() } };
+    byId.set(m.id, m);
+    p.match = m;
+    stats.bots++;
+    // Never reported (app killed mid-match): counted as a loss, like leaving.
+    setTimeout(() => {
+      if (!m.rated && m.ids[0]) rate(m, [], [m.ids[0]]);
+      finish(m);
+      byId.delete(m.id);
+    }, BOT_REPORT_MS).unref?.();
+    const skill = skillFor(p);
+    p.send({ t: 'bot', matchId: m.id, seat, seed, mode, players, skill });
+    log(`match ${m.id} (${mode}) filler, skill ${skill}`);
+  };
+
+  /** The human's own report decides a filler match (it cannot end before MIN_BOT_MATCH_MS). */
+  const botResult = (m: CentralMatch, p: LobbyPlayer, winner: number) => {
+    const id = m.ids[0];
+    if (m.rated || (p !== m.players[0] && (!p.id || p.id !== id))) return;
+    if (clock() - m.bot!.at < (opts.minBotMatchMs ?? MIN_BOT_MATCH_MS)) return;
+    const won = winner === (m.bot!.seat & 1);
+    if (id) rate(m, won ? [id] : [], won ? [] : [id]);
+    else m.rated = true;
+    finish(m);
+  };
+
+  /** Quitting a filler match before its end is a loss, as against people. */
+  const quitBot = (p: LobbyPlayer) => {
+    const m = p.match;
+    if (!m?.bot || m.rated) return;
+    if (m.ids[0]) rate(m, [], [m.ids[0]]);
+    else m.rated = true;
+    finish(m);
   };
 
   /** From the relay. */
@@ -288,7 +367,7 @@ export function createLobby(opts: LobbyOptions) {
   };
 
   const queue1v1 = (p: LobbyPlayer) => {
-    if (!waiting1v1.some((w) => w.players[0] === p)) waiting1v1.push({ players: [p], since: clock() });
+    if (!waiting1v1.some((w) => w.players[0] === p)) waiting1v1.push({ players: [p], since: clock(), botAt: botAt(clock()) });
     p.send({ t: 'queued' });
     match1v1();
     recount();
@@ -296,7 +375,8 @@ export function createLobby(opts: LobbyOptions) {
 
   const queue2v2 = (unit: LobbyPlayer[]) => {
     if (waiting2v2.some((u) => u.players.some((p) => unit.includes(p)))) return;
-    waiting2v2.push({ players: unit, since: clock() });
+    // Parties (two friends) wait for people: their bots could not run on two phones at once.
+    waiting2v2.push({ players: unit, since: clock(), botAt: unit.length === 1 ? botAt(clock()) : Infinity });
     for (const p of unit) p.send({ t: 'queued' });
     match2v2();
     recount();
@@ -316,6 +396,15 @@ export function createLobby(opts: LobbyOptions) {
   const tick = () => {
     if (waiting1v1.length > 1) match1v1();
     if (waiting2v2.length > 1) match2v2();
+    const now = clock();
+    for (const w of waiting1v1.filter((x) => now >= x.botAt && usable(x))) {
+      waiting1v1 = waiting1v1.filter((x) => x !== w);
+      startBotMatch('1v1', w.players[0]);
+    }
+    for (const w of waiting2v2.filter((x) => now >= x.botAt && usable(x))) {
+      waiting2v2 = waiting2v2.filter((x) => x !== w);
+      startBotMatch('2v2', w.players[0]);
+    }
     recount();
   };
   const timer = setInterval(tick, 2000);
@@ -447,7 +536,8 @@ export function createLobby(opts: LobbyOptions) {
         startRoom(p);
         break;
       case 'leave':
-        // The relay decides forfeits; here the player only stops waiting.
+        // The relay decides forfeits of matches against people; filler matches are decided here.
+        quitBot(p);
         p.match = null;
         leaveQueues(p);
         leaveRoom(p);

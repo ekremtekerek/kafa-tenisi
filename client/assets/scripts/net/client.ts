@@ -29,6 +29,8 @@ export interface NetHandlers {
   onStart?(seat: number, seed: number, matchId: string, opponent: PlayerCard, mode: MatchMode, players: PlayerCard[], friendly: boolean): void;
   onRemoteInput?(tick: number, input: number, seat: number): void;
   onOpponentLeft?(): void;
+  /** A filler match against computer players (see protocol 'bot'). */
+  onBot?(m: { matchId: string; seat: number; seed: number; mode: MatchMode; players: PlayerCard[]; skill: number }): void;
   /** Quick chat from another player. */
   onEmote?(seat: number, e: number): void;
   /** 2v2: someone left (the match is over). */
@@ -184,6 +186,10 @@ export class NetClient {
     if (ws && ws.readyState === WebSocket.OPEN) ws.send(encodeChecksum(this.sumBuf, tick, hash));
   }
 
+  isOpen(): boolean {
+    return !!this.ws && this.ws.readyState === WebSocket.OPEN;
+  }
+
   private sendJson(m: ClientMsg): void {
     const ws = this.ws;
     if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));
@@ -226,6 +232,9 @@ export class NetClient {
         break;
       case 'emote':
         this.handlers.onEmote?.(m.seat, m.e);
+        break;
+      case 'bot':
+        this.handlers.onBot?.(m);
         break;
       case 'opponentLeft':
         this.handlers.onOpponentLeft?.();

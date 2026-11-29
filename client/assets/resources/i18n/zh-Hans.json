@@ -331,5 +331,7 @@
   "emote.comeon": "来吧！",
   "emote.gg": "打得好！",
   "emote.mute": "隐藏对手消息",
-  "emote.unmute": "显示对手消息"
+  "emote.unmute": "显示对手消息",
+  "lobby.friends": "和好友一起",
+  "lobby.teamMatch": "团队赛"
 }

@@ -331,5 +331,7 @@
   "emote.comeon": "さあ来い！",
   "emote.gg": "ナイスゲーム！",
   "emote.mute": "相手のメッセージを隠す",
-  "emote.unmute": "相手のメッセージを表示"
+  "emote.unmute": "相手のメッセージを表示",
+  "lobby.friends": "フレンドと",
+  "lobby.teamMatch": "チーム戦"
 }

@@ -331,5 +331,7 @@
   "emote.comeon": "¡Vamos!",
   "emote.gg": "¡Buen partido!",
   "emote.mute": "Ocultar mensajes del rival",
-  "emote.unmute": "Mostrar mensajes del rival"
+  "emote.unmute": "Mostrar mensajes del rival",
+  "lobby.friends": "Con amigos",
+  "lobby.teamMatch": "Partido por equipos"
 }

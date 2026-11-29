@@ -331,5 +331,7 @@
   "emote.comeon": "Hadi bakalım!",
   "emote.gg": "İyi maçtı!",
   "emote.mute": "Rakip mesajlarını gizle",
-  "emote.unmute": "Rakip mesajlarını göster"
+  "emote.unmute": "Rakip mesajlarını göster",
+  "lobby.friends": "Arkadaşlarla",
+  "lobby.teamMatch": "Takım Maçı"
 }

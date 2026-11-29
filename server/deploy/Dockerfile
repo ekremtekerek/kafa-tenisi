@@ -4,7 +4,7 @@ WORKDIR /app
 COPY server/package.json server/
 RUN cd server && npm install --omit=dev --no-audit --no-fund
 COPY tools/ts-resolve.mjs tools/
-COPY client/assets/scripts/net/protocol.ts client/assets/scripts/net/
+COPY client/assets/scripts/net/protocol.ts client/assets/scripts/net/fakes.ts client/assets/scripts/net/
 COPY server/src server/src
 WORKDIR /app/server
 ENV NODE_ENV=production PORT=3720

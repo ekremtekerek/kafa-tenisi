@@ -135,6 +135,12 @@ export type ServerMsg =
   /** seat 0..3; players[seat] = that seat's card; opponent = seat ^ 1 (the 1v1 opponent). */
   | { t: 'start'; seat: number; seed: number; matchId: string; mode: MatchMode; friendly?: boolean; players: PlayerCard[]; opponent: PlayerCard }
   | { t: 'opponentLeft' }
+  /**
+   * Matchmaking found nobody in time: a match against computer players, run on
+   * this phone, shown like any match (cards look like players). Rated by the
+   * player's own report.
+   */
+  | { t: 'bot'; matchId: string; seat: number; seed: number; mode: MatchMode; players: PlayerCard[]; skill: number }
   /** Quick chat from the player in `seat`. */
   | { t: 'emote'; seat: number; e: number }
   /** 2v2: a player left, the match is over (seat tells which team lost one). */

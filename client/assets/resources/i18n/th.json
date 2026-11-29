@@ -331,5 +331,7 @@
   "emote.comeon": "มาเลย!",
   "emote.gg": "เกมดีมาก!",
   "emote.mute": "ซ่อนข้อความคู่แข่ง",
-  "emote.unmute": "แสดงข้อความคู่แข่ง"
+  "emote.unmute": "แสดงข้อความคู่แข่ง",
+  "lobby.friends": "เล่นกับเพื่อน",
+  "lobby.teamMatch": "แมตช์ทีม"
 }

@@ -331,5 +331,7 @@
   "emote.comeon": "Dawaj!",
   "emote.gg": "Dobry mecz!",
   "emote.mute": "Ukryj wiadomości rywala",
-  "emote.unmute": "Pokaż wiadomości rywala"
+  "emote.unmute": "Pokaż wiadomości rywala",
+  "lobby.friends": "Ze znajomymi",
+  "lobby.teamMatch": "Mecz drużynowy"
 }

@@ -331,5 +331,7 @@
   "emote.comeon": "Forza!",
   "emote.gg": "Bella partita!",
   "emote.mute": "Nascondi i messaggi dell'avversario",
-  "emote.unmute": "Mostra i messaggi dell'avversario"
+  "emote.unmute": "Mostra i messaggi dell'avversario",
+  "lobby.friends": "Con gli amici",
+  "lobby.teamMatch": "Partita a squadre"
 }

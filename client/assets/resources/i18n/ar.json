@@ -331,5 +331,7 @@
   "emote.comeon": "هيا!",
   "emote.gg": "مباراة جيدة!",
   "emote.mute": "إخفاء رسائل الخصم",
-  "emote.unmute": "إظهار رسائل الخصم"
+  "emote.unmute": "إظهار رسائل الخصم",
+  "lobby.friends": "مع الأصدقاء",
+  "lobby.teamMatch": "مباراة فرق"
 }

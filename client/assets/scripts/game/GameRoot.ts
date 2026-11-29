@@ -79,6 +79,7 @@ import { SearchScreen } from './ui/SearchScreen';
 import { Kit, caption, roundButton } from './ui/kit';
 import { EmotePanel } from './ui/EmotePanel';
 import { botAnswers, botReactsToPoint, emoteText, isEmoji } from './emotes';
+import { fakeCard, rng } from '../net/fakes';
 import { Ads } from './ads';
 import { Store } from '../platform/store';
 import { ClubPopup, NoAdsPopup } from './ui/OfferPopups';
@@ -130,6 +131,8 @@ export class GameRoot extends Component {
   private paused = false;
   private mode: Mode = 'bot';
   private difficulty: Difficulty = 'normal';
+  /** Name shown for an arena opponent. */
+  private oppName = '';
   private bot: Bot | null = null;
   /** 2v2 offline: bots for players 2 (your mate) and 3; `bot` plays player 1. */
   private mates: Bot[] = [];
@@ -323,10 +326,7 @@ export class GameRoot extends Component {
 
     this.home = new HomeScreen(root, {
       online: () => this.startOnline(),
-      bot: (d) => {
-        this.difficulty = d;
-        this.startOffline('bot');
-      },
+      doubles: () => this.startOnline('2v2'),
       local: () => this.openPop('team'),
       characters: () => {
         this.home.hide();
@@ -418,8 +418,6 @@ export class GameRoot extends Component {
         ),
       team: () =>
         new TeamPopup(root, host, {
-          bots: () => this.startOffline('bot', true),
-          random: () => this.startOnline('2v2'),
           party: () => this.openRoom('party'),
           friendly: () => this.openRoom('friendly'),
           local: () => this.startOffline('local'),
@@ -691,7 +689,11 @@ export class GameRoot extends Component {
       this.matchView.setMarker(0, t('online.you'));
       this.offlineSides = [`${p.name} + ${capital(ROSTER[mateLook].id)}`, `${capital(ROSTER[other].id)} + ${capital(ROSTER[opp2Look].id)}`];
       this.board.setPlayers(this.offlineSides[0], p.look, this.offlineSides[1], other);
-    } else if (mode === 'bot') this.board.setPlayers(p.name, p.look, t(`diff.${this.difficulty}`), other);
+    } else if (mode === 'bot') {
+      // Arena opponents look like players too.
+      this.oppName = fakeCard(this.myCard(), rng(seed)).name;
+      this.board.setPlayers(p.name, p.look, this.oppName, other);
+    }
     else this.board.setPlayers('1', 0, '2', 1);
     this.running = true;
     this.paused = false;
@@ -1107,7 +1109,7 @@ export class GameRoot extends Component {
       .join(', ');
     const streakText = streakPrize ? `${t('streak.title', { n: daily(this.profile).streakWins })}: ${prizeLook(streakPrize).text}` : '';
     const myName = this.profile.name;
-    const oppName = this.online ? this.online.opponent.name : mode === 'bot' ? t(`diff.${this.difficulty}`) : '2';
+    const oppName = this.online ? this.online.opponent.name : mode === 'bot' ? this.oppName : '2';
     const seat = this.myTeam();
     const me = this.profile.look;
     const opp = this.online ? this.oppLook(this.online.opponent) : 1;

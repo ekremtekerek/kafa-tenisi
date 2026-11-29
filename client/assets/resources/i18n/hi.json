@@ -331,5 +331,7 @@
   "emote.comeon": "चलो!",
   "emote.gg": "अच्छा खेल!",
   "emote.mute": "विरोधी के संदेश छिपाएँ",
-  "emote.unmute": "विरोधी के संदेश दिखाएँ"
+  "emote.unmute": "विरोधी के संदेश दिखाएँ",
+  "lobby.friends": "दोस्तों के साथ",
+  "lobby.teamMatch": "टीम मैच"
 }

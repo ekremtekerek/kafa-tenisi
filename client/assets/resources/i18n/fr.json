@@ -331,5 +331,7 @@
   "emote.comeon": "Allez !",
   "emote.gg": "Bien joué !",
   "emote.mute": "Masquer les messages adverses",
-  "emote.unmute": "Afficher les messages adverses"
+  "emote.unmute": "Afficher les messages adverses",
+  "lobby.friends": "Entre amis",
+  "lobby.teamMatch": "Match en équipe"
 }

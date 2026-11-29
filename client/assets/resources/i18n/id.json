@@ -331,5 +331,7 @@
   "emote.comeon": "Ayo!",
   "emote.gg": "Permainan bagus!",
   "emote.mute": "Sembunyikan pesan lawan",
-  "emote.unmute": "Tampilkan pesan lawan"
+  "emote.unmute": "Tampilkan pesan lawan",
+  "lobby.friends": "Bersama Teman",
+  "lobby.teamMatch": "Laga Tim"
 }

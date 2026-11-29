@@ -331,5 +331,7 @@
   "emote.comeon": "Kom op!",
   "emote.gg": "Goed gespeeld!",
   "emote.mute": "Berichten van tegenstander verbergen",
-  "emote.unmute": "Berichten van tegenstander tonen"
+  "emote.unmute": "Berichten van tegenstander tonen",
+  "lobby.friends": "Met vrienden",
+  "lobby.teamMatch": "Teamwedstrijd"
 }
