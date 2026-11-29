@@ -68,6 +68,7 @@ export class Ranking {
     // Resident computer players: bot = the trophy level they hover around (0 = a person).
     const cols = this.db.prepare('PRAGMA table_info(players)').all() as { name: string }[];
     if (!cols.some((c) => c.name === 'bot')) this.db.exec('ALTER TABLE players ADD COLUMN bot INTEGER NOT NULL DEFAULT 0');
+    if (!cols.some((c) => c.name === 'games')) this.db.exec('ALTER TABLE players ADD COLUMN games INTEGER NOT NULL DEFAULT 0');
   }
 
   // ------------------------------------------------------------ resident bots
@@ -138,6 +139,11 @@ export class Ranking {
     return row.trophies;
   }
 
+  /** Rated matches a player has played (0 for unknown ids). */
+  games(id: string): number {
+    return (this.db.prepare('SELECT games FROM players WHERE id = ?').get(id) as { games: number } | undefined)?.games ?? 0;
+  }
+
   /** A rated result: winners and losers by player id. Returns new trophies per id. */
   record(winners: string[], losers: string[]): Map<string, number> {
     const now = this.clock();
@@ -145,7 +151,7 @@ export class Ranking {
     const out = new Map<string, number>();
     const apply = (id: string, won: boolean) => {
       const d = won ? WIN_POINTS : LOSS_POINTS;
-      this.db.prepare('UPDATE players SET trophies = MAX(0, trophies + ?), wins = wins + ?, updated = ? WHERE id = ?').run(d, won ? 1 : 0, now, id);
+      this.db.prepare('UPDATE players SET trophies = MAX(0, trophies + ?), wins = wins + ?, games = games + 1, updated = ? WHERE id = ?').run(d, won ? 1 : 0, now, id);
       for (const period of periods) {
         this.db
           .prepare('INSERT INTO scores (period, id, points, wins) VALUES (?, ?, MAX(0, ?), ?) ON CONFLICT(period, id) DO UPDATE SET points = MAX(0, points + ?), wins = wins + ?')

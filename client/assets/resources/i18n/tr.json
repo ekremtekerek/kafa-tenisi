@@ -333,5 +333,15 @@
   "emote.mute": "Rakip mesajlarını gizle",
   "emote.unmute": "Rakip mesajlarını göster",
   "lobby.friends": "Arkadaşlarla",
-  "lobby.teamMatch": "Takım Maçı"
+  "lobby.teamMatch": "Takım Maçı",
+  "tut.coach": "Antrenör",
+  "tut.skip": "Geç",
+  "tut.move": "Soldaki oklarla sağa sola koş",
+  "tut.jump": "Yeşil tuşla zıpla",
+  "tut.kick": "Top gelince kırmızı tuşla sert vur",
+  "tut.lob": "Şimdi sarı tuşla lob at",
+  "tut.play": "Harika! Şimdi 3 sayı yap, maçı kazan!",
+  "tut.great": "Harika!",
+  "tut.won": "Tebrikler, ilk galibiyetin! Artık hazırsın",
+  "tut.lost": "İyi deneme! Artık gerçek maçlara hazırsın"
 }

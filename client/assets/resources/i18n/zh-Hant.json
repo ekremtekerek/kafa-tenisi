@@ -333,5 +333,15 @@
   "emote.mute": "隱藏對手訊息",
   "emote.unmute": "顯示對手訊息",
   "lobby.friends": "和好友一起",
-  "lobby.teamMatch": "團隊賽"
+  "lobby.teamMatch": "團隊賽",
+  "tut.coach": "教練",
+  "tut.skip": "跳過",
+  "tut.move": "用箭頭左右跑動",
+  "tut.jump": "按綠色按鈕跳躍",
+  "tut.kick": "球來時按紅色按鈕扣殺",
+  "tut.lob": "現在按黃色按鈕挑高球",
+  "tut.play": "太棒了！拿下3分贏得比賽！",
+  "tut.great": "太棒了！",
+  "tut.won": "恭喜首勝！你準備好了",
+  "tut.lost": "不錯的嘗試！你可以去打正式比賽了"
 }

@@ -24,6 +24,7 @@ const server = await startServer(port, (m) => console.log(new Date().toISOString
   centralUrl: env.CENTRAL_URL,
   dbFile: env.DB_FILE ?? 'kafa-tenisi.db',
   residentBots: Number(env.RESIDENT_BOTS ?? 12),
+  newbies: env.NEWBIES !== '0',
 });
 console.log(`Kafa Tenisi server (${role}) on :${server.port}`);
 setInterval(() => {

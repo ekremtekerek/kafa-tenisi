@@ -333,5 +333,15 @@
   "emote.mute": "Nascondi i messaggi dell'avversario",
   "emote.unmute": "Mostra i messaggi dell'avversario",
   "lobby.friends": "Con gli amici",
-  "lobby.teamMatch": "Partita a squadre"
+  "lobby.teamMatch": "Partita a squadre",
+  "tut.coach": "Allenatore",
+  "tut.skip": "Salta",
+  "tut.move": "Corri a destra e sinistra con le frecce",
+  "tut.jump": "Salta con il tasto verde",
+  "tut.kick": "Quando arriva la palla, colpisci con il tasto rosso",
+  "tut.lob": "Ora un pallonetto con il tasto giallo",
+  "tut.play": "Ottimo! Ora fai 3 punti e vinci!",
+  "tut.great": "Ottimo!",
+  "tut.won": "Complimenti, prima vittoria! Sei pronto",
+  "tut.lost": "Bel tentativo! Sei pronto per le partite vere"
 }

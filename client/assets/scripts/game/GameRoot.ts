@@ -25,7 +25,7 @@ import { serverUrl } from '../net/config';
 import { OnlineMatch, type OnlineStatus } from '../net/online';
 import type { PlayerCard } from '../net/protocol';
 import { Bot, BotLevels } from '../sim/bot';
-import { READY_TICKS, TICK_RATE } from '../sim/constants';
+import { FP, READY_TICKS, TICK_RATE } from '../sim/constants';
 import { In } from '../sim/input';
 import { resetMatch, step } from '../sim/match';
 import { BASE_STATS, ROSTER, statsFor, withBonus } from '../sim/roster';
@@ -34,6 +34,8 @@ import {
   Phase,
   Reason,
   S_EVENTS,
+  S_LAST_TOUCHER,
+  P_X,
   S_GOLDEN,
   S_PHASE,
   S_PHASE_TIMER,
@@ -80,6 +82,8 @@ import { Kit, caption, roundButton } from './ui/kit';
 import { EmotePanel } from './ui/EmotePanel';
 import { botAnswers, botReactsToPoint, emoteText, isEmoji } from './emotes';
 import { fakeCard, rng } from '../net/fakes';
+import { Tutorial } from './Tutorial';
+import { levelFor } from '../net/ghost';
 import { Ads } from './ads';
 import { Store } from '../platform/store';
 import { ClubPopup, NoAdsPopup } from './ui/OfferPopups';
@@ -133,6 +137,12 @@ export class GameRoot extends Component {
   private difficulty: Difficulty = 'normal';
   /** Name shown for an arena opponent. */
   private oppName = '';
+  /** First-run training match (null otherwise). */
+  private tutorial: Tutorial | null = null;
+  private tutStartX = 0;
+  private tutLastBtn = 0;
+  /** Restarts the training match for real once the controls are learnt. */
+  private tutRestart: (() => void) | null = null;
   private bot: Bot | null = null;
   /** 2v2 offline: bots for players 2 (your mate) and 3; `bot` plays player 1. */
   private mates: Bot[] = [];
@@ -289,7 +299,9 @@ export class GameRoot extends Component {
     this.build();
     this.bindInput();
     game.on(Game.EVENT_HIDE, this.onAppHide, this);
-    this.goHome();
+    // First run: a guided training match before the lobby.
+    if (this.profile.tutorialDone) this.goHome();
+    else this.startTutorial();
     this.ready = true;
     // The loading screen stays on top until the bar is full, then fades out.
     loading.root.setSiblingIndex(this.node.children.length - 1);
@@ -503,7 +515,7 @@ export class GameRoot extends Component {
     const pauseX = rtl ? f.right - 44 : f.left + 44;
     const x = isShown(this.pauseBtn) ? pauseX + (rtl ? -100 : 100) : pauseX;
     this.chatBtn.setPosition(x, f.top - 56);
-    setShown(this.chatBtn, this.running && this.mode !== 'local');
+    setShown(this.chatBtn, this.running && this.mode !== 'local' && !this.tutorial);
   }
 
   private toggleEmotes(): void {
@@ -591,6 +603,7 @@ export class GameRoot extends Component {
   }
 
   private goHome(): void {
+    if (this.tutorial) this.endTutorial(false);
     void this.checkPrizes();
     this.closeOnline();
     this.running = false;
@@ -635,14 +648,74 @@ export class GameRoot extends Component {
     this.matchView.layout(this.visW, this.visH);
   }
 
-  private startOffline(mode: 'bot' | 'local', doubles = false): void {
+  /** The coach's training match: one control at a time, then a short match to 3. */
+  private startTutorial(): void {
+    this.arenaTier = -1;
+    this.startOffline('bot', false, true);
+    const tut = new Tutorial(this.hud, () => this.endTutorial(true));
+    this.tutorial = tut;
+    const f = this.frame();
+    tut.layout(f.top, f.right);
+    tut.show();
+    this.tutStartX = this.state[playerBase(0) + P_X];
+    this.tutLastBtn = 0;
+    setShown(this.chatBtn, false);
+  }
+
+  /** Training over (skipped, or its match ended): never shown again. */
+  private endTutorial(goHome: boolean): void {
+    this.profile.tutorialDone = true;
+    saveProfile(this.profile);
+    this.tutorial?.root.destroy();
+    this.tutorial = null;
+    this.tutRestart = null;
+    if (goHome) this.goHome();
+  }
+
+  /** Training: checks whether the player has done what the coach asked. */
+  private tutorialTick(events: number): void {
+    const tut = this.tutorial;
+    if (!tut) return;
+    const inp = this.touch.input(0) | this.keys[0];
+    if (inp & In.KICK) this.tutLastBtn = In.KICK;
+    else if (inp & In.LOB) this.tutLastBtn = In.LOB;
+    const mine = (events & Ev.KICK_HIT) !== 0 && this.cur[S_LAST_TOUCHER] === 0;
+    // Practice does not count: the score stays 0-0 until the real match.
+    if (tut.current !== 'play') {
+      this.cur[S_SCORE_A] = 0;
+      this.cur[S_SCORE_B] = 0;
+      this.message.string = ''; // the coach does the talking
+    }
+    let done = false;
+    switch (tut.current) {
+      case 'move':
+        done = Math.abs(this.cur[playerBase(0) + P_X] - this.tutStartX) > 160 * FP;
+        break;
+      case 'jump':
+        done = (events & Ev.JUMP) !== 0;
+        break;
+      case 'kick':
+        done = mine && this.tutLastBtn === In.KICK;
+        break;
+      case 'lob':
+        done = mine && this.tutLastBtn === In.LOB;
+        break;
+    }
+    if (!done) return;
+    this.audio.play('reward', 0.7);
+    tut.next();
+    // Controls learnt: the real (short) match starts from 0-0.
+    if (tut.current === 'play') this.scheduleOnce(() => this.tutRestart?.(), 0.9);
+  }
+
+  private startOffline(mode: 'bot' | 'local', doubles = false, tutorial = false): void {
     this.closeOnline();
     this.mode = mode;
     this.doubles = doubles && mode === 'bot';
     this.useView(this.doubles ? 4 : 2);
     this.hideAll();
     const seed = (Date.now() & 0x7fffffff) | 1;
-    this.bot = mode === 'bot' ? new Bot(1, BotLevels[this.difficulty], seed) : null;
+    this.bot = mode === 'bot' ? new Bot(1, tutorial ? levelFor(0) : BotLevels[this.difficulty], seed) : null;
     // Mate and second opponent: same bot level as the first opponent.
     this.mates = this.doubles ? [new Bot(2, BotLevels[this.difficulty], seed ^ 0x5bd1e995), new Bot(3, BotLevels[this.difficulty], seed ^ 0x2545f491)] : [];
     this.cur = this.state;
@@ -655,10 +728,11 @@ export class GameRoot extends Component {
     const sa = mode === 'bot' ? withBonus(statsFor(p.look, myLvl), bonus) : BASE_STATS;
     const sb = mode === 'bot' ? withBonus(statsFor(other, myLvl), bonus) : BASE_STATS;
     // Powers: yours from the inventory, the bot gets two random ones.
-    this.myLoad = mode === 'bot' ? matchLoadout(p) : [0, 0];
+    this.myLoad = mode === 'bot' && !tutorial ? matchLoadout(p) : [0, 0];
     const r = (Date.now() >>> 3) % POWER_IDS.length;
-    const botLoad: [number, number] = mode === 'bot' ? [POWER_IDS[r], POWER_IDS[(r + 1 + ((Date.now() >>> 7) % (POWER_IDS.length - 1))) % POWER_IDS.length]] : [0, 0];
-    const rules = this.arenaTier >= 0 ? { ticks: ARENA_RULES.seconds * TICK_RATE, target: ARENA_RULES.target } : undefined;
+    const botLoad: [number, number] = mode === 'bot' && !tutorial ? [POWER_IDS[r], POWER_IDS[(r + 1 + ((Date.now() >>> 7) % (POWER_IDS.length - 1))) % POWER_IDS.length]] : [0, 0];
+    // Training: practice first (no score limit), then a match to 3.
+    const rules = tutorial ? { ticks: 600 * TICK_RATE, target: 99 } : this.arenaTier >= 0 ? { ticks: ARENA_RULES.seconds * TICK_RATE, target: ARENA_RULES.target } : undefined;
     // 2v2: your mate and the second opponent are two more characters at your level.
     const mateLook = (p.look + 2) % ROSTER.length;
     const opp2Look = (p.look + 3) % ROSTER.length;
@@ -666,6 +740,12 @@ export class GameRoot extends Component {
     const so = withBonus(statsFor(opp2Look, myLvl), bonus);
     const pw2 = (k: number): [number, number] => [POWER_IDS[(r + k) % POWER_IDS.length], POWER_IDS[(r + k + 2) % POWER_IDS.length]];
     resetMatch(this.state, sa, sb, this.myLoad, botLoad, rules, this.doubles ? { stats: [sm, so], loads: [pw2(1), pw2(3)] } : undefined);
+    this.tutRestart = tutorial
+      ? () => {
+          resetMatch(this.state, sa, sb, [0, 0], [0, 0], { ticks: 150 * TICK_RATE, target: 3 });
+          this.prev.set(this.state);
+        }
+      : null;
     this.touch.setPowers(this.myLoad, this.visW, this.visH);
     // Looks: yours from what you wear, the bot picks some at random.
     const rnd = (n: number) => 1 + ((Date.now() >>> (n * 3)) % 3);
@@ -690,8 +770,8 @@ export class GameRoot extends Component {
       this.offlineSides = [`${p.name} + ${capital(ROSTER[mateLook].id)}`, `${capital(ROSTER[other].id)} + ${capital(ROSTER[opp2Look].id)}`];
       this.board.setPlayers(this.offlineSides[0], p.look, this.offlineSides[1], other);
     } else if (mode === 'bot') {
-      // Arena opponents look like players too.
-      this.oppName = fakeCard(this.myCard(), rng(seed)).name;
+      // Arena opponents look like players too; the training match is the coach.
+      this.oppName = tutorial ? t('tut.coach') : fakeCard(this.myCard(), rng(seed)).name;
       this.board.setPlayers(p.name, p.look, this.oppName, other);
     }
     else this.board.setPlayers('1', 0, '2', 1);
@@ -989,7 +1069,8 @@ export class GameRoot extends Component {
           }
         } else {
           const ia = this.touch.input(0) | this.keys[0];
-          const ib = this.bot ? this.bot.think(this.state) : this.touch.input(1) | this.keys[1];
+          const practice = this.tutorial !== null && this.tutorial.current !== 'play';
+          const ib = this.bot ? (practice ? 0 : this.bot.think(this.state)) : this.touch.input(1) | this.keys[1];
           if (this.mates.length) step(this.state, ia, ib, this.mates[0].think(this.state), this.mates[1].think(this.state));
           else step(this.state, ia, ib);
         }
@@ -998,6 +1079,7 @@ export class GameRoot extends Component {
         steps++;
       }
       if (steps === MAX_STEPS_PER_FRAME) this.acc = 0;
+      this.tutorialTick(events);
       this.onEvents(events);
     }
 
@@ -1005,6 +1087,7 @@ export class GameRoot extends Component {
       this.updateShake(dt);
       this.matchView.render(this.prev, this.cur, this.acc / STEP, dt);
     }
+    this.tutorial?.update(dt, (bit) => this.touch.buttonBox(bit));
     if (isShown(this.hud)) {
       this.updateHud();
       this.confetti.update(dt);
@@ -1049,7 +1132,7 @@ export class GameRoot extends Component {
       const pw = this.cur[S_POINT_WINNER];
       if (pw >= 0) this.matchView.celebrate(pw, this.cur);
       // Bots talk back: gloat after scoring, sulk after conceding.
-      if (this.mode === 'bot' && pw >= 0) this.botSays(botReactsToPoint(pw !== this.myTeam()), 0.7 + Math.random() * 0.5);
+      if (this.mode === 'bot' && pw >= 0 && !this.tutorial) this.botSays(botReactsToPoint(pw !== this.myTeam()), 0.7 + Math.random() * 0.5);
       this.confetti.burst(0, this.visH / 2 - 140);
       this.matchView.crowd?.celebrate();
     }
@@ -1084,6 +1167,10 @@ export class GameRoot extends Component {
       reward.coins += extra;
     }
     this.lastReward = { coins: reward?.coins ?? 0, trophies: reward?.trophies ?? 0 };
+    if (this.tutorial) {
+      title = t(won ? 'tut.won' : 'tut.lost');
+      this.endTutorial(false);
+    }
     // Arena: tokens for a win; the title tells the challenge result.
     if (this.arenaTier >= 0) {
       const gained = finishArena(this.profile, this.arenaTier, won);
@@ -1248,6 +1335,7 @@ export class GameRoot extends Component {
         return; // a visible screen owns the touch
       }
     }
+    if (this.tutorial && this.tutorial.group.down(id, p.x, p.y, o)) return;
     if (this.running && !this.paused) {
       const cb = this.chatBtn.position;
       if (isShown(this.chatBtn) && Math.abs(p.x - cb.x) < 56 && Math.abs(p.y - cb.y) < 56) {
@@ -1276,6 +1364,7 @@ export class GameRoot extends Component {
     const id = e.getID() ?? 0;
     const o = this.canvasOrigin();
     for (const s of this.screens) if (s.visible) s.group.up(id, p.x, p.y, o);
+    this.tutorial?.group.up(id, p.x, p.y, o);
     this.touch.onTouchEnd(id);
   }
 

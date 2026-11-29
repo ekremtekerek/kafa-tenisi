@@ -333,5 +333,15 @@
   "emote.mute": "Sembunyikan pesan lawan",
   "emote.unmute": "Tampilkan pesan lawan",
   "lobby.friends": "Bersama Teman",
-  "lobby.teamMatch": "Laga Tim"
+  "lobby.teamMatch": "Laga Tim",
+  "tut.coach": "Pelatih",
+  "tut.skip": "Lewati",
+  "tut.move": "Lari ke kiri dan kanan dengan panah",
+  "tut.jump": "Lompat dengan tombol hijau",
+  "tut.kick": "Saat bola datang, pukul dengan tombol merah",
+  "tut.lob": "Sekarang lob dengan tombol kuning",
+  "tut.play": "Hebat! Cetak 3 poin dan menang!",
+  "tut.great": "Hebat!",
+  "tut.won": "Selamat, kemenangan pertamamu! Kamu siap",
+  "tut.lost": "Usaha bagus! Kamu siap untuk laga sungguhan"
 }

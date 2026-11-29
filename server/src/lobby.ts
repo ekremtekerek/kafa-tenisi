@@ -24,6 +24,9 @@ export const BOT_AFTER_MS: [number, number] = [8_000, 13_000];
 export const MIN_BOT_MATCH_MS = 25_000;
 /** A filler match never reported is lost after this. */
 const BOT_REPORT_MS = 15 * 60_000;
+/** A new player's first matches are against gentle computer opponents, found quickly. */
+export const NEWBIE_GAMES = 5;
+const NEWBIE_WAIT_MS: [number, number] = [3_000, 6_000];
 /** Chance that a filler opponent is one of the resident bots from the boards. */
 const RESIDENT_CHANCE = 0.35;
 export const WIDE_MAX_PING = 220;
@@ -78,6 +81,8 @@ interface Waiting {
   readonly since: number;
   /** When a filler match starts if no people were found (Infinity = never). */
   readonly botAt: number;
+  /** A new player (first matches): only computer opponents. */
+  readonly newbie?: boolean;
 }
 
 export interface LobbyStats {
@@ -100,6 +105,8 @@ export interface LobbyOptions {
   /** Resident bots on the boards (0 = none) and how often they play (ms per round). */
   residentBots?: number;
   residentEveryMs?: number;
+  /** New players (first NEWBIE_GAMES) meet only gentle computer opponents. */
+  newbies?: boolean;
 }
 
 const ROOM_SIZE: Record<RoomKind, number> = { party: 2, friendly: 4 };
@@ -248,7 +255,8 @@ export function createLobby(opts: LobbyOptions) {
   const skillFor = (p: LobbyPlayer) => {
     const tr = p.card.trophies;
     const form = p.id ? (recent.get(p.id) ?? '') : '';
-    if (tr === 0 && !form) return 15; // the very first match should feel good
+    // First matches: rookies who ease off when ahead (the player should feel good).
+    if (isNewbie(p)) return gamesOf(p);
     let sk = 25 + Math.min(55, Math.sqrt(tr) * 1.6);
     if (form.endsWith('LL')) sk -= 15;
     if (form.endsWith('LLL')) sk -= 10;
@@ -367,6 +375,11 @@ export function createLobby(opts: LobbyOptions) {
   // ------------------------------------------------------------ queues
 
   const usable = (w: Waiting) => w.players.every((p) => p.isOpen() && !p.match);
+  /** Waiting entries people can be matched with (new players get computer opponents). */
+  const forPeople = (w: Waiting) => usable(w) && !w.newbie;
+  const gamesOf = (p: LobbyPlayer) => (p.id ? ranking.games(p.id) : p.card.trophies > 0 ? NEWBIE_GAMES : 0);
+  const isNewbie = (p: LobbyPlayer) => !!opts.newbies && gamesOf(p) < NEWBIE_GAMES;
+  const newbieAt = (now: number) => (botAfter ? now + NEWBIE_WAIT_MS[0] + Math.random() * (NEWBIE_WAIT_MS[1] - NEWBIE_WAIT_MS[0]) : Infinity);
 
   /** Can these waiting entries play together now, and is their region good enough? */
   const acceptable = (ws: Waiting[], now: number) => {
@@ -385,7 +398,7 @@ export function createLobby(opts: LobbyOptions) {
       for (let j = i + 1; j < waiting1v1.length; j++) {
         const a = waiting1v1[i];
         const b = waiting1v1[j];
-        if (!acceptable([a, b], now)) continue;
+        if (!forPeople(a) || !forPeople(b) || !acceptable([a, b], now)) continue;
         waiting1v1.splice(j, 1);
         waiting1v1.splice(i, 1);
         i--;
@@ -422,11 +435,11 @@ export function createLobby(opts: LobbyOptions) {
     for (;;) {
       // Inside each region first, then everyone who has waited long enough.
       const pools = new Map<string, Waiting[]>();
-      for (const u of waiting2v2) {
+      for (const u of waiting2v2.filter(forPeople)) {
         const home = bestRegion(u.players).id;
         pools.set(home, [...(pools.get(home) ?? []), u]);
       }
-      const candidates = [...pools.values(), waiting2v2.filter((u) => now - u.since >= WIDEN_MS)];
+      const candidates = [...pools.values(), waiting2v2.filter((u) => forPeople(u) && now - u.since >= WIDEN_MS)];
       let teams: Waiting[][] | null = null;
       for (const pool of candidates) {
         const t = formTeams(pool);
@@ -451,7 +464,10 @@ export function createLobby(opts: LobbyOptions) {
   };
 
   const queue1v1 = (p: LobbyPlayer) => {
-    if (!waiting1v1.some((w) => w.players[0] === p)) waiting1v1.push({ players: [p], since: clock(), botAt: botAt(clock()) });
+    if (!waiting1v1.some((w) => w.players[0] === p)) {
+      const newbie = isNewbie(p) && !!botAfter;
+      waiting1v1.push({ players: [p], since: clock(), botAt: newbie ? newbieAt(clock()) : botAt(clock()), newbie });
+    }
     p.send({ t: 'queued' });
     match1v1();
     recount();
@@ -460,7 +476,8 @@ export function createLobby(opts: LobbyOptions) {
   const queue2v2 = (unit: LobbyPlayer[]) => {
     if (waiting2v2.some((u) => u.players.some((p) => unit.includes(p)))) return;
     // Parties wait a little longer for people before computer opponents step in.
-    waiting2v2.push({ players: unit, since: clock(), botAt: botAt(clock()) + (unit.length === 2 ? 4000 : 0) });
+    const newbie = unit.length === 1 && isNewbie(unit[0]) && !!botAfter;
+    waiting2v2.push({ players: unit, since: clock(), botAt: newbie ? newbieAt(clock()) : botAt(clock()) + (unit.length === 2 ? 4000 : 0), newbie });
     for (const p of unit) p.send({ t: 'queued' });
     match2v2();
     recount();

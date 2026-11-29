@@ -333,5 +333,15 @@
   "emote.mute": "Berichten van tegenstander verbergen",
   "emote.unmute": "Berichten van tegenstander tonen",
   "lobby.friends": "Met vrienden",
-  "lobby.teamMatch": "Teamwedstrijd"
+  "lobby.teamMatch": "Teamwedstrijd",
+  "tut.coach": "Coach",
+  "tut.skip": "Overslaan",
+  "tut.move": "Ren naar links en rechts met de pijlen",
+  "tut.jump": "Spring met de groene knop",
+  "tut.kick": "Komt de bal, sla hem met de rode knop",
+  "tut.lob": "Nu een lob met de gele knop",
+  "tut.play": "Top! Scoor nu 3 punten en win!",
+  "tut.great": "Top!",
+  "tut.won": "Gefeliciteerd, je eerste winst! Je bent klaar",
+  "tut.lost": "Goede poging! Je bent klaar voor echte wedstrijden"
 }

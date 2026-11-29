@@ -321,3 +321,28 @@ test('resident bots: listed on the boards, never take monthly prizes', () => {
   assert.ok(near && Math.abs(near.trophies - 600) <= 250);
   r.close();
 });
+
+test('a new player meets gentle computer opponents quickly, never people, for the first matches', () => {
+  let now = 1_000_000;
+  const ranking = new Ranking(':memory:');
+  const lobby = createLobby({ regions: REGIONS, secret: 's', ranking, log: () => {}, clock: () => now, botAfter: [8000, 8000], newbies: true });
+  const inbox: ServerMsg[] = [];
+  const mk = (n: number, box: ServerMsg[]) => {
+    const p = lobby.newPlayer((m) => box.push(m), () => true);
+    const id = ident(n);
+    lobby.onMessage(p, { t: 'auth', id: id.id, token: id.token, name: `N${n}` });
+    lobby.onMessage(p, { t: 'queue', mode: '1v1', name: `N${n}`, pings: { eu: 30 } });
+    return p;
+  };
+  const other: ServerMsg[] = [];
+  mk(70, inbox);
+  mk(71, other);
+  assert.ok(!inbox.some((m) => m.t === 'assign'), 'new players are not matched with people');
+  now += 7000;
+  lobby.tick();
+  const b = inbox.find((m) => m.t === 'bot') as Extract<ServerMsg, { t: 'bot' }> | undefined;
+  assert.ok(b, 'a computer opponent within a few seconds');
+  assert.ok(b.skill <= 10, `gentle (skill ${b.skill})`);
+  lobby.close();
+  ranking.close();
+});

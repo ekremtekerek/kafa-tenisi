@@ -253,6 +253,12 @@ export class TouchControls {
     this.recompute();
   }
 
+  /** Where a player-1 button is (for the training match's pointer). */
+  buttonBox(bit: number): { x: number; y: number; w: number; h: number } | null {
+    const b = this.buttons.find((x) => x.player === 0 && x.bit === bit);
+    return b ? { x: b.x, y: b.y, w: b.hw * 2, h: b.hh * 2 } : null;
+  }
+
   input(player: number): number {
     return this.bits[player];
   }

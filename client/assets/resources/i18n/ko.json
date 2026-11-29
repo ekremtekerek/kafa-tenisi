@@ -333,5 +333,15 @@
   "emote.mute": "상대 메시지 숨기기",
   "emote.unmute": "상대 메시지 보기",
   "lobby.friends": "친구와 함께",
-  "lobby.teamMatch": "팀 매치"
+  "lobby.teamMatch": "팀 매치",
+  "tut.coach": "코치",
+  "tut.skip": "건너뛰기",
+  "tut.move": "화살표로 좌우로 달려요",
+  "tut.jump": "초록 버튼으로 점프",
+  "tut.kick": "공이 오면 빨간 버튼으로 강타",
+  "tut.lob": "이제 노란 버튼으로 로브",
+  "tut.play": "좋아요! 3점 내고 이겨요!",
+  "tut.great": "좋아요!",
+  "tut.won": "첫 승리 축하해요! 준비 완료",
+  "tut.lost": "좋은 시도! 실전 준비 완료"
 }

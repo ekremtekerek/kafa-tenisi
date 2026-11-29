@@ -1,6 +1,7 @@
 import { Bot, type BotLevel, BotLevels } from '../sim/bot';
+import { FP, POINTS_TO_WIN } from '../sim/constants';
 import { step } from '../sim/match';
-import { Ev, S_EVENTS, S_POINT_WINNER, S_WINNER } from '../sim/state';
+import { Ev, S_EVENTS, S_POINT_WINNER, S_SCORE_A, S_SCORE_B, S_WINNER } from '../sim/state';
 import { answer, farewell, hello, reactToPoint } from './quickchat';
 
 /**
@@ -10,10 +11,15 @@ import { answer, farewell, hello, reactToPoint } from './quickchat';
  */
 
 /** Skill 0..100 between the easy and hard bots (the server picks it per player). */
+/** Below easy: for the training match and a new player's first matches. */
+export const ROOKIE: BotLevel = { replanTicks: 30, aimError: 80 * FP, kickChance: 230, lookahead: 30, smashChance: 0 };
+
 export function levelFor(skill: number): BotLevel {
-  const k = Math.max(0, Math.min(100, skill)) / 100;
-  const e = BotLevels.easy;
-  const h = BotLevels.hard;
+  // 0..15: rookie -> easy; 15..100: easy -> hard.
+  const low = skill < 15;
+  const k = low ? Math.max(0, skill) / 15 : (Math.min(100, skill) - 15) / 85;
+  const e = low ? ROOKIE : BotLevels.easy;
+  const h = low ? BotLevels.easy : BotLevels.hard;
   const mix = (a: number, b: number) => Math.round(a + (b - a) * k);
   return { replanTicks: mix(e.replanTicks, h.replanTicks), aimError: mix(e.aimError, h.aimError), kickChance: mix(e.kickChance, h.kickChance), lookahead: mix(e.lookahead, h.lookahead), smashChance: mix(e.smashChance, h.smashChance) };
 }
@@ -41,7 +47,8 @@ export class GhostSession {
     this.opts = opts;
     const level = levelFor(opts.skill);
     // The human's mate (2v2) plays a little worse than the opponents' best: it must not carry the game.
-    const mateLevel = levelFor(opts.skill - 15);
+    // A new player's mate is solid, so the first team matches are won together.
+    const mateLevel = levelFor(opts.skill < 15 ? 35 : opts.skill - 15);
     this.bots = Array.from({ length: opts.players }, (_, p) =>
       p === opts.seat ? null : new Bot(p, (p & 1) === (opts.seat & 1) ? mateLevel : level, (opts.seed ^ (p * 0x9e3779b1)) | 0),
     );
@@ -52,7 +59,20 @@ export class GhostSession {
   advance(localInput: number): boolean {
     if (this.done) return false;
     const s = this.state;
-    for (let p = 0; p < this.opts.players; p++) this.frame[p] = p === this.opts.seat ? localInput : this.bots[p]!.think(s);
+    // A new player's opponents ease off whenever they lead.
+    const myTeam = this.opts.seat & 1;
+    const diff = myTeam === 0 ? s[S_SCORE_B] - s[S_SCORE_A] : s[S_SCORE_A] - s[S_SCORE_B];
+    // Chance per tick that a computer opponent hesitates: a lot when ahead, some when level.
+    const botPoints = myTeam === 0 ? s[S_SCORE_B] : s[S_SCORE_A];
+    // ... and almost stop one point from winning: the comeback is the player's.
+    const easeOff = this.opts.skill >= 12 ? 0 : botPoints >= POINTS_TO_WIN - 1 ? 0.9 : diff > 0 ? 0.75 : diff === 0 ? 0.35 : 0;
+    for (let p = 0; p < this.opts.players; p++) {
+      if (p === this.opts.seat) this.frame[p] = localInput;
+      else {
+        const i = this.bots[p]!.think(s);
+        this.frame[p] = (p & 1) !== myTeam && Math.random() < easeOff ? 0 : i;
+      }
+    }
     step(s, this.frame[0], this.frame[1], this.frame[2], this.frame[3]);
     this.tick++;
     const ev = s[S_EVENTS];

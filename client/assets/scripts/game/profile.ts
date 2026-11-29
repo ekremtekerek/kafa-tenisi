@@ -56,6 +56,8 @@ export interface Profile {
   sound?: { sfx: boolean; music: boolean; vibration: boolean };
   /** Hide other players' quick-chat bubbles. */
   chatMuted?: boolean;
+  /** The first-run training match was played (or skipped). */
+  tutorialDone?: boolean;
   event?: EventState;
   arena?: ArenaState;
   /** Collection indices already rewarded. */
