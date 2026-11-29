@@ -118,10 +118,11 @@ export class ResultScreen extends Screen {
 
     // Rewarded-ad offers: blue = watch an ad.
     this.doubleBtn = textButton(this.group, this.panel, '', 140, 58, Tones.ad, () => void this.ad('double'));
-    this.doubleBtn.node.setPosition(240, -50);
+    this.doubleBtn.node.setPosition(200, -50);
     adGlyph(this.doubleBtn, '2x');
-    this.recoverBtn = textButton(this.group, this.panel, '', 380, 92, Tones.ad, () => void this.ad('recover'));
-    this.recoverBtn.node.setPosition(0, 26);
+    // Beside the trophy row (it used to cover the score and the names).
+    this.recoverBtn = textButton(this.group, this.panel, '', 300, 62, Tones.ad, () => void this.ad('recover'));
+    this.recoverBtn.node.setPosition(270, -112);
     this.recoverText = adGlyph(this.recoverBtn, '');
 
     this.levelUp = caption(this.panel, t('reward.levelUp'), 34, 500, Kit.gem);
@@ -177,7 +178,9 @@ export class ResultScreen extends Screen {
       const on = !!rw && (k !== 'trophies' || rw.trophies !== 0);
       setShown(this.rows[k].node, on);
       if (on) {
-        this.rows[k].node.setPosition(0, rowY);
+        // Rows a little left: their ad buttons sit on the right.
+        this.rows[k].node.setPosition(-70, rowY);
+        if (k === 'trophies') this.recoverBtn.node.setPosition(270, rowY);
         rowY -= 62;
       }
     }

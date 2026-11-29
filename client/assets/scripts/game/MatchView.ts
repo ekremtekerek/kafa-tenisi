@@ -54,6 +54,8 @@ export const GROUND_PAD = 130;
 /** Visible world box in px: x [0, court width], y [-GROUND_PAD, WORLD_TOP]. */
 export const WORLD_TOP = 545;
 export const WORLD_H = WORLD_TOP + GROUND_PAD;
+/** Screen height kept for the thumb buttons under the court floor (design px). */
+const CONTROLS_CLEAR = 190;
 
 const C = {
   skyTop: hex('#5BC0EB'),
@@ -393,9 +395,11 @@ export class MatchView {
 
   /** Places the field box inside the visible area (contain-fit) and returns the scale. */
   layout(visibleW: number, visibleH: number): number {
-    const s = Math.min(visibleW / this.worldW, visibleH / WORLD_H);
+    // The court floor stays above the thumb buttons (wide phones made the
+    // players stand behind them): the world shrinks a little if needed.
+    const s = Math.min(visibleW / this.worldW, visibleH / WORLD_H, (visibleH - CONTROLS_CLEAR) / WORLD_TOP);
     this.root.setScale(s, s);
-    const baseY = -visibleH / 2 + (visibleH - WORLD_H * s) / 2 + GROUND_PAD * s;
+    const baseY = Math.max(-visibleH / 2 + (visibleH - WORLD_H * s) / 2 + GROUND_PAD * s, -visibleH / 2 + CONTROLS_CLEAR);
     this.root.setPosition((-this.worldW * s) / 2, baseY);
     this.baseX = (-this.worldW * s) / 2;
     this.baseY = baseY;

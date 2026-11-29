@@ -97,11 +97,11 @@ export class MiniGamesPopup extends Popup {
     ptr.close();
     ptr.fill();
     this.spinBtn = textButton(this.group, this.body, '', 300, 80, Tones.lime, () => void this.spin());
-    this.spinBtn.node.setPosition(-280, -192);
+    this.spinBtn.node.setPosition(-280, -178);
     this.spinLeft = caption(this.body, '', 24, 400, hex('#2E3A52'));
     this.spinLeft.enableShadow = false;
     this.spinLeft.outlineWidth = 0;
-    this.spinLeft.node.setPosition(-280, -246);
+    this.spinLeft.node.setPosition(-280, -250);
 
     // Scratch card (right).
     const card = makeNode('Scratch', this.body, 420, 420);
@@ -116,11 +116,11 @@ export class MiniGamesPopup extends Popup {
     block(cg, 300, 240, { top: hex('#E4E8EE'), mid: hex('#C3C9D3'), low: hex('#8E96A3') }, 16, 4);
     icon('scratch', this.cover, 150);
     this.scratchBtn = textButton(this.group, this.body, '', 300, 80, Tones.ad, () => void this.scratch());
-    this.scratchBtn.node.setPosition(300, -192);
+    this.scratchBtn.node.setPosition(300, -178);
     this.scratchLeft = caption(this.body, '', 24, 400, hex('#2E3A52'));
     this.scratchLeft.enableShadow = false;
     this.scratchLeft.outlineWidth = 0;
-    this.scratchLeft.node.setPosition(300, -246);
+    this.scratchLeft.node.setPosition(300, -250);
   }
 
   private async spin(): Promise<void> {
