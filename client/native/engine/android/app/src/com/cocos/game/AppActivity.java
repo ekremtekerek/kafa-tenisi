@@ -40,6 +40,12 @@ public class AppActivity extends CocosActivity {
         super.onCreate(savedInstanceState);
         // DO OTHER INITIALIZATION BELOW
         SDKWrapper.shared().init(this);
+        // Android 16 (target 36) never calls onBackPressed: catch back here and let the game decide.
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                    () -> CocosHelper.runOnGameThread(() -> CocosJavascriptJavaBridge.evalString("window.ktBack && window.ktBack()")));
+        }
 
     }
 
