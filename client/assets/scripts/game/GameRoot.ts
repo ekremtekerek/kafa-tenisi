@@ -142,6 +142,8 @@ export class GameRoot extends Component {
   private tutStartX = 0;
   private tutLastBtn = 0;
   private tutBtnAt = 0;
+  /** Seconds the simulation holds after a strike (hit feel). */
+  private hitStop = 0;
   /** Training: a steadier coach who sends the ball back while you practise shots. */
   private coachBot: Bot | null = null;
   /** Restarts the training match for real once the controls are learnt. */
@@ -1063,7 +1065,9 @@ export class GameRoot extends Component {
     }
 
     if (this.running && !this.paused) {
-      this.acc += Math.min(dt, 0.25);
+      // Hit-stop: the world holds still for a few frames after a strike.
+      if (this.hitStop > 0) this.hitStop = Math.max(0, this.hitStop - dt);
+      else this.acc += Math.min(dt, 0.25);
       let steps = 0;
       let events = 0;
       const om = this.mode === 'online' ? this.online : null;
@@ -1115,10 +1119,16 @@ export class GameRoot extends Component {
       a.play('smash');
       a.vibrate(0.04);
     } else if (ev & Ev.KICK_HIT) a.play('hit');
+    if (ev & Ev.KICK_HIT) {
+      // Hit feel: flash + sparks, a tiny freeze (offline and filler matches), a tap of vibration.
+      const kind = ev & Ev.SMASH ? 'smash' : ev & Ev.HEAD_SHOT ? 'head' : 'kick';
+      this.matchView.impact(this.cur, kind);
+      if (this.mode !== 'online' || this.online?.ghost) this.hitStop = kind === 'smash' ? 0.085 : 0.045;
+      if (kind !== 'smash') a.vibrate(0.015);
+    }
     if (ev & Ev.HEAD_SHOT) {
       this.matchView.headShot(this.cur);
       a.play('head', 1);
-      a.vibrate(0.03);
     } else if (ev & Ev.HEAD) a.play('head', 0.8);
     if (ev & Ev.GROUND) a.play('bounce', 0.5);
     if (ev & Ev.NET) a.play('net');

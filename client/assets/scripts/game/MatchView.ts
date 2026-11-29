@@ -16,11 +16,12 @@ import {
   NET_HALF,
 } from '../sim/constants';
 import { headRadius, kickFrame, swingFootX, swingFootY } from '../sim/match';
-import { B_X, B_Y, P_GROUNDED, P_T_FIRE, P_T_FREEZE, P_T_SLOW, P_VX, P_VY, P_X, P_Y, S_BALL, S_LAST_TOUCHER, facing, playerBase } from '../sim/state';
+import { B_VX, B_VY, B_X, B_Y, P_GROUNDED, P_T_FIRE, P_T_FREEZE, P_T_SLOW, P_VX, P_VY, P_X, P_Y, S_BALL, S_LAST_TOUCHER, facing, playerBase } from '../sim/state';
 import { type CharacterNodes, Looks, makeCharacter } from './character';
 import { paintArena } from './arena';
 import { Crowd, type CrowdLayout } from './crowd';
 import { BallTrail, GearFx, kitColor } from './gearfx';
+import { type ImpactKind, ImpactFx } from './impact';
 import { backdrop, circle, loadBackdrop, disc, hex, label, makeGraphics, makeNode, setShown } from './draw';
 
 const BODY_OY_PX = BODY_OY / FP;
@@ -81,6 +82,8 @@ export class MatchView {
   private readonly players: CharacterNodes[] = [];
   /** Render-only animation state per player (squash/stretch, run bob). */
   private readonly landT = [0, 0, 0, 0];
+  private impactFx: ImpactFx | null = null;
+  private ballPop = 0;
   /** Header thrust animation time left per player (render only). */
   private readonly nodT = [0, 0, 0, 0];
   private readonly lastY = [0, 0, 0, 0];
@@ -230,6 +233,17 @@ export class MatchView {
     this.gear[p] = { ...g, kit: g.kit ?? 0 };
     this.players[p].setGlasses(g.glasses);
     this.players[p].setKit(kitColor(g.kit ?? 0));
+  }
+
+  /** A shot or aimed header: flash and sparks at the ball, the ball pops. */
+  impact(cur: Int32Array, kind: ImpactKind): void {
+    const bx = cur[S_BALL + B_X] / FP;
+    const by = cur[S_BALL + B_Y] / FP;
+    const vx = cur[S_BALL + B_VX];
+    const vy = cur[S_BALL + B_VY];
+    const len = Math.sqrt(vx * vx + vy * vy) || 1;
+    this.impactFx?.hit(bx, by, vx / len, vy / len, kind, Math.min(1, len / 5200));
+    this.ballPop = BALL_POP;
   }
 
   /** An aimed header happened (events of this frame): the player whose head is nearest the ball thrusts it. */
@@ -402,13 +416,21 @@ export class MatchView {
       this.trail = new BallTrail(this.root);
       this.trail.root?.setSiblingIndex(this.ball.getSiblingIndex());
       this.gearFx = new GearFx(this.root);
+      this.impactFx = new ImpactFx(this.root);
     }
     const bx = lerp(prev[S_BALL + B_X], cur[S_BALL + B_X], alpha) / FP;
     const by = lerp(prev[S_BALL + B_Y], cur[S_BALL + B_Y], alpha) / FP;
     this.ball.setPosition(bx, by);
     const hitter = cur[S_LAST_TOUCHER];
-    this.trail.update(bx, by, hitter >= 0 ? this.gear[hitter].trail : 0);
+    const bvx = cur[S_BALL + B_VX];
+    const bvy = cur[S_BALL + B_VY];
+    this.trail.update(bx, by, hitter >= 0 ? this.gear[hitter].trail : 0, Math.abs(bvx) + Math.abs(bvy) > FAST_BALL);
     this.gearFx!.update(dt);
+    this.impactFx?.update(dt);
+    // Contact pop: the ball swells for a moment when struck.
+    if (this.ballPop > 0) this.ballPop = Math.max(0, this.ballPop - dt);
+    const pop = 1 + 0.32 * (this.ballPop / BALL_POP);
+    this.ball.setScale(pop, pop);
     // Roll visually with horizontal speed (render-only state).
     const vx = bx - this.lastBallX;
     this.lastBallX = bx;
@@ -514,6 +536,9 @@ export class MatchView {
 }
 
 const RUN_BOB_HZ = 3.2;
+/** Ball speed (|vx|+|vy|, sub-px/tick) from which a plain speed streak shows. */
+const FAST_BALL = 4200;
+const BALL_POP = 0.1;
 const NOD_TIME = 0.22;
 const LAND_TIME = 0.14;
 

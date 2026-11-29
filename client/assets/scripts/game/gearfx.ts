@@ -93,6 +93,8 @@ class Pool {
 }
 
 const TMP = new Color();
+/** Speed streak of a fast ball when the hitter wears no trail. */
+const PLAIN = [new Color(255, 255, 255, 255)];
 
 /** Ball trail: a fading chain of dots behind the ball, coloured by the last hitter's trail. */
 export class BallTrail {
@@ -115,8 +117,9 @@ export class BallTrail {
     }
   }
 
-  /** n = trail variant of whoever hit last (0 = no trail). */
-  update(x: number, y: number, n: number): void {
+  /** n = trail variant of whoever hit last (0 = none: a faint streak only while the ball is fast). */
+  update(x: number, y: number, nIn: number, fast = false): void {
+    const n = nIn || (fast ? -1 : 0);
     if (n !== this.style) {
       this.style = n;
       this.filled = 0;
@@ -130,7 +133,7 @@ export class BallTrail {
     this.head = (this.head + 1) % this.xs.length;
     this.filled = Math.min(this.xs.length, this.filled + 1);
     this.tick++;
-    const cs = colors('trail', n);
+    const cs = n < 0 ? PLAIN : colors('trail', n);
     for (let i = 0; i < this.dots.length; i++) {
       const d = this.dots[i];
       if (i >= this.filled) {
@@ -143,7 +146,7 @@ export class BallTrail {
       d.node.setPosition(this.xs[idx], this.ys[idx]);
       d.node.setScale(k, k);
       const c = cs[(i + (n === 4 ? this.tick >> 2 : 0)) % cs.length];
-      TMP.set(c.r, c.g, c.b, Math.round(200 * k));
+      TMP.set(c.r, c.g, c.b, Math.round((n < 0 ? 90 : 200) * k));
       d.sp.color = TMP;
     }
   }
