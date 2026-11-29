@@ -323,5 +323,13 @@
   "rank.endsIn": "Eindigt over {t}",
   "rank.offline": "Server niet bereikbaar",
   "rank.empty": "Nog niemand op de lijst. Wees de eerste!",
-  "inbox.monthly": "Je werd #{n} in de maandranglijst! Je prijs:"
+  "inbox.monthly": "Je werd #{n} in de maandranglijst! Je prijs:",
+  "emote.nice": "Mooi schot!",
+  "emote.lucky": "Geluk gehad!",
+  "emote.thatsit": "Is dat alles?",
+  "emote.oops": "Oeps!",
+  "emote.comeon": "Kom op!",
+  "emote.gg": "Goed gespeeld!",
+  "emote.mute": "Berichten van tegenstander verbergen",
+  "emote.unmute": "Berichten van tegenstander tonen"
 }

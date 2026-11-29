@@ -323,5 +323,13 @@
   "rank.endsIn": "Bitişe {t}",
   "rank.offline": "Sunucuya bağlanılamadı",
   "rank.empty": "Henüz sıralamada kimse yok. İlk sen ol!",
-  "inbox.monthly": "Aylık sıralamada {n}. oldun! Ödülün:"
+  "inbox.monthly": "Aylık sıralamada {n}. oldun! Ödülün:",
+  "emote.nice": "Güzel vuruş!",
+  "emote.lucky": "Şanslıydın!",
+  "emote.thatsit": "Bu kadar mı?",
+  "emote.oops": "Hay aksi!",
+  "emote.comeon": "Hadi bakalım!",
+  "emote.gg": "İyi maçtı!",
+  "emote.mute": "Rakip mesajlarını gizle",
+  "emote.unmute": "Rakip mesajlarını göster"
 }

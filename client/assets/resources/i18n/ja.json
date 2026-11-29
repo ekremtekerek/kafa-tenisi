@@ -323,5 +323,13 @@
   "rank.endsIn": "残り {t}",
   "rank.offline": "サーバーに接続できません",
   "rank.empty": "まだ誰もいません。一番乗りを目指そう！",
-  "inbox.monthly": "月間ランキング {n}位！報酬:"
+  "inbox.monthly": "月間ランキング {n}位！報酬:",
+  "emote.nice": "ナイスショット！",
+  "emote.lucky": "ラッキーだね！",
+  "emote.thatsit": "それだけ？",
+  "emote.oops": "おっと！",
+  "emote.comeon": "さあ来い！",
+  "emote.gg": "ナイスゲーム！",
+  "emote.mute": "相手のメッセージを隠す",
+  "emote.unmute": "相手のメッセージを表示"
 }

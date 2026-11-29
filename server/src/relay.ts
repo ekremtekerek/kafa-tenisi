@@ -1,5 +1,5 @@
 import { WebSocket } from 'ws';
-import { Bin, CHECKSUM_BYTES, INPUT_BYTES, RELAY_BYTES, readU32, type MatchMode, type PlayerCard, type ServerMsg } from '../../client/assets/scripts/net/protocol';
+import { Bin, CHECKSUM_BYTES, EMOTE_GAP_MS, INPUT_BYTES, MAX_EMOTE, RELAY_BYTES, readU32, type MatchMode, type PlayerCard, type ServerMsg } from '../../client/assets/scripts/net/protocol';
 import { verifyTicket } from './ticket';
 
 /**
@@ -14,6 +14,8 @@ export interface RelayConn {
   readonly ws: WebSocket;
   rm: RelayMatch | null;
   seat: number;
+  /** Last emote time (flood guard). */
+  emoteAt?: number;
 }
 
 export interface RelayMatch {
@@ -155,9 +157,19 @@ export function createRelay(secret: string, events: RelayEvents, log: (m: string
     }
   };
 
+  /** Quick chat: forwarded to everyone else in the match, at most one per EMOTE_GAP_MS. */
+  const emote = (c: RelayConn, e: unknown) => {
+    const m = c.rm;
+    if (!m || !m.started || !Number.isInteger(e) || (e as number) < 0 || (e as number) > MAX_EMOTE) return;
+    const now = Date.now();
+    if (c.emoteAt !== undefined && now - c.emoteAt < EMOTE_GAP_MS) return;
+    c.emoteAt = now;
+    for (const other of m.conns) if (other && other !== c) send(other, { t: 'emote', seat: c.seat, e: e as number });
+  };
+
   const close = () => {
     for (const m of [...matches.values()]) drop(m);
   };
 
-  return { join, leave, binary, close, matches };
+  return { join, leave, binary, emote, close, matches };
 }

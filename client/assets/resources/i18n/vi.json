@@ -323,5 +323,13 @@
   "rank.endsIn": "Kết thúc sau {t}",
   "rank.offline": "Không kết nối được máy chủ",
   "rank.empty": "Chưa có ai xếp hạng. Hãy là người đầu tiên!",
-  "inbox.monthly": "Bạn hạng {n} bảng tháng! Phần thưởng:"
+  "inbox.monthly": "Bạn hạng {n} bảng tháng! Phần thưởng:",
+  "emote.nice": "Cú đánh đẹp!",
+  "emote.lucky": "May mắn thôi!",
+  "emote.thatsit": "Chỉ vậy thôi à?",
+  "emote.oops": "Ối!",
+  "emote.comeon": "Cố lên nào!",
+  "emote.gg": "Trận hay!",
+  "emote.mute": "Ẩn tin nhắn đối thủ",
+  "emote.unmute": "Hiện tin nhắn đối thủ"
 }

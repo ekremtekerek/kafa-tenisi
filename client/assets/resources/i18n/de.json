@@ -323,5 +323,13 @@
   "rank.endsIn": "Endet in {t}",
   "rank.offline": "Server nicht erreichbar",
   "rank.empty": "Noch niemand in der Rangliste. Sei der Erste!",
-  "inbox.monthly": "Du bist Platz {n} der Monatsrangliste! Dein Preis:"
+  "inbox.monthly": "Du bist Platz {n} der Monatsrangliste! Dein Preis:",
+  "emote.nice": "Schöner Schuss!",
+  "emote.lucky": "Glück gehabt!",
+  "emote.thatsit": "Ist das alles?",
+  "emote.oops": "Hoppla!",
+  "emote.comeon": "Na komm!",
+  "emote.gg": "Gutes Spiel!",
+  "emote.mute": "Gegnernachrichten ausblenden",
+  "emote.unmute": "Gegnernachrichten zeigen"
 }

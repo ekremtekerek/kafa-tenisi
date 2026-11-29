@@ -146,6 +146,9 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}, 
       case 'join':
         relay?.join(c, msg.ticket);
         return;
+      case 'emote':
+        relay?.emote(c, msg.e);
+        return;
       case 'leave':
         relay?.leave(c);
         if (c.lobby) lobby!.onMessage(c.lobby, msg);

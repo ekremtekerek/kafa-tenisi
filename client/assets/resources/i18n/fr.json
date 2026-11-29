@@ -323,5 +323,13 @@
   "rank.endsIn": "Fin dans {t}",
   "rank.offline": "Serveur injoignable",
   "rank.empty": "Personne n'est classé. Sois le premier !",
-  "inbox.monthly": "Tu finis {n}e du classement mensuel ! Ta récompense :"
+  "inbox.monthly": "Tu finis {n}e du classement mensuel ! Ta récompense :",
+  "emote.nice": "Joli coup !",
+  "emote.lucky": "Chanceux !",
+  "emote.thatsit": "C'est tout ?",
+  "emote.oops": "Oups !",
+  "emote.comeon": "Allez !",
+  "emote.gg": "Bien joué !",
+  "emote.mute": "Masquer les messages adverses",
+  "emote.unmute": "Afficher les messages adverses"
 }

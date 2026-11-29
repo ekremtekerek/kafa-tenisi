@@ -24,6 +24,17 @@ import { BallTrail, GearFx, kitColor } from './gearfx';
 import { backdrop, circle, loadBackdrop, disc, hex, label, makeGraphics, makeNode, setShown } from './draw';
 
 const BODY_OY_PX = BODY_OY / FP;
+/** How long a quick-chat bubble stays up. */
+const BUBBLE_SECONDS = 2.6;
+
+interface Bubble {
+  node: Node;
+  g: Graphics;
+  text: Label;
+  emoji: Label;
+  time: number;
+  h: number;
+}
 /** Crowd fill per stadium tier: the local court is half empty, the champions' arena sold out. */
 const STADIUM_FILL = [0.55, 0.72, 0.88, 0.97];
 
@@ -80,6 +91,8 @@ export class MatchView {
   private lastBallX = 0;
   private baseX = 0;
   private baseY = 0;
+  /** Quick-chat bubbles by seat (made on first use). */
+  private readonly bubbles: (Bubble | null)[] = [null, null, null, null];
   /** "You" marker above the local player online; -1 hides it. */
   private markerSeat = -1;
   private marker: Label | null = null;
@@ -243,6 +256,75 @@ export class MatchView {
     this.sizes[p] = size;
   }
 
+  /**
+   * Quick chat: a speech bubble over a player's head for a few seconds.
+   * Emojis are drawn big with the system font (colour glyphs on every platform).
+   */
+  showBubble(seat: number, s: string, emoji: boolean): void {
+    if (seat < 0 || seat >= this.count || !s) return;
+    let b = this.bubbles[seat];
+    if (!b) {
+      const node = makeNode('Bubble', this.root);
+      const g = makeGraphics('Box', node);
+      const text = label('Text', node, '', { size: 30, color: hex('#1A1D24') });
+      text.overflow = Label.Overflow.SHRINK;
+      text.enableWrapText = false;
+      const em = label('Emoji', node, '', { size: 64 });
+      em.useSystemFont = true;
+      em.font = null;
+      em.isBold = false;
+      em.fontSize = 64;
+      em.lineHeight = 76;
+      b = { node, g, text, emoji: em, time: 0, h: 0 };
+      this.bubbles[seat] = b;
+    }
+    const l = emoji ? b.emoji : b.text;
+    setShown(b.emoji.node, emoji);
+    setShown(b.text.node, !emoji);
+    l.string = s;
+    const w = emoji ? 104 : Math.min(500, Math.max(160, [...s].length * 25 + 56));
+    const h = emoji ? 96 : 66;
+    b.h = h;
+    const g = b.g;
+    g.clear();
+    g.fillColor = hex('#0E0F12');
+    g.roundRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, 26);
+    g.fill();
+    g.moveTo(-16, -h / 2 - 2);
+    g.lineTo(0, -h / 2 - 26);
+    g.lineTo(16, -h / 2 - 2);
+    g.close();
+    g.fill();
+    g.fillColor = hex('#FFFFFF');
+    g.roundRect(-w / 2, -h / 2, w, h, 22);
+    g.fill();
+    g.moveTo(-11, -h / 2 + 1);
+    g.lineTo(0, -h / 2 - 19);
+    g.lineTo(11, -h / 2 + 1);
+    g.close();
+    g.fill();
+    l.node.getComponent(UITransform)!.setContentSize(w - 16, h);
+    b.time = BUBBLE_SECONDS;
+    b.node.setScale(0.3, 0.3);
+    setShown(b.node, true);
+  }
+
+  private placeBubble(p: number, px: number, py: number, dt: number): void {
+    const b = this.bubbles[p];
+    if (!b || b.time <= 0) return;
+    b.time -= dt;
+    if (b.time <= 0) {
+      setShown(b.node, false);
+      return;
+    }
+    // Pop in, hold, shrink away.
+    const age = BUBBLE_SECONDS - b.time;
+    const k = age < 0.18 ? 0.3 + (age / 0.18) * 0.85 : age < 0.3 ? 1.15 - ((age - 0.18) / 0.12) * 0.15 : b.time < 0.2 ? b.time / 0.2 : 1;
+    b.node.setScale(k, k);
+    const lift = p === this.markerSeat ? 40 : 0;
+    b.node.setPosition(px, py + (HEAD_OY + HEAD_R) / FP + 52 + b.h / 2 + lift);
+  }
+
   setMarker(seat: number, text: string): void {
     this.markerSeat = seat;
     if (seat < 0) {
@@ -355,6 +437,7 @@ export class MatchView {
       const len = Math.sqrt(ex * ex + ey * ey) || 1;
       v.pupil.setPosition((ex / len) * 4, (ey / len) * 4);
       if (p === this.markerSeat && this.marker) this.marker.node.setPosition(px, py + (HEAD_OY + HEAD_R) / FP + 30);
+      this.placeBubble(p, px, py, dt);
     }
   }
 

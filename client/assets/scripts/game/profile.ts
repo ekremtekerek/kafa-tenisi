@@ -54,6 +54,8 @@ export interface Profile {
   loadout?: [number, number];
   /** Sound, music, vibration toggles. */
   sound?: { sfx: boolean; music: boolean; vibration: boolean };
+  /** Hide other players' quick-chat bubbles. */
+  chatMuted?: boolean;
   event?: EventState;
   arena?: ArenaState;
   /** Collection indices already rewarded. */

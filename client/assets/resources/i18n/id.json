@@ -323,5 +323,13 @@
   "rank.endsIn": "Berakhir {t}",
   "rank.offline": "Tidak dapat terhubung ke server",
   "rank.empty": "Belum ada yang masuk peringkat. Jadilah yang pertama!",
-  "inbox.monthly": "Kamu peringkat {n} bulanan! Hadiahmu:"
+  "inbox.monthly": "Kamu peringkat {n} bulanan! Hadiahmu:",
+  "emote.nice": "Pukulan bagus!",
+  "emote.lucky": "Beruntung!",
+  "emote.thatsit": "Cuma segitu?",
+  "emote.oops": "Ups!",
+  "emote.comeon": "Ayo!",
+  "emote.gg": "Permainan bagus!",
+  "emote.mute": "Sembunyikan pesan lawan",
+  "emote.unmute": "Tampilkan pesan lawan"
 }

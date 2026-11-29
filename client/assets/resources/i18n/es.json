@@ -323,5 +323,13 @@
   "rank.endsIn": "Termina en {t}",
   "rank.offline": "No se pudo conectar al servidor",
   "rank.empty": "Aún no hay nadie. ¡Sé el primero!",
-  "inbox.monthly": "¡Quedaste {n}.º en la clasificación mensual! Tu premio:"
+  "inbox.monthly": "¡Quedaste {n}.º en la clasificación mensual! Tu premio:",
+  "emote.nice": "¡Buen golpe!",
+  "emote.lucky": "¡Qué suerte!",
+  "emote.thatsit": "¿Eso es todo?",
+  "emote.oops": "¡Ups!",
+  "emote.comeon": "¡Vamos!",
+  "emote.gg": "¡Buen partido!",
+  "emote.mute": "Ocultar mensajes del rival",
+  "emote.unmute": "Mostrar mensajes del rival"
 }

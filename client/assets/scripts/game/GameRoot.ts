@@ -1,5 +1,6 @@
 import {
   Component,
+  UIOpacity,
   EventKeyboard,
   EventTouch,
   Game,
@@ -75,7 +76,9 @@ import { ResultScreen } from './ui/ResultScreen';
 import { Scoreboard } from './ui/Scoreboard';
 import { type Frame, type Screen } from './ui/screen';
 import { SearchScreen } from './ui/SearchScreen';
-import { Kit, caption } from './ui/kit';
+import { Kit, caption, roundButton } from './ui/kit';
+import { EmotePanel } from './ui/EmotePanel';
+import { botAnswers, botReactsToPoint, emoteText, isEmoji } from './emotes';
 import { Ads } from './ads';
 import { Store } from '../platform/store';
 import { ClubPopup, NoAdsPopup } from './ui/OfferPopups';
@@ -152,6 +155,12 @@ export class GameRoot extends Component {
   private message!: Label;
   private confetti!: Confetti;
   private pauseBtn!: Node;
+  /** Quick chat (bot and online matches). */
+  private chatBtn!: Node;
+  private emotes!: EmotePanel;
+  private chatCooldown = 0;
+  /** Bumps every match so late bot replies never land in the next one. */
+  private chatEpoch = 0;
   private home!: HomeScreen;
   private chars: CharactersScreen | null = null;
   private shop: ShopScreen | null = null;
@@ -220,7 +229,7 @@ export class GameRoot extends Component {
 
   /** Topmost first for touch routing; only screens that exist. */
   private refreshScreens(): void {
-    const list: Screen[] = [this.packOpen];
+    const list: Screen[] = [this.packOpen, this.emotes];
     this.livePops.forEach((p) => list.push(p));
     list.push(this.pause, this.result, this.search);
     if (this.shop) list.push(this.shop);
@@ -307,6 +316,8 @@ export class GameRoot extends Component {
     this.message = caption(this.hud, '', 96, 1100, Kit.amber);
     this.pauseBtn = makeNode('Pause', this.hud, 84, 84);
     text('Glyph', this.pauseBtn, 'II', 42);
+    this.chatBtn = roundButton(new ButtonGroup(), this.hud, 'chat', 80, () => {}).node;
+    this.chatBtn.addComponent(UIOpacity);
     this.touch = new TouchControls(root);
     this.confetti = new Confetti(this.hud);
 
@@ -439,6 +450,14 @@ export class GameRoot extends Component {
       watchAd: (kind) => this.watchAd(kind),
     });
     this.pause = new PauseScreen(root, () => this.setPaused(false), () => this.goHome());
+    this.emotes = new EmotePanel(
+      root,
+      (e) => this.sendEmote(e),
+      (muted) => {
+        this.profile.chatMuted = muted;
+        saveProfile(this.profile);
+      },
+    );
     this.refreshScreens();
     // Ads: AdMob on Android, the labelled test placeholder elsewhere (topmost overlay).
     this.ads = new Ads(root);
@@ -476,6 +495,50 @@ export class GameRoot extends Component {
     this.message.node.setPosition(0, 110);
     const pauseX = currentIsRtl() ? f.right - 44 : f.left + 44;
     this.pauseBtn.setPosition(pauseX, f.top - 56);
+    this.placeChat();
+  }
+
+  /** Chat button: next to pause offline, in its place online (no pause there). */
+  private placeChat(): void {
+    const f = this.frame();
+    const rtl = currentIsRtl();
+    const pauseX = rtl ? f.right - 44 : f.left + 44;
+    const x = isShown(this.pauseBtn) ? pauseX + (rtl ? -100 : 100) : pauseX;
+    this.chatBtn.setPosition(x, f.top - 56);
+    setShown(this.chatBtn, this.running && this.mode !== 'local');
+  }
+
+  private toggleEmotes(): void {
+    if (this.emotes.visible) return this.emotes.hide();
+    if (this.chatCooldown > 0) return;
+    this.emotes.setMuted(!!this.profile.chatMuted);
+    this.emotes.layout(this.frame());
+    this.emotes.show();
+  }
+
+  /** Shows a bubble over `seat` (others' bubbles respect mute). */
+  private bubble(seat: number, e: number, mine = false): void {
+    if (e < 0 || (!mine && this.profile.chatMuted)) return;
+    this.matchView.showBubble(seat, emoteText(e), isEmoji(e));
+  }
+
+  private sendEmote(e: number): void {
+    this.emotes.hide();
+    if (!this.running || this.chatCooldown > 0) return;
+    this.chatCooldown = 2.5;
+    const om = this.mode === 'online' ? this.online : null;
+    this.bubble(om ? om.seat : 0, e, true);
+    if (om) om.sendEmote(e);
+    else if (this.mode === 'bot') this.botSays(botAnswers(e), 0.9 + Math.random() * 0.6);
+  }
+
+  /** A bot's quick-chat reply after a human-like pause. */
+  private botSays(e: number, delay: number): void {
+    if (e < 0) return;
+    const epoch = this.chatEpoch;
+    this.scheduleOnce(() => {
+      if (this.running && epoch === this.chatEpoch) this.bubble(1, e);
+    }, delay);
   }
 
   // ---------------------------------------------------------------- flow
@@ -541,6 +604,7 @@ export class GameRoot extends Component {
     setShown(this.hud, false);
     this.touch.setVisible(false);
     this.matchView.setMarker(-1, '');
+    setShown(this.chatBtn, false);
     // The home screen is opaque: the world is not rendered underneath (saves battery).
     setShown(this.matchView.root, false);
     this.home.setProfile(this.profile);
@@ -614,6 +678,8 @@ export class GameRoot extends Component {
     this.showWorld();
     this.touch.layout(this.visW, this.visH, mode === 'local');
     setShown(this.pauseBtn, true);
+    this.chatEpoch++;
+    this.chatCooldown = 0;
     this.matchView.setMarker(-1, '');
     this.matchView.setLooks(mode === 'bot' ? p.look : 0, mode === 'bot' ? other : 1, sa.size, sb.size);
     if (this.doubles) {
@@ -629,6 +695,7 @@ export class GameRoot extends Component {
     else this.board.setPlayers('1', 0, '2', 1);
     this.running = true;
     this.paused = false;
+    this.placeChat();
   }
 
   private myCard(): PlayerCard {
@@ -686,6 +753,9 @@ export class GameRoot extends Component {
         if (om === this.online) this.roomPopup().showError(code);
       },
       onTrophies: (tr) => this.syncTrophies(tr),
+      onEmote: (seat, e) => {
+        if (om === this.online && this.running) this.bubble(seat, e);
+      },
     });
     this.online = om;
     void om.connect(serverUrl(sys.isNative), this.myCard(), entry, identity(this.profile));
@@ -785,8 +855,11 @@ export class GameRoot extends Component {
     this.touch.layout(this.visW, this.visH, false);
     setShown(this.pauseBtn, false); // a paused peer would freeze the opponent
     this.matchView.setMarker(om.seat, t('online.you'));
+    this.chatEpoch++;
+    this.chatCooldown = 0;
     this.running = true;
     this.paused = false;
+    this.placeChat();
   }
 
   private onOnlineStatus(om: OnlineMatch, st: OnlineStatus): void {
@@ -894,6 +967,10 @@ export class GameRoot extends Component {
       }
     }
     if (this.result.visible) this.result.update(dt);
+    if (this.chatCooldown > 0) {
+      this.chatCooldown = Math.max(0, this.chatCooldown - dt);
+      this.chatBtn.getComponent(UIOpacity)!.opacity = this.chatCooldown > 0 ? 110 : 255;
+    }
 
     if (this.running && !this.paused) {
       this.acc += Math.min(dt, 0.25);
@@ -969,6 +1046,8 @@ export class GameRoot extends Component {
     if (ev & Ev.POINT) {
       const pw = this.cur[S_POINT_WINNER];
       if (pw >= 0) this.matchView.celebrate(pw, this.cur);
+      // Bots talk back: gloat after scoring, sulk after conceding.
+      if (this.mode === 'bot' && pw >= 0) this.botSays(botReactsToPoint(pw !== this.myTeam()), 0.7 + Math.random() * 0.5);
       this.confetti.burst(0, this.visH / 2 - 140);
       this.matchView.crowd?.celebrate();
     }
@@ -984,6 +1063,8 @@ export class GameRoot extends Component {
   /** Match over: rewards (real, saved), then the result screen. */
   private finish(won: boolean, title?: string): void {
     this.running = false;
+    this.emotes.hide();
+    setShown(this.chatBtn, false);
     this.touch.reset();
     this.touch.setVisible(false);
     this.message.string = '';
@@ -1160,11 +1241,17 @@ export class GameRoot extends Component {
     const o = this.canvasOrigin();
     for (const s of this.screens) {
       if (s.visible) {
-        s.group.down(id, p.x, p.y, o);
+        // A tap outside the quick-chat panel closes it.
+        if (!s.group.down(id, p.x, p.y, o) && s === this.emotes) this.emotes.hide();
         return; // a visible screen owns the touch
       }
     }
     if (this.running && !this.paused) {
+      const cb = this.chatBtn.position;
+      if (isShown(this.chatBtn) && Math.abs(p.x - cb.x) < 56 && Math.abs(p.y - cb.y) < 56) {
+        this.toggleEmotes();
+        return;
+      }
       const bp = this.pauseBtn.position;
       if (isShown(this.pauseBtn) && Math.abs(p.x - bp.x) < 60 && Math.abs(p.y - bp.y) < 60) {
         this.setPaused(true);

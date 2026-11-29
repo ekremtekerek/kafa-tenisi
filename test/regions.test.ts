@@ -175,3 +175,27 @@ test('very bad pairs (worst ping above the limit) wait longer, but never forever
   assert.equal(b.assigned()?.url, 'wss://us.example');
   l.close();
 });
+
+test('quick chat: an emote reaches the other player with the sender seat, floods are dropped', async () => {
+  const server = await startServer(0);
+  try {
+    const url = `ws://127.0.0.1:${server.port}`;
+    const got: [number, number][] = [];
+    let sa = false;
+    let sb = false;
+    const a = new OnlineMatch({ onStatus: () => {}, onMatchStart: () => (sa = true) });
+    const b = new OnlineMatch({ onStatus: () => {}, onMatchStart: () => (sb = true), onEmote: (seat, e) => got.push([seat, e]) });
+    await a.connect(url, card('A'));
+    await b.connect(url, card('B'));
+    await until(() => sa && sb);
+    a.sendEmote(3);
+    a.sendEmote(4); // too soon: dropped
+    await until(() => got.length === 1);
+    await new Promise((r) => setTimeout(r, 100));
+    assert.deepEqual(got, [[a.seat, 3]]);
+    a.close();
+    b.close();
+  } finally {
+    await server.close();
+  }
+});

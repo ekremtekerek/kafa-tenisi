@@ -26,6 +26,8 @@ export interface OnlineEvents {
   onRoomError?(code: string): void;
   /** The server's trophy count for this player (after sign-in or a rated match). */
   onTrophies?(trophies: number): void;
+  /** Quick chat from another player. */
+  onEmote?(seat: number, e: number): void;
 }
 
 /** Ranking credentials kept on the phone. */
@@ -81,6 +83,7 @@ export class OnlineMatch {
       },
       onRemoteInput: (t, i, seat) => this.session?.receiveRemote(t, i, seat),
       onOpponentLeft: () => this.set('opponentLeft'),
+      onEmote: (seat, e) => this.events.onEmote?.(seat, e),
       onPlayerLeft: (seat) => {
         this.leftSeat = seat;
         this.set('playerLeft');
@@ -172,6 +175,11 @@ export class OnlineMatch {
       this.nextChecksum += CHECKSUM_EVERY;
     }
     return ok;
+  }
+
+  /** Quick chat to the other players of this match. */
+  sendEmote(e: number): void {
+    if (this.status === 'playing') this.relay.emote(e);
   }
 
   /** Match over: tell the server which team won (rated when both teams agree). */

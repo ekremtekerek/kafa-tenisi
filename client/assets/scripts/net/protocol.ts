@@ -21,6 +21,9 @@ export const RELAY_BYTES = 7;
 export const CHECKSUM_BYTES = 9;
 /** Peers exchange a state hash every this many ticks to detect desyncs. */
 export const CHECKSUM_EVERY = 60;
+/** Emote ids are 0..MAX_EMOTE; the relay drops faster senders (EMOTE_GAP_MS). */
+export const MAX_EMOTE = 31;
+export const EMOTE_GAP_MS = 1200;
 
 /** What a player shows to the opponent (VS screen, scoreboard). */
 export interface PlayerCard {
@@ -107,6 +110,8 @@ export type ClientMsg =
   | ({ t: 'roomJoin'; code: string; pings?: Pings } & CardMsg)
   /** To a relay: the ticket the central server gave for this match. */
   | { t: 'join'; ticket: string }
+  /** In-match quick chat: an emote id (game/emotes.ts), forwarded to the other players. */
+  | { t: 'emote'; e: number }
   /** Friendly room: move to the other team. */
   | { t: 'roomTeam' }
   /** Host: start the friendly match, or queue the party for 2v2. */
@@ -130,6 +135,8 @@ export type ServerMsg =
   /** seat 0..3; players[seat] = that seat's card; opponent = seat ^ 1 (the 1v1 opponent). */
   | { t: 'start'; seat: number; seed: number; matchId: string; mode: MatchMode; friendly?: boolean; players: PlayerCard[]; opponent: PlayerCard }
   | { t: 'opponentLeft' }
+  /** Quick chat from the player in `seat`. */
+  | { t: 'emote'; seat: number; e: number }
   /** 2v2: a player left, the match is over (seat tells which team lost one). */
   | { t: 'playerLeft'; seat: number }
   | { t: 'room'; code: string; kind: RoomKind; host: boolean; you: number; members: RoomMember[] }

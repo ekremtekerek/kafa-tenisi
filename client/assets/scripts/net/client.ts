@@ -29,6 +29,8 @@ export interface NetHandlers {
   onStart?(seat: number, seed: number, matchId: string, opponent: PlayerCard, mode: MatchMode, players: PlayerCard[], friendly: boolean): void;
   onRemoteInput?(tick: number, input: number, seat: number): void;
   onOpponentLeft?(): void;
+  /** Quick chat from another player. */
+  onEmote?(seat: number, e: number): void;
   /** 2v2: someone left (the match is over). */
   onPlayerLeft?(seat: number): void;
   onRoom?(room: { code: string; kind: RoomKind; host: boolean; you: number; members: RoomMember[] }): void;
@@ -158,6 +160,10 @@ export class NetClient {
     this.sendJson({ t: 'claim', pid });
   }
 
+  emote(e: number): void {
+    this.sendJson({ t: 'emote', e });
+  }
+
   leave(): void {
     this.sendJson({ t: 'leave' });
   }
@@ -217,6 +223,9 @@ export class NetClient {
         break;
       case 'start':
         this.handlers.onStart?.(m.seat, m.seed, m.matchId, m.opponent ?? { name: '?', trophies: 0, look: 1, lvl: 1 }, m.mode ?? '1v1', m.players ?? [], !!m.friendly);
+        break;
+      case 'emote':
+        this.handlers.onEmote?.(m.seat, m.e);
         break;
       case 'opponentLeft':
         this.handlers.onOpponentLeft?.();

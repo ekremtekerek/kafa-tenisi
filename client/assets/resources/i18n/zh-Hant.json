@@ -323,5 +323,13 @@
   "rank.endsIn": "{t} 後結束",
   "rank.offline": "無法連線伺服器",
   "rank.empty": "還沒有人上榜，快來當第一！",
-  "inbox.monthly": "你獲得月榜第 {n} 名！獎勵："
+  "inbox.monthly": "你獲得月榜第 {n} 名！獎勵：",
+  "emote.nice": "好球！",
+  "emote.lucky": "運氣好！",
+  "emote.thatsit": "就這？",
+  "emote.oops": "哎呀！",
+  "emote.comeon": "來吧！",
+  "emote.gg": "打得好！",
+  "emote.mute": "隱藏對手訊息",
+  "emote.unmute": "顯示對手訊息"
 }

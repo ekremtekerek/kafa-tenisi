@@ -323,5 +323,13 @@
   "rank.endsIn": "{t} 후 종료",
   "rank.offline": "서버에 연결할 수 없어요",
   "rank.empty": "아직 랭킹에 아무도 없어요. 첫 번째가 되세요!",
-  "inbox.monthly": "월간 랭킹 {n}위! 보상:"
+  "inbox.monthly": "월간 랭킹 {n}위! 보상:",
+  "emote.nice": "나이스 샷!",
+  "emote.lucky": "운이 좋았네!",
+  "emote.thatsit": "그게 다야?",
+  "emote.oops": "앗!",
+  "emote.comeon": "덤벼!",
+  "emote.gg": "좋은 경기!",
+  "emote.mute": "상대 메시지 숨기기",
+  "emote.unmute": "상대 메시지 보기"
 }
