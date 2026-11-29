@@ -19,7 +19,8 @@ android {
 
     defaultConfig {
         applicationId APPLICATION_ID
-        minSdkVersion PROP_MIN_SDK_VERSION
+        // Play automatic protection needs API 24+; Cocos generates 21.
+        minSdkVersion Math.max(24, PROP_MIN_SDK_VERSION.toInteger())
         targetSdkVersion PROP_TARGET_SDK_VERSION
         versionCode 1
         versionName "1.0"
