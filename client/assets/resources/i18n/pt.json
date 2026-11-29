@@ -343,5 +343,6 @@
   "tut.play": "Ótimo! Agora faça 3 pontos e vença!",
   "tut.great": "Ótimo!",
   "tut.won": "Parabéns, sua primeira vitória! Você está pronto",
-  "tut.lost": "Boa tentativa! Você está pronto para partidas reais"
+  "tut.lost": "Boa tentativa! Você está pronto para partidas reais",
+  "settings.tutorial": "Jogar o tutorial de novo"
 }

@@ -343,5 +343,6 @@
   "tut.play": "Hebat! Cetak 3 poin dan menang!",
   "tut.great": "Hebat!",
   "tut.won": "Selamat, kemenangan pertamamu! Kamu siap",
-  "tut.lost": "Usaha bagus! Kamu siap untuk laga sungguhan"
+  "tut.lost": "Usaha bagus! Kamu siap untuk laga sungguhan",
+  "settings.tutorial": "Ulangi tutorial"
 }

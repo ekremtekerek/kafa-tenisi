@@ -18,7 +18,7 @@ const ROWS: { key: Key; icon: IconName; label: string }[] = [
 export class SettingsPopup extends Popup {
   private readonly toggles: { key: Key; on: UiButton; off: UiButton }[] = [];
 
-  constructor(parent: Node, host: PopupHost, private readonly version: string) {
+  constructor(parent: Node, host: PopupHost, private readonly version: string, onTutorial?: () => void) {
     super('Settings', parent, t('settings.title'), 900, 600, host);
     ROWS.forEach((r, i) => {
       const y = 150 - i * 120;
@@ -37,10 +37,18 @@ export class SettingsPopup extends Popup {
       off.node.setPosition(260, 0);
       this.toggles.push({ key: r.key, on, off });
     });
+    if (onTutorial) {
+      // Replay the coach's training match.
+      const tb = textButton(this.group, this.body, t('settings.tutorial'), 420, 70, Tones.amber, () => {
+        this.hide();
+        onTutorial();
+      });
+      tb.node.setPosition(0, -170);
+    }
     const v = caption(this.body, `v${this.version}`, 24, 400, hex('#5A6478'));
     v.enableShadow = false;
     v.outlineWidth = 0;
-    v.node.setPosition(0, -220);
+    v.node.setPosition(0, -235);
   }
 
   private audio(): Audio | null {

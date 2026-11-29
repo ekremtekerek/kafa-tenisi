@@ -343,5 +343,6 @@
   "tut.play": "Świetnie! Zdobądź 3 punkty i wygraj!",
   "tut.great": "Świetnie!",
   "tut.won": "Gratulacje, pierwsza wygrana! Jesteś gotowy",
-  "tut.lost": "Dobra próba! Jesteś gotowy na prawdziwe mecze"
+  "tut.lost": "Dobra próba! Jesteś gotowy na prawdziwe mecze",
+  "settings.tutorial": "Powtórz samouczek"
 }

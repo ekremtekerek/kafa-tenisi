@@ -141,6 +141,9 @@ export class GameRoot extends Component {
   private tutorial: Tutorial | null = null;
   private tutStartX = 0;
   private tutLastBtn = 0;
+  private tutBtnAt = 0;
+  /** Training: a steadier coach who sends the ball back while you practise shots. */
+  private coachBot: Bot | null = null;
   /** Restarts the training match for real once the controls are learnt. */
   private tutRestart: (() => void) | null = null;
   private bot: Bot | null = null;
@@ -406,7 +409,7 @@ export class GameRoot extends Component {
       season: () => new SeasonPopup(root, host),
       career: () => new CareerPopup(root, host),
       powers: () => new PowersPopup(root, host),
-      settings: () => new SettingsPopup(root, host, APP_VERSION),
+      settings: () => new SettingsPopup(root, host, APP_VERSION, () => this.startTutorial()),
       minigames: () => new MiniGamesPopup(root, host),
       event: () => new EventPopup(root, host),
       arena: () => new ArenaPopup(root, host, (tier) => this.startArenaMatch(tier)),
@@ -658,6 +661,7 @@ export class GameRoot extends Component {
     tut.layout(f.top, f.right);
     tut.show();
     this.tutStartX = this.state[playerBase(0) + P_X];
+    this.coachBot = new Bot(1, levelFor(30), 0x2545f491);
     this.tutLastBtn = 0;
     setShown(this.chatBtn, false);
   }
@@ -677,9 +681,13 @@ export class GameRoot extends Component {
     const tut = this.tutorial;
     if (!tut) return;
     const inp = this.touch.input(0) | this.keys[0];
-    if (inp & In.KICK) this.tutLastBtn = In.KICK;
-    else if (inp & In.LOB) this.tutLastBtn = In.LOB;
-    const mine = (events & Ev.KICK_HIT) !== 0 && this.cur[S_LAST_TOUCHER] === 0;
+    if (inp & (In.KICK | In.LOB)) {
+      this.tutLastBtn = inp & In.KICK ? In.KICK : In.LOB;
+      this.tutBtnAt = Date.now();
+    }
+    // A shot counts when the player pressed the button and then touched the ball (foot or head).
+    const touched = (events & (Ev.KICK_HIT | Ev.HEAD | Ev.BODY)) !== 0 && this.cur[S_LAST_TOUCHER] === 0;
+    const mine = touched && Date.now() - this.tutBtnAt < 900;
     // Practice does not count: the score stays 0-0 until the real match.
     if (tut.current !== 'play') {
       this.cur[S_SCORE_A] = 0;
@@ -1069,8 +1077,15 @@ export class GameRoot extends Component {
           }
         } else {
           const ia = this.touch.input(0) | this.keys[0];
-          const practice = this.tutorial !== null && this.tutorial.current !== 'play';
-          const ib = this.bot ? (practice ? 0 : this.bot.think(this.state)) : this.touch.input(1) | this.keys[1];
+          // Training: the coach waits while you learn to move and jump, then feeds you balls to hit.
+          const tc = this.tutorial?.current;
+          const ib = this.bot
+            ? tc === 'move' || tc === 'jump'
+              ? 0
+              : tc === 'kick' || tc === 'lob'
+                ? this.coachBot!.think(this.state)
+                : this.bot.think(this.state)
+            : this.touch.input(1) | this.keys[1];
           if (this.mates.length) step(this.state, ia, ib, this.mates[0].think(this.state), this.mates[1].think(this.state));
           else step(this.state, ia, ib);
         }

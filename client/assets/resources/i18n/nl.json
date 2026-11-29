@@ -343,5 +343,6 @@
   "tut.play": "Top! Scoor nu 3 punten en win!",
   "tut.great": "Top!",
   "tut.won": "Gefeliciteerd, je eerste winst! Je bent klaar",
-  "tut.lost": "Goede poging! Je bent klaar voor echte wedstrijden"
+  "tut.lost": "Goede poging! Je bent klaar voor echte wedstrijden",
+  "settings.tutorial": "Tutorial opnieuw spelen"
 }

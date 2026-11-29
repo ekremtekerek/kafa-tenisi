@@ -343,5 +343,6 @@
   "tut.play": "Bravo ! Marque 3 points et gagne !",
   "tut.great": "Bravo !",
   "tut.won": "Bravo, ta première victoire ! Tu es prêt",
-  "tut.lost": "Bel essai ! Tu es prêt pour les vrais matchs"
+  "tut.lost": "Bel essai ! Tu es prêt pour les vrais matchs",
+  "settings.tutorial": "Rejouer le tutoriel"
 }

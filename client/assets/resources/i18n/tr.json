@@ -343,5 +343,6 @@
   "tut.play": "Harika! Şimdi 3 sayı yap, maçı kazan!",
   "tut.great": "Harika!",
   "tut.won": "Tebrikler, ilk galibiyetin! Artık hazırsın",
-  "tut.lost": "İyi deneme! Artık gerçek maçlara hazırsın"
+  "tut.lost": "İyi deneme! Artık gerçek maçlara hazırsın",
+  "settings.tutorial": "Rehberi tekrar oyna"
 }

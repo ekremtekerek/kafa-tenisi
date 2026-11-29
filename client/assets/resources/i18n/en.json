@@ -343,5 +343,6 @@
   "tut.play": "Great! Now score 3 points and win!",
   "tut.great": "Great!",
   "tut.won": "Congrats, your first win! You are ready",
-  "tut.lost": "Nice try! You are ready for real matches"
+  "tut.lost": "Nice try! You are ready for real matches",
+  "settings.tutorial": "Replay the tutorial"
 }

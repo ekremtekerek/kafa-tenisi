@@ -343,5 +343,6 @@
   "tut.play": "Super! Jetzt 3 Punkte machen und gewinnen!",
   "tut.great": "Super!",
   "tut.won": "Glückwunsch, dein erster Sieg! Du bist bereit",
-  "tut.lost": "Guter Versuch! Du bist bereit für echte Spiele"
+  "tut.lost": "Guter Versuch! Du bist bereit für echte Spiele",
+  "settings.tutorial": "Tutorial wiederholen"
 }

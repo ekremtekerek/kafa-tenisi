@@ -343,5 +343,6 @@
   "tut.play": "いいね！3点取って勝とう！",
   "tut.great": "いいね！",
   "tut.won": "おめでとう、初勝利！準備OK",
-  "tut.lost": "ナイストライ！本番の準備OK"
+  "tut.lost": "ナイストライ！本番の準備OK",
+  "settings.tutorial": "チュートリアルをもう一度"
 }
