@@ -18,7 +18,8 @@ const API = 'https://androidpublisher.googleapis.com/androidpublisher/v3';
 const UPLOAD = 'https://androidpublisher.googleapis.com/upload/androidpublisher/v3';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const STORE = path.join(ROOT, 'docs/store');
-const CONTACT = { contactEmail: 'ekremtekerek@gmail.com', defaultLanguage: 'tr-TR' };
+// The website must stay: AdMob reads app-ads.txt from it (PUT replaces the whole resource).
+const CONTACT = { contactEmail: 'ekremtekerek@gmail.com', contactWebsite: 'https://ekremtekerek.github.io', defaultLanguage: 'tr-TR' };
 
 /** listing.json key -> Play language code. */
 const LOCALES = {
