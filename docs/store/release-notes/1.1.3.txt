@@ -1,0 +1,81 @@
+<tr-TR>
+• Yenilikler artık mağaza güncellemesi beklemeden oyuna gelir
+• Türkçe büyük harf düzeltmesi (İ)
+• Performans ve kararlılık iyileştirmeleri
+</tr-TR>
+<en-US>
+• New content now arrives without waiting for a store update
+• Performance and stability improvements
+</en-US>
+<de-DE>
+• Neue Inhalte kommen jetzt ohne Store-Update ins Spiel
+• Leistungs- und Stabilitätsverbesserungen
+</de-DE>
+<fr-FR>
+• Les nouveautés arrivent désormais sans mise à jour de la boutique
+• Améliorations des performances et de la stabilité
+</fr-FR>
+<es-ES>
+• Las novedades llegan ahora sin esperar una actualización de la tienda
+• Mejoras de rendimiento y estabilidad
+</es-ES>
+<pt-BR>
+• As novidades agora chegam sem esperar uma atualização da loja
+• Melhorias de desempenho e estabilidade
+</pt-BR>
+<it-IT>
+• Le novità ora arrivano senza attendere un aggiornamento dello store
+• Miglioramenti di prestazioni e stabilità
+</it-IT>
+<pl-PL>
+• Nowości trafiają teraz do gry bez czekania na aktualizację w sklepie
+• Poprawki wydajności i stabilności
+</pl-PL>
+<nl-NL>
+• Nieuwe content komt nu zonder te wachten op een store-update
+• Verbeteringen in prestaties en stabiliteit
+</nl-NL>
+<id>
+• Konten baru kini hadir tanpa menunggu pembaruan toko
+• Peningkatan performa dan stabilitas
+</id>
+<ru-RU>
+• Новинки теперь приходят без ожидания обновления в магазине
+• Улучшения производительности и стабильности
+</ru-RU>
+<uk>
+• Новинки тепер надходять без очікування оновлення в магазині
+• Покращення продуктивності та стабільності
+</uk>
+<ar>
+• يصل المحتوى الجديد الآن دون انتظار تحديث المتجر
+• تحسينات في الأداء والثبات
+</ar>
+<hi-IN>
+• नई सामग्री अब स्टोर अपडेट का इंतज़ार किए बिना आती है
+• प्रदर्शन और स्थिरता में सुधार
+</hi-IN>
+<ja-JP>
+• ストアの更新を待たずに新しいコンテンツが届くようになりました
+• パフォーマンスと安定性の向上
+</ja-JP>
+<ko-KR>
+• 이제 스토어 업데이트 없이 새로운 콘텐츠가 도착합니다
+• 성능 및 안정성 개선
+</ko-KR>
+<th>
+• เนื้อหาใหม่มาถึงได้ทันทีโดยไม่ต้องรออัปเดตจากสโตร์
+• ปรับปรุงประสิทธิภาพและความเสถียร
+</th>
+<vi>
+• Nội dung mới giờ đến mà không cần chờ cập nhật cửa hàng
+• Cải thiện hiệu năng và độ ổn định
+</vi>
+<zh-CN>
+• 新内容现在无需等待商店更新即可送达
+• 性能和稳定性改进
+</zh-CN>
+<zh-TW>
+• 新內容現在無需等待商店更新即可送達
+• 效能與穩定性改進
+</zh-TW>
