@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { WebSocket, WebSocketServer, type RawData } from 'ws';
 import { PROTOCOL_VERSION, type Region, type ServerMsg } from '../../client/assets/scripts/net/protocol';
 import { createLobby, type LobbyPlayer } from './lobby';
@@ -85,6 +86,25 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}, 
     : { left: remote('left'), desync: (id) => remote('desync')(id), noshow: (id) => remote('noshow')(id) };
   const relay = role === 'central' ? null : createRelay(secret, events, log, stats);
 
+  // Lag watch: how late timers fire (a busy or blocked loop is what players feel as stutter).
+  const loop = monitorEventLoopDelay({ resolution: 10 });
+  loop.enable();
+  const started = Date.now();
+  /** Health beyond counters: uptime, memory, event-loop delay (ms) since the last read. */
+  const vitals = () => {
+    const mem = process.memoryUsage();
+    const v = {
+      uptimeS: Math.round((Date.now() - started) / 1000),
+      rssMB: Math.round(mem.rss / 1048576),
+      heapMB: Math.round(mem.heapUsed / 1048576),
+      lagP50: Math.round(loop.percentile(50) / 1e6),
+      lagP99: Math.round(loop.percentile(99) / 1e6),
+      lagMax: Math.round(loop.max / 1e6),
+    };
+    loop.reset();
+    return v;
+  };
+
   const syncStats = () => {
     if (lobby) {
       stats.queued = lobby.stats.queued;
@@ -97,7 +117,7 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}, 
 
   const http = createServer((req: IncomingMessage, res: ServerResponse) => {
     if (req.method === 'GET' && (req.url === '/health' || req.url === '/')) {
-      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ ok: true, role, ...syncStats() }));
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ ok: true, role, ...syncStats(), ...vitals() }));
       return;
     }
     if (req.method === 'POST' && req.url === '/internal/relay' && lobby) {
@@ -211,6 +231,7 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}, 
         close: () =>
           new Promise<void>((done) => {
             clearInterval(heartbeat);
+            loop.disable();
             lobby?.close();
             relay?.close();
             for (const ws of wss.clients) ws.terminate();

@@ -9,7 +9,8 @@
     "check": "pnpm typecheck && pnpm test",
     "serve": "node tools/serve.mjs",
     "build:web": "node tools/build.mjs web-mobile",
-    "build:android": "node tools/build.mjs android"
+    "build:android": "node tools/build.mjs android",
+    "loadtest": "node --import ./tools/ts-resolve.mjs tools/loadtest.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

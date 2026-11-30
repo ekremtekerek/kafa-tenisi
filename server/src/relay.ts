@@ -57,7 +57,6 @@ export const JOIN_WINDOW_MS = 20_000;
 
 export function createRelay(secret: string, events: RelayEvents, log: (m: string) => void, stats: RelayStats) {
   const matches = new Map<string, RelayMatch>();
-  const relay = Buffer.alloc(RELAY_BYTES);
 
   const send = (c: RelayConn, m: ServerMsg) => {
     if (c.ws.readyState === WebSocket.OPEN) c.ws.send(JSON.stringify(m));
@@ -142,6 +141,10 @@ export function createRelay(secret: string, events: RelayEvents, log: (m: string
         seat = buf[INPUT_BYTES];
         if (c.seat !== m.driver || !m.bots.includes(seat)) return;
       }
+      // A fresh buffer per message: ws hands it to the socket without copying, and a
+      // congested socket keeps it queued, so a shared buffer would be overwritten
+      // by the next input before it goes out (wrong inputs, desyncs under load).
+      const relay = Buffer.allocUnsafe(RELAY_BYTES);
       buf.copy(relay, 0, 0, INPUT_BYTES);
       relay[0] = Bin.INPUT;
       relay[INPUT_BYTES] = seat;

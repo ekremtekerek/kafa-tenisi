@@ -33,4 +33,26 @@ WantedBy=timers.target
 UNIT
 systemctl daemon-reload
 systemctl enable --now kafatenisi-backup.timer
+# Watchdog: every minute (watch.sh). Alerts need NTFY_TOPIC in /etc/kafatenisi-watch.env.
+install -m 755 watch.sh /usr/local/lib/kafatenisi-watch.sh
+[ -f /etc/kafatenisi-watch.env ] || echo "HOST=$HOST" > /etc/kafatenisi-watch.env
+cat > /etc/systemd/system/kafatenisi-watch.service <<UNIT
+[Unit]
+Description=Kafa Tenisi watchdog
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/kafatenisi-watch.sh
+UNIT
+cat > /etc/systemd/system/kafatenisi-watch.timer <<UNIT
+[Unit]
+Description=Kafa Tenisi watchdog (every minute)
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=5s
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now kafatenisi-watch.timer
 echo "ok: https://$HOST/health"

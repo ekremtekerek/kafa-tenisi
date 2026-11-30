@@ -35,3 +35,5 @@ setInterval(() => {
 const stop = () => server.close().then(() => process.exit(0));
 process.on('SIGTERM', stop);
 process.on('SIGINT', stop);
+// Tests on Windows (no SIGTERM): a line on stdin stops cleanly, so --cpu-prof gets written.
+if (env.STOP_ON_STDIN === '1') process.stdin.once('data', () => void stop());
