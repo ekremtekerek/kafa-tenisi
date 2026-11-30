@@ -30,6 +30,8 @@ import com.google.android.gms.ads.interstitial.InterstitialAd;
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
 import com.google.android.gms.ads.rewarded.RewardedAd;
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
+import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAd;
+import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAdLoadCallback;
 import com.google.android.gms.games.PlayGames;
 import com.google.android.play.core.review.ReviewManager;
 import com.google.android.play.core.review.ReviewManagerFactory;
@@ -177,6 +179,55 @@ public final class KtPlatform {
                 }
             });
             ad.show(a);
+        });
+    }
+
+    // Rewarded interstitial: shown after the game's own intro screen (opt-out), rewards on completion.
+    private static RewardedInterstitialAd rewardedInterstitial;
+    private static boolean riEarned;
+
+    public static void loadRewardedInterstitial(final String unit) {
+        final Activity a = act();
+        a.runOnUiThread(() -> RewardedInterstitialAd.load(a, unit, new AdRequest.Builder().build(), new RewardedInterstitialAdLoadCallback() {
+            @Override
+            public void onAdLoaded(@NonNull RewardedInterstitialAd ad) {
+                rewardedInterstitial = ad;
+            }
+
+            @Override
+            public void onAdFailedToLoad(@NonNull LoadAdError e) {
+                rewardedInterstitial = null;
+            }
+        }));
+    }
+
+    public static boolean rewardedInterstitialReady() {
+        return rewardedInterstitial != null;
+    }
+
+    /** Emits ads.riDone with "1" if the reward was earned. */
+    public static void showRewardedInterstitial() {
+        final Activity a = act();
+        a.runOnUiThread(() -> {
+            final RewardedInterstitialAd ad = rewardedInterstitial;
+            if (ad == null) {
+                emit("ads.riDone", "0");
+                return;
+            }
+            rewardedInterstitial = null;
+            riEarned = false;
+            ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+                @Override
+                public void onAdDismissedFullScreenContent() {
+                    emit("ads.riDone", riEarned ? "1" : "0");
+                }
+
+                @Override
+                public void onAdFailedToShowFullScreenContent(@NonNull AdError e) {
+                    emit("ads.riDone", "0");
+                }
+            });
+            ad.show(a, item -> riEarned = true);
         });
     }
 

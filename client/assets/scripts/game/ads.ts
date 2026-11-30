@@ -87,6 +87,7 @@ export class AdMobAds implements RewardedAds {
       if (this.ready) {
         call('loadRewarded', ADMOB.rewarded);
         call('loadInterstitial', ADMOB.interstitial);
+        call('loadRewardedInterstitial', ADMOB.rewardedInterstitial);
       }
     });
     on('ads.rewardedFailed', () => {
@@ -121,6 +122,21 @@ export class AdMobAds implements RewardedAds {
     await Promise.race([done, wait(60_000)]);
     call('loadInterstitial', ADMOB.interstitial);
   }
+
+  /** A rewarded interstitial is loaded (show the game's intro screen first). */
+  rewardedInterstitialReady(): boolean {
+    return this.ready && callBool('rewardedInterstitialReady');
+  }
+
+  /** Shows the loaded rewarded interstitial; true when the reward was earned. */
+  async showRewardedInterstitial(): Promise<boolean> {
+    if (!this.ready) return false;
+    const done = once('ads.riDone');
+    call('showRewardedInterstitial');
+    const earned = (await Promise.race([done, wait(90_000).then(() => '0')])) === '1';
+    call('loadRewardedInterstitial', ADMOB.rewardedInterstitial);
+    return earned;
+  }
 }
 
 function wait(ms: number): Promise<void> {
@@ -150,6 +166,14 @@ export class Ads implements RewardedAds {
 
   showInterstitial(): Promise<void> {
     return this.admob ? this.admob.showInterstitial() : Promise.resolve();
+  }
+
+  rewardedInterstitialReady(): boolean {
+    return this.admob ? this.admob.rewardedInterstitialReady() : false;
+  }
+
+  showRewardedInterstitial(): Promise<boolean> {
+    return this.admob ? this.admob.showRewardedInterstitial() : Promise.resolve(false);
   }
 
   update(dt: number): void {

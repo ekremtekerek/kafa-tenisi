@@ -91,6 +91,7 @@ import { Store } from '../platform/store';
 import { type GamesState, PlayGamesBridge, inviteLink, maybeAskReview, onRoomLink, shareText } from '../platform/games';
 import { callBool } from '../platform/native';
 import { ClubPopup, NoAdsPopup } from './ui/OfferPopups';
+import { AdBreakPopup } from './ui/AdBreakPopup';
 import { TeamPopup } from './ui/TeamPopup';
 import { ACHIEVEMENTS, stadiumFor } from '../meta/progress';
 import { RoomPopup } from './ui/RoomPopup';
@@ -113,11 +114,14 @@ const STEP = 1 / TICK_RATE;
 const MAX_STEPS_PER_FRAME = 5;
 /** VS card stays up this long before the online match starts (both peers wait the same). */
 const VS_INTRO_S = 1.6;
-type PopName = 'calendar' | 'quests' | 'watch' | 'coach' | 'league' | 'achievements' | 'season' | 'career' | 'powers' | 'settings' | 'minigames' | 'event' | 'arena' | 'collection' | 'news' | 'noAds' | 'club' | 'inbox' | 'team' | 'room' | 'ranking' | 'account';
+type PopName = 'calendar' | 'quests' | 'watch' | 'coach' | 'league' | 'achievements' | 'season' | 'career' | 'powers' | 'settings' | 'minigames' | 'event' | 'arena' | 'collection' | 'news' | 'noAds' | 'club' | 'inbox' | 'team' | 'room' | 'ranking' | 'account' | 'adBreak';
 const NO_GEAR = { glasses: 0, trail: 0, shoefx: 0, celebrate: 0, kit: 0 };
 function capital(s: string): string {
   return s.charAt(0).toLocaleUpperCase() + s.slice(1);
 }
+
+/** Reward of the between-matches rewarded interstitial (an online win pays 60). */
+const AD_BREAK_COINS = 40;
 
 /** Shown in Settings; bump with each store release. */
 const APP_VERSION = '0.4.0';
@@ -438,6 +442,7 @@ export class GameRoot extends Component {
           () => this.startTutorial(),
           () => this.openPop('account'),
         ),
+      adBreak: () => new AdBreakPopup(root, host),
       account: () => new AccountPopup(root, host, { code: () => this.accountCode(), redeem: (c) => this.redeemAccount(c), deleteAccount: () => this.deleteAccount() }),
       minigames: () => new MiniGamesPopup(root, host),
       event: () => new EventPopup(root, host),
@@ -1459,9 +1464,33 @@ export class GameRoot extends Component {
     // then every other match; never for players who removed ads.
     const played = this.profile.wins + this.profile.losses;
     if (mode !== 'local' && !adFree(this.profile) && played > INTERSTITIAL_FREE_MATCHES && played % INTERSTITIAL_EVERY === 0) {
-      void this.ads.showInterstitial().then(show);
+      void this.adBreak().then(show);
     } else show();
     this.closeOnline();
+  }
+
+  /**
+   * The between-matches ad: a rewarded interstitial behind its intro (opt-out,
+   * +AD_BREAK_COINS when watched) when one is loaded, else the plain interstitial.
+   */
+  private async adBreak(): Promise<void> {
+    if (!this.ads.rewardedInterstitialReady()) {
+      await this.ads.showInterstitial();
+      return;
+    }
+    let p = this.livePops.get('adBreak') as AdBreakPopup | undefined;
+    if (!p) {
+      p = this.popMakers.adBreak() as AdBreakPopup;
+      this.livePops.set('adBreak', p);
+      p.layout(this.frame());
+      this.refreshScreens();
+    }
+    if (!(await p.ask(AD_BREAK_COINS))) return;
+    if (await this.ads.showRewardedInterstitial()) {
+      grantExtra(this.profile, AD_BREAK_COINS, 0);
+      this.audio.play('reward');
+      this.home.setProfile(this.profile);
+    }
   }
 
   /** Rewarded ad from the result screen: doubles the coins or wins back the trophies. */

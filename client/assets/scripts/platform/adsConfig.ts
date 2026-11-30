@@ -9,10 +9,12 @@ import { DEBUG } from 'cc/env';
 const LIVE = {
   rewarded: 'ca-app-pub-6484682017091395/9433161448',
   interstitial: 'ca-app-pub-6484682017091395/6806998105',
+  rewardedInterstitial: 'ca-app-pub-6484682017091395/1575988190',
 };
 const TEST = {
   rewarded: 'ca-app-pub-3940256099942544/5224354917',
   interstitial: 'ca-app-pub-3940256099942544/1033173712',
+  rewardedInterstitial: 'ca-app-pub-3940256099942544/5354046379',
 };
 
 export const ADMOB = DEBUG ? TEST : LIVE;
