@@ -4,6 +4,8 @@
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
   <uses-permission android:name="android.permission.VIBRATE"/>
+  <!-- Playable with keyboard and mouse (Google Play Games on PC, Chromebooks). -->
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
   <application android:allowBackup="true" android:label="@string/app_name" android:usesCleartextTraffic="true" android:icon="@mipmap/ic_launcher" android:resizeableActivity="true">
     <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-6484682017091395~5218905061"/>
     <meta-data android:name="android.app.lib_name" android:value="cocos"/>

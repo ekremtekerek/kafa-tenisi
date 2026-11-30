@@ -372,6 +372,11 @@ public final class KtPlatform {
         });
     }
 
+    /** Running on Google Play Games on PC (keyboard and mouse). */
+    public static boolean isPc() {
+        return KtInputMap.isPc(act());
+    }
+
     // ------------------------------------------------------------ room links
 
     private static String pendingRoom;

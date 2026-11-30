@@ -89,6 +89,7 @@ import { levelFor } from '../net/ghost';
 import { Ads } from './ads';
 import { Store } from '../platform/store';
 import { type GamesState, PlayGamesBridge, inviteLink, maybeAskReview, onRoomLink, shareText } from '../platform/games';
+import { callBool } from '../platform/native';
 import { ClubPopup, NoAdsPopup } from './ui/OfferPopups';
 import { TeamPopup } from './ui/TeamPopup';
 import { ACHIEVEMENTS, stadiumFor } from '../meta/progress';
@@ -349,6 +350,8 @@ export class GameRoot extends Component {
     this.chatBtn = roundButton(new ButtonGroup(), this.hud, 'chat', 80, () => {}).node;
     this.chatBtn.addComponent(UIOpacity);
     this.touch = new TouchControls(root);
+    // Google Play Games on PC: keyboard and mouse, no thumb buttons.
+    this.touch.keyboard = callBool('isPc');
     this.confetti = new Confetti(this.hud);
 
     this.home = new HomeScreen(root, {
@@ -1606,7 +1609,11 @@ export class GameRoot extends Component {
     this.setKey(e.keyCode, false);
   }
 
-  /** P1: A/D move, W jump, S/Space shot, E lob. P2: arrows move, Up jump, Down/Enter shot, L lob. */
+  /**
+   * P1: A/D move, W jump, S/Space shot, E lob, Q / R (or 1 / 2) super powers.
+   * P2: arrows move, Up jump, Down/Enter shot, L lob.
+   * Keep in sync with the PC controls card (KtInputMap.java).
+   */
   private setKey(code: KeyCode, down: boolean): void {
     let p = -1;
     let bit = 0;
@@ -1617,6 +1624,10 @@ export class GameRoot extends Component {
       case KeyCode.KEY_S:
       case KeyCode.SPACE: p = 0; bit = In.KICK; break;
       case KeyCode.KEY_E: p = 0; bit = In.LOB; break;
+      case KeyCode.KEY_Q:
+      case KeyCode.DIGIT_1: p = 0; bit = In.POWER1; break;
+      case KeyCode.KEY_R:
+      case KeyCode.DIGIT_2: p = 0; bit = In.POWER2; break;
       case KeyCode.ARROW_LEFT: p = 1; bit = In.LEFT; break;
       case KeyCode.ARROW_RIGHT: p = 1; bit = In.RIGHT; break;
       case KeyCode.ARROW_UP: p = 1; bit = In.JUMP; break;

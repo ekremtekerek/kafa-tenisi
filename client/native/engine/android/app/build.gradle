@@ -120,6 +120,8 @@ dependencies {
     // Play Games (achievements, leaderboards, player level) and the in-app review sheet
     implementation 'com.google.android.gms:play-services-games-v2:22.1.0'
     implementation 'com.google.android.play:review:2.0.2'
+    // Google Play Games on PC: the keyboard controls card (KtInputMap.java)
+    implementation 'com.google.android.libraries.play.games:inputmapping:1.1.1-beta'
     if (Boolean.parseBoolean(PROP_ENABLE_INPUTSDK)) {
         implementation 'com.google.android.libraries.play.games:inputmapping:1.1.0-beta'
         implementation "org.jetbrains.kotlin:kotlin-stdlib:1.4.10"

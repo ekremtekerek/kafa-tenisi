@@ -44,6 +44,8 @@ public class AppActivity extends CocosActivity {
         com.google.android.gms.games.PlayGamesSdk.initialize(this);
         // Opened from a room invite link (kafatenisi://room/1234)?
         KtPlatform.onIntent(getIntent());
+        // Google Play Games on PC: the keyboard controls card (Shift+Tab).
+        KtInputMap.register(this);
         // Android 16 (target 36) never calls onBackPressed: catch back here and let the game decide.
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -67,6 +69,7 @@ public class AppActivity extends CocosActivity {
 
     @Override
     protected void onDestroy() {
+        KtInputMap.unregister(this);
         super.onDestroy();
         // Workaround in https://stackoverflow.com/questions/16283079/re-launch-of-activity-on-home-button-but-only-the-first-time/16447508
         if (!isTaskRoot()) {

@@ -58,6 +58,8 @@ export class TouchControls {
   private readonly touchIds = new Int32Array(MAX_TOUCHES).fill(-1);
   private readonly touchBtn = new Int32Array(MAX_TOUCHES).fill(-1);
   private twoPlayers = false;
+  /** Played with a keyboard (PC): the movement / shot buttons are hidden. */
+  keyboard = false;
   private readonly bits = [0, 0];
   private readonly pow: { b: Button; ring: Graphics; art: Node; id: number }[] = [];
   private meterShown = -1;
@@ -128,7 +130,8 @@ export class TouchControls {
     for (const b of this.buttons) {
       const isPow = b.bit === In.POWER1 || b.bit === In.POWER2;
       const powId = isPow ? this.pow.find((x) => x.b === b)?.id ?? 0 : 0;
-      setShown(b.node, isPow ? !twoPlayers && powId !== 0 : b.player === 0 || twoPlayers);
+      // Keyboard play (Google Play Games on PC): only the power buttons stay, for their meters (and mouse clicks).
+      setShown(b.node, isPow ? !twoPlayers && powId !== 0 : !this.keyboard && (b.player === 0 || twoPlayers));
       let x = 0;
       let y = 0;
       if (!twoPlayers) {
