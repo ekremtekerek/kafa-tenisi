@@ -6,6 +6,7 @@
 //   node --use-system-ca tools/play-publish.mjs --key ... --aab <file.aab> [--track internal] [--draft]
 //
 // Text: docs/store/listing.json. Art: docs/store/img (icon-512, feature, 01..05).
+// Promo videos: docs/store/video/youtube-links.json (sent with --listings).
 // The production track is refused: production releases go out from Play Console.
 import { createSign } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -99,12 +100,16 @@ console.log(`edit ${edit.id}`);
 if (flag('listings')) {
   await call(tok, 'PUT', `${E}/details`, { json: CONTACT });
   const listing = JSON.parse(await readFile(path.join(STORE, 'listing.json'), 'utf8'));
+  // Localized promo videos (YouTube); a locale without one falls back to English.
+  const videosFile = path.join(STORE, 'video/youtube-links.json');
+  const videos = existsSync(videosFile) ? JSON.parse(await readFile(videosFile, 'utf8')) : {};
   for (const [key, lang] of Object.entries(LOCALES)) {
     const l = listing[key];
     if (!l) die(`listing.json has no ${key}`);
     if (l.title.length > 30 || l.short.length > 80 || l.full.length > 4000) die(`${key} is over the limits`);
-    await call(tok, 'PUT', `${E}/listings/${lang}`, { json: { language: lang, title: l.title, shortDescription: l.short, fullDescription: l.full } });
-    console.log(`  listing ${lang}`);
+    const video = videos[key] ?? videos.en;
+    await call(tok, 'PUT', `${E}/listings/${lang}`, { json: { language: lang, title: l.title, shortDescription: l.short, fullDescription: l.full, ...(video && { video }) } });
+    console.log(`  listing ${lang}${video ? ` + ${video}` : ''}`);
   }
 }
 

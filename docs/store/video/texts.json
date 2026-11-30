@@ -1,0 +1,23 @@
+{
+  "_note": "Store video overlay texts per locale: [tagline, online, 2v2, headers, emojis, characters, league, cta]. Game name comes from listing.json (text before ':').",
+  "tr": ["Kafanla vur, maçı kazan!", "Online 1v1 maçlar", "2v2 takım maçları", "Kafa vuruşları ve smaçlar", "Emojilerle rakibini kışkırt", "Karakter topla, geliştir", "Lig, sezon ve ödüller", "Ücretsiz oyna!"],
+  "en": ["Head it. Smash it. Win it!", "Online 1v1 matches", "2v2 team matches", "Headers and smashes", "Tease rivals with emojis", "Collect and upgrade heroes", "Leagues, seasons, rewards", "Play free now!"],
+  "de": ["Köpfen, schmettern, gewinnen!", "Online-1v1-Duelle", "2v2-Teammatches", "Kopfbälle und Schmetterbälle", "Ärgere Gegner mit Emojis", "Helden sammeln und verbessern", "Ligen, Saisons, Belohnungen", "Jetzt gratis spielen!"],
+  "fr": ["Frappe de la tête, gagne !", "Matchs 1c1 en ligne", "Matchs en équipe 2c2", "Têtes et smashs", "Provoque avec des émojis", "Collectionne et améliore", "Ligues, saisons, récompenses", "Joue gratuitement !"],
+  "es": ["¡Cabecea, remata y gana!", "Partidos 1v1 online", "Partidos en equipo 2v2", "Cabezazos y remates", "Provoca con emojis", "Colecciona y mejora héroes", "Ligas, temporadas y premios", "¡Juega gratis ya!"],
+  "pt": ["Cabeceie, esmague, vença!", "Partidas 1x1 online", "Partidas em equipe 2x2", "Cabeçadas e cortadas", "Provoque com emojis", "Colecione e melhore heróis", "Ligas, temporadas, prêmios", "Jogue grátis agora!"],
+  "it": ["Colpisci di testa e vinci!", "Partite 1v1 online", "Partite a squadre 2v2", "Colpi di testa e schiacciate", "Provoca con le emoji", "Colleziona e potenzia eroi", "Leghe, stagioni, premi", "Gioca gratis ora!"],
+  "pl": ["Główkuj, smeczuj, wygrywaj!", "Mecze 1v1 online", "Mecze drużynowe 2v2", "Główki i smecze", "Drażnij rywali emoji", "Zbieraj i ulepszaj bohaterów", "Ligi, sezony, nagrody", "Graj za darmo!"],
+  "nl": ["Koppen, smashen, winnen!", "Online 1v1-duels", "2v2-teamwedstrijden", "Kopballen en smashes", "Daag uit met emoji's", "Verzamel en upgrade helden", "Competities en beloningen", "Speel nu gratis!"],
+  "id": ["Sundul, smes, menangkan!", "Pertandingan 1v1 online", "Pertandingan tim 2v2", "Sundulan dan smes", "Goda lawan dengan emoji", "Kumpulkan dan tingkatkan", "Liga, musim, hadiah", "Main gratis sekarang!"],
+  "ru": ["Бей головой и побеждай!", "Онлайн-матчи 1 на 1", "Командные матчи 2 на 2", "Удары головой и смэши", "Дразни соперников эмодзи", "Собирай и улучшай героев", "Лиги, сезоны, награды", "Играй бесплатно!"],
+  "uk": ["Бий головою й перемагай!", "Онлайн-матчі 1 на 1", "Командні матчі 2 на 2", "Удари головою і смеші", "Дражни суперників емодзі", "Збирай і покращуй героїв", "Ліги, сезони, нагороди", "Грай безкоштовно!"],
+  "ar": ["اضرب برأسك واربح!", "مباريات 1 ضد 1 أونلاين", "مباريات فرق 2 ضد 2", "ضربات رأس وسحقات", "استفز خصمك بالإيموجي", "اجمع الأبطال وطوّرهم", "دوريات ومواسم وجوائز", "العب مجانًا الآن!"],
+  "hi": ["सिर से मारो, मैच जीतो!", "ऑनलाइन 1v1 मैच", "2v2 टीम मैच", "हेडर और स्मैश", "इमोजी से विरोधी को चिढ़ाओ", "हीरो इकट्ठा करो, अपग्रेड करो", "लीग, सीज़न और इनाम", "अभी मुफ़्त खेलें!"],
+  "ja": ["ヘディングで打ち返せ！", "オンライン1対1対戦", "2対2チーム戦", "ヘディングとスマッシュ", "エモートで相手を挑発", "キャラを集めて強化", "リーグ・シーズン・報酬", "今すぐ無料でプレイ！"],
+  "ko": ["헤딩으로 받아쳐 승리하라!", "온라인 1대1 대전", "2대2 팀 대전", "헤딩과 스매시", "이모지로 상대 도발", "캐릭터 수집과 강화", "리그, 시즌, 보상", "지금 무료로 플레이!"],
+  "th": ["โหม่ง ตบ แล้วคว้าชัย!", "แมตช์ออนไลน์ 1 ต่อ 1", "แมตช์ทีม 2 ต่อ 2", "ลูกโหม่งและลูกตบ", "ยั่วคู่แข่งด้วยอีโมจิ", "สะสมและอัปเกรดฮีโร่", "ลีก ซีซัน และรางวัล", "เล่นฟรีเลย!"],
+  "vi": ["Đánh đầu, đập bóng, chiến thắng!", "Đấu online 1 đấu 1", "Đấu đội 2 đấu 2", "Đánh đầu và đập bóng", "Trêu đối thủ bằng emoji", "Thu thập và nâng cấp", "Giải đấu, mùa, phần thưởng", "Chơi miễn phí ngay!"],
+  "zh-CN": ["用头击球，赢下比赛！", "在线1对1对战", "2对2团队赛", "头球与扣杀", "用表情挑衅对手", "收集并升级角色", "联赛、赛季与奖励", "立即免费畅玩！"],
+  "zh-TW": ["用頭擊球，贏下比賽！", "線上1對1對戰", "2對2團隊賽", "頭球與扣殺", "用表情挑釁對手", "收集並升級角色", "聯賽、賽季與獎勵", "立即免費暢玩！"]
+}
