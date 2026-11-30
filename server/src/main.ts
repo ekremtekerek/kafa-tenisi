@@ -9,6 +9,7 @@ import { parseRegions, startServer, type Role } from './server';
  *   CENTRAL_URL   relay: central's http(s) base URL for match events
  *   DB_FILE       central: SQLite file for rankings
  *   RESIDENT_BOTS central: computer players kept on the boards (default 12)
+ *   OTA_DIR       folder served at /ota/ (game updates, tools/ota.mjs)
  */
 const env = process.env;
 const port = Number(env.PORT ?? 3720);
@@ -23,6 +24,7 @@ const server = await startServer(port, (m) => console.log(new Date().toISOString
   secret: env.RELAY_SECRET,
   centralUrl: env.CENTRAL_URL,
   dbFile: env.DB_FILE ?? 'kafa-tenisi.db',
+  otaDir: env.OTA_DIR,
   residentBots: Number(env.RESIDENT_BOTS ?? 12),
   newbies: env.NEWBIES !== '0',
 });

@@ -259,6 +259,7 @@
   "inbox.accGate": "Seviye {n}: yeni aksesuar!",
   "loading.tip": "Oyun başlatılıyor…",
   "loading.percent": "Yükleniyor %{n}",
+  "ota.updating": "Güncelleniyor %{n}",
   "acc.cat.kit": "Forma & Ayakkabı",
   "acc.kit.1": "Kraliyet Mavisi",
   "acc.kit.2": "Altın",

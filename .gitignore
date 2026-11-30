@@ -6,3 +6,7 @@ server/node_modules/
 *.db
 *.db-wal
 *.db-shm
+
+# Generated artifacts (rebuild with tools/play-games-achievements.mjs, tools/shorts.mjs)
+docs/store/play-games/
+marketing/shorts/*.mp4

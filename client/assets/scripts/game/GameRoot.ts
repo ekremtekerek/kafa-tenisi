@@ -90,6 +90,7 @@ import { Ads } from './ads';
 import { Store } from '../platform/store';
 import { type GamesState, PlayGamesBridge, inviteLink, maybeAskReview, onRoomLink, shareText } from '../platform/games';
 import { callBool } from '../platform/native';
+import { otaRevision, otaStarted, runOta } from '../platform/ota';
 import { ClubPopup, NoAdsPopup } from './ui/OfferPopups';
 import { AdBreakPopup } from './ui/AdBreakPopup';
 import { TeamPopup } from './ui/TeamPopup';
@@ -120,11 +121,17 @@ function capital(s: string): string {
   return s.charAt(0).toLocaleUpperCase() + s.slice(1);
 }
 
+/** Store version, plus the over-the-air update running on top of it ("1.1.3 · u2"). */
+function versionLabel(): string {
+  const r = otaRevision();
+  return r ? `${APP_VERSION} · u${r}` : APP_VERSION;
+}
+
 /** Reward of the between-matches rewarded interstitial (an online win pays 60). */
 const AD_BREAK_COINS = 40;
 
 /** Shown in Settings; bump with each store release. */
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '1.1.3';
 
 type Mode = 'bot' | 'local' | 'online';
 
@@ -308,8 +315,13 @@ export class GameRoot extends Component {
     const locale = await initI18n(CAPTURE_LOCALE || undefined);
     // Loading screen first (key art + font), then everything else with a real progress bar.
     const [art] = await Promise.all([loadKeyArt(), loadGameFont(locale)]);
-    const loading = new LoadingScreen(this.node, art, APP_VERSION);
+    const loading = new LoadingScreen(this.node, art, versionLabel());
     this.loading = loading;
+    // Over-the-air update first: when one was installed, start again on the new code.
+    if (await runOta((p) => loading.showUpdate(p))) {
+      game.restart();
+      return;
+    }
     const steps = [loadUiFrames(), loadCharacterArt(), loadAccessoryArt(), loadBackdrops(), loadCrowd(), loadFlags()];
     let done = 0;
     await Promise.all(steps.map((p) => p.then(() => loading.setProgress(++done / (steps.length + 1)))));
@@ -644,6 +656,7 @@ export class GameRoot extends Component {
 
   private goHome(): void {
     if (this.tutorial) this.endTutorial(false);
+    otaStarted(); // the lobby works: keep an installed update
     // Packs, upgrades and level-ups happen in the lobby too: keep Play Games current.
     this.games?.sync();
     void this.checkPrizes();

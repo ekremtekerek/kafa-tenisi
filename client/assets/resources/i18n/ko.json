@@ -259,6 +259,7 @@
   "inbox.accGate": "레벨 {n}: 새 액세서리!",
   "loading.tip": "게임 시작 중…",
   "loading.percent": "로딩 중 {n}%",
+  "ota.updating": "업데이트 중 {n}%",
   "acc.cat.kit": "유니폼 & 신발",
   "acc.kit.1": "로열 블루",
   "acc.kit.2": "골드",

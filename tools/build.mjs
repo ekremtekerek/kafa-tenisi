@@ -47,6 +47,21 @@ const android = platform === 'android' || platform === 'android-release';
 if (android || platform === 'ios') {
   spawnSync(process.execPath, [join(ROOT, 'tools', 'native-app-names.mjs')], { stdio: 'inherit', env: { ...process.env, KT_ANDROID_OUT: platform === 'android-release' ? 'android-release' : 'android' } });
 }
+if (android) {
+  // OTA: boot prelude in main.js + the bundled manifest, bound to this version code.
+  const data = join(project, 'build', platform, 'data');
+  const code = platform === 'android-release' ? (process.env.KT_VERSION_CODE ?? '1') : 'dev';
+  const o = spawnSync(process.execPath, [join(ROOT, 'tools', 'ota.mjs'), 'prepare', data, code], { stdio: 'inherit' });
+  if (o.status !== 0) {
+    console.error('ota prepare: FAILED');
+    process.exit(1);
+  }
+}
+// tools/ota.mjs publish: scripts and assets only, no APK/AAB.
+if (process.env.KT_SKIP_GRADLE === '1') {
+  console.log(`build ${platform}: OK (no Gradle)`);
+  process.exit(0);
+}
 
 if (platform === 'android-release') {
   // Store build: release JS, signed AAB with the upload key (password stays outside the repo).

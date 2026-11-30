@@ -13,6 +13,7 @@ services:
       REGIONS: ${REGIONS:-eu=}
       RELAY_SECRET: ${RELAY_SECRET:-}
       DB_FILE: /data/kafa-tenisi.db
+      OTA_DIR: /data/ota
     volumes:
       - data:/data
     logging:

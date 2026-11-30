@@ -21,7 +21,24 @@ export async function initI18n(override?: string): Promise<string> {
   const [d, f] = await Promise.all([loadJson(current), current === FALLBACK_LOCALE ? Promise.resolve({}) : loadJson(FALLBACK_LOCALE)]);
   dict = d;
   fallback = current === FALLBACK_LOCALE ? d : f;
+  useLocaleCase(current);
   return current;
+}
+
+const nativeUpper = String.prototype.toLocaleUpperCase;
+
+/**
+ * Turkish / Azerbaijani capitals: "i" -> "İ" (not "I"). The native JS engine on
+ * phones may lack locale case data, so `toLocaleUpperCase()` gave "RAKIP" for
+ * "Rakip". Every title in the UI calls it without a locale; we make that call
+ * follow the game language instead of touching each of them.
+ */
+function useLocaleCase(locale: string): void {
+  const dotted = /^(tr|az)\b/.test(locale);
+  String.prototype.toLocaleUpperCase = function (this: string, ...locales: unknown[]): string {
+    if (locales.length === 0 && dotted) return String(this).replace(/i/g, 'İ').toUpperCase();
+    return nativeUpper.apply(this, locales as []);
+  };
 }
 
 export function t(key: string, params?: Readonly<Record<string, string | number>>): string {

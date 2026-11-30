@@ -259,6 +259,7 @@
   "inbox.accGate": "¡Nivel {n}: nuevo accesorio!",
   "loading.tip": "Iniciando el juego…",
   "loading.percent": "Cargando {n}%",
+  "ota.updating": "Actualizando {n} %",
   "acc.cat.kit": "Equipación y zapatillas",
   "acc.kit.1": "Azul real",
   "acc.kit.2": "Oro",

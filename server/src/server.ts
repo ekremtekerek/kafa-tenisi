@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto';
+import { createReadStream, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { normalize, resolve, sep } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { WebSocket, WebSocketServer, type RawData } from 'ws';
@@ -48,6 +50,8 @@ export interface ServerOptions {
   centralUrl?: string;
   /** SQLite file for rankings (default: in memory). */
   dbFile?: string;
+  /** Folder served at /ota/ (over-the-air game updates, tools/ota.mjs); unset = off. */
+  otaDir?: string;
   ranking?: Ranking;
   /** Filler matches against computer players after this wait (ms range); null = never. */
   botAfter?: [number, number] | null;
@@ -63,6 +67,30 @@ interface Conn extends RelayConn {
   lobby: LobbyPlayer | null;
 }
 
+/**
+ * Static files for over-the-air updates. Manifests are never cached (phones must
+ * see a new version at once); revision folders never change once written.
+ */
+function serveOta(dir: string, rel: string, res: ServerResponse): void {
+  const root = resolve(dir);
+  const file = resolve(root, normalize(decodeURIComponent(rel.split('?')[0])));
+  if (!file.startsWith(root + sep)) return void res.writeHead(403).end();
+  let size = 0;
+  try {
+    const st = statSync(file);
+    if (!st.isFile()) return void res.writeHead(404).end();
+    size = st.size;
+  } catch {
+    return void res.writeHead(404).end();
+  }
+  const manifest = file.endsWith('.manifest');
+  res.writeHead(200, {
+    'content-type': manifest ? 'application/json' : 'application/octet-stream',
+    'content-length': size,
+    'cache-control': manifest ? 'no-cache' : 'public, max-age=31536000, immutable',
+  });
+  createReadStream(file).pipe(res);
+}
 export function startServer(port = 3720, log: (msg: string) => void = () => {}, opts: ServerOptions = {}): Promise<MatchServer> {
   const role = opts.role ?? 'all';
   const secret = opts.secret ?? randomBytes(32).toString('hex');
@@ -118,6 +146,10 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}, 
   const http = createServer((req: IncomingMessage, res: ServerResponse) => {
     if (req.method === 'GET' && (req.url === '/health' || req.url === '/')) {
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ ok: true, role, ...syncStats(), ...vitals() }));
+      return;
+    }
+    if (req.method === 'GET' && opts.otaDir && req.url?.startsWith('/ota/')) {
+      serveOta(opts.otaDir, req.url.slice(5), res);
       return;
     }
     if (req.method === 'POST' && req.url === '/internal/relay' && lobby) {

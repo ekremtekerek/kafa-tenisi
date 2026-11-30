@@ -22,6 +22,8 @@ export class LoadingScreen {
   private readonly percent: Label;
   private target = 0;
   private shown = 0;
+  /** Set while an over-the-air update downloads: the bar shows that instead. */
+  private updating = false;
 
   constructor(parent: Node, art: SpriteFrame | null, version: string) {
     this.root = makeNode('Loading', parent);
@@ -82,6 +84,15 @@ export class LoadingScreen {
     this.target = Math.max(this.target, Math.min(1, p));
   }
 
+  /** OTA download progress (0..1): the bar restarts and says "Updating". */
+  showUpdate(p: number): void {
+    if (!this.updating) {
+      this.updating = true;
+      this.target = this.shown = 0;
+    }
+    this.target = Math.max(this.target, Math.min(1, p));
+  }
+
   update(dt: number): void {
     this.shown += (this.target - this.shown) * Math.min(1, dt * 6);
     if (this.target - this.shown < 0.002) this.shown = this.target;
@@ -90,7 +101,8 @@ export class LoadingScreen {
 
   private render(): void {
     this.fill.setScale(Math.max(0.001, this.shown), 1);
-    this.percent.string = t('loading.percent', { n: Math.round(this.shown * 100) });
+    const n = Math.round(this.shown * 100);
+    this.percent.string = this.updating ? t('ota.updating', { n }) : t('loading.percent', { n });
   }
 
   /** Fills the bar, fades out, then removes itself. */

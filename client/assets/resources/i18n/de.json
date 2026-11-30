@@ -259,6 +259,7 @@
   "inbox.accGate": "Level {n}: neues Accessoire!",
   "loading.tip": "Spiel wird gestartet…",
   "loading.percent": "Lädt {n}%",
+  "ota.updating": "Aktualisiere {n} %",
   "acc.cat.kit": "Trikot & Schuhe",
   "acc.kit.1": "Königsblau",
   "acc.kit.2": "Gold",

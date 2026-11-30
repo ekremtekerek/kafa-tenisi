@@ -10,7 +10,8 @@
     "serve": "node tools/serve.mjs",
     "build:web": "node tools/build.mjs web-mobile",
     "build:android": "node tools/build.mjs android",
-    "loadtest": "node --import ./tools/ts-resolve.mjs tools/loadtest.ts"
+    "loadtest": "node --import ./tools/ts-resolve.mjs tools/loadtest.ts",
+    "ota": "node tools/ota.mjs publish"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

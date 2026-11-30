@@ -259,6 +259,7 @@
   "inbox.accGate": "Niveau {n} : nouvel accessoire !",
   "loading.tip": "Lancement du jeu…",
   "loading.percent": "Chargement {n}%",
+  "ota.updating": "Mise à jour {n} %",
   "acc.cat.kit": "Tenue & Chaussures",
   "acc.kit.1": "Bleu roi",
   "acc.kit.2": "Or",
