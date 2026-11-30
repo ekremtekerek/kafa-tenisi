@@ -2,6 +2,7 @@ import { Color, Graphics, Node, Sprite } from 'cc';
 import { In } from '../sim/input';
 import { type IconName, hex, icon, makeGraphics, makeNode, setShown } from './draw';
 import { CAPTURE } from './capture';
+import { caption } from './ui/kit';
 
 interface Button {
   readonly player: number;
@@ -61,7 +62,7 @@ export class TouchControls {
   /** Played with a keyboard (PC): the movement / shot buttons are hidden. */
   keyboard = false;
   private readonly bits = [0, 0];
-  private readonly pow: { b: Button; ring: Graphics; art: Node; id: number }[] = [];
+  private readonly pow: { b: Button; ring: Graphics; art: Node; id: number; key: Node }[] = [];
   private meterShown = -1;
   private usedShown = -1;
 
@@ -81,7 +82,16 @@ export class TouchControls {
       const ring = makeGraphics('Ring', b.node);
       ring.node.setSiblingIndex(0);
       const art = makeNode('Art', b.face);
-      this.pow.push({ b, ring, art, id: 0 });
+      // PC: the key that fires it (Q / R), in a badge under the button.
+      const key = makeNode('Key', b.node, 56, 40);
+      key.setPosition(0, -R_POW - 26);
+      const kb = makeGraphics('Bg', key);
+      kb.fillColor = INK;
+      kb.roundRect(-28, -20, 56, 40, 10);
+      kb.fill();
+      caption(key, bit === In.POWER1 ? 'Q' : 'R', 28, 50);
+      setShown(key, false);
+      this.pow.push({ b, ring, art, id: 0, key });
     }
   }
 
@@ -132,6 +142,8 @@ export class TouchControls {
       const powId = isPow ? this.pow.find((x) => x.b === b)?.id ?? 0 : 0;
       // Keyboard play (Google Play Games on PC): only the power buttons stay, for their meters (and mouse clicks).
       setShown(b.node, isPow ? !twoPlayers && powId !== 0 : !this.keyboard && (b.player === 0 || twoPlayers));
+      const badge = isPow ? this.pow.find((x) => x.b === b)?.key : undefined;
+      if (badge) setShown(badge, this.keyboard);
       let x = 0;
       let y = 0;
       if (!twoPlayers) {
