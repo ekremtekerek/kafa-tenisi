@@ -17,6 +17,17 @@ Android tarafı (Java, izinler, SDK, simge, manifest) yine mağaza sürümü ist
 - Güncelleme lobiye ulaşmadan iki kez üst üste açılırsa silinir, APK'daki sürüm çalışır.
 - Manifest en son yazılır: telefon dosyaları eksik bir sürümü hiç görmez. Son 3 revizyon tutulur.
 
+## Tuzaklar (30 Kasım 2026'da yaşandı)
+- **Hiç dosya değişmeyen revizyon oyunu çökertir** (Cocos 3.8.8 hatası: "bitti" olayı yanlış
+  iş parçacığından JS'e gider, her açılışta SIGSEGV; açılış sayacı da kurtarmaz). Araç bu yüzden
+  her revizyona `src/ota-rev.json` yazar (test/ota.test.ts). Bunu kaldırma.
+- **Güncellemeyi her zaman mağaza derlemesinden YENİ koddan yayınla.** Eski koddan yayınlanan
+  revizyon, telefondaki yeni APK kodunu eskisiyle ezer. Yeni mağaza sürümü çıkarırken sunucuda
+  o sürüm koduna ait eski klasör kalmışsa sil.
+- Bir revizyon sorun çıkarırsa hemen sunucudan sil: `rm -rf .../ota/android/<kod>` (telefonlar
+  bir sonraki açılışta APK'daki sürüme döner).
+- Motor ilerlemeyi 0-100 verir ve kontrol sırasında da NaN "ilerleme" yollar; ota.ts ikisini de ele alır.
+
 ## Sunucu
 - Oyun sunucusu `/ota/` yolunu `OTA_DIR=/data/ota` klasöründen sunar (compose.yaml).
 - Konum: Hetzner `/var/lib/docker/volumes/kafatenisi_data/_data/ota/android/<kod>/`.

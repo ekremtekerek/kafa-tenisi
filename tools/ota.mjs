@@ -15,6 +15,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const HOST = process.env.KT_OTA_HOST ?? 'https://kafatenisi.2-28-30-229.sslip.io';
@@ -23,6 +24,13 @@ const REMOTE_DIR = '/var/lib/docker/volumes/kafatenisi_data/_data/ota/android';
 /** What updates carry (paths relative to the build's data folder). */
 const PARTS = ['src', 'assets'];
 const MARK = '// --- kafa-tenisi OTA boot ---';
+/**
+ * One file that differs in every revision. Cocos 3.8.8 crashes (SIGSEGV) when a
+ * newer manifest has no changed file: it then reports "finished" to JS from a
+ * worker thread (AssetsManagerEx::prepareUpdateAsync -> updateSucceed). With
+ * this file there is always at least one download, which reports on the right thread.
+ */
+const REV_FILE = 'src/ota-rev.json';
 
 const base = (code) => `${HOST}/ota/android/${code}`;
 
@@ -67,7 +75,8 @@ function walk(dir, rel = '') {
   return out;
 }
 
-function manifest(dataDir, code, rev) {
+export function manifest(dataDir, code, rev) {
+  writeFileSync(path.join(dataDir, REV_FILE), JSON.stringify({ version: `${code}.${rev}` }));
   const assets = {};
   for (const part of PARTS) {
     for (const f of walk(dataDir, part)) {
@@ -131,7 +140,8 @@ async function publish() {
   console.log(`ota: published ${check.version} for store version ${code} (${Object.keys(project.assets).length} files)`);
 }
 
-const [cmd, a, b] = process.argv.slice(2);
+const isCli = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+const [cmd, a, b] = isCli ? process.argv.slice(2) : [];
 if (cmd === 'prepare') prepare(a, b);
 else if (cmd === 'publish') await publish();
 else if (cmd) {
