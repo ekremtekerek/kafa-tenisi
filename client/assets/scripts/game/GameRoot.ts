@@ -165,6 +165,11 @@ export class GameRoot extends Component {
   private online: OnlineMatch | null = null;
   private vsTimer = 0;
   private keys = [0, 0];
+  /** Keys pressed since the last tick (a tap shorter than a tick still counts once). */
+  private readonly keyTaps = [0, 0];
+  /** The taps the current tick uses, and all taps of this frame (for the coach). */
+  private readonly tapsLive = [0, 0];
+  private frameTaps = 0;
   private ready = false;
   private profile!: Profile;
 
@@ -665,8 +670,9 @@ export class GameRoot extends Component {
     this.touch.reset();
     this.shownScoreA = this.shownScoreB = this.shownSeconds = this.shownPhase = -1;
     this.acc = 0;
-    this.keys[0] = 0;
-    this.keys[1] = 0;
+    this.keys[0] = this.keys[1] = 0;
+    this.keyTaps[0] = this.keyTaps[1] = 0;
+    this.tapsLive[0] = this.tapsLive[1] = 0;
   }
 
   /** The match view for 1v1 (2 players) or 2v2 (4 players, wider court); rebuilt when that changes. */
@@ -685,7 +691,7 @@ export class GameRoot extends Component {
   private startTutorial(): void {
     this.arenaTier = -1;
     this.startOffline('bot', false, true);
-    const tut = new Tutorial(this.hud, () => this.endTutorial(true));
+    const tut = new Tutorial(this.hud, () => this.endTutorial(true), this.touch.keyboard);
     this.tutorial = tut;
     const f = this.frame();
     tut.layout(f.top, f.right);
@@ -710,7 +716,7 @@ export class GameRoot extends Component {
   private tutorialTick(events: number): void {
     const tut = this.tutorial;
     if (!tut) return;
-    const inp = this.touch.input(0) | this.keys[0];
+    const inp = this.touch.input(0) | this.keys[0] | this.frameTaps;
     if (inp & (In.KICK | In.LOB)) {
       this.tutLastBtn = inp & In.KICK ? In.KICK : In.LOB;
       this.tutBtnAt = Date.now();
@@ -752,7 +758,7 @@ export class GameRoot extends Component {
 
   /** This phone's input for the next tick (touch + keys, or the capture bot). */
   private myInput(): number {
-    if (!CAPTURE) return this.touch.input(0) | this.keys[0];
+    if (!CAPTURE) return this.touch.input(0) | this.keyInput(0);
     const seat = this.mode === 'online' && this.online ? this.online.seat : 0;
     if (!this.autoBot || this.autoSeat !== seat) {
       this.autoBot = new Bot(seat, BotLevels.hard, 0x51ed270b ^ seat);
@@ -1263,9 +1269,16 @@ export class GameRoot extends Component {
       else this.acc += Math.min(dt, 0.25);
       let steps = 0;
       let events = 0;
+      this.frameTaps = 0;
       const om = this.mode === 'online' ? this.online : null;
       while (this.acc >= STEP && steps < MAX_STEPS_PER_FRAME) {
         this.prev.set(this.cur);
+        // Key presses shorter than a tick still count once (see keyInput).
+        this.frameTaps |= this.keyTaps[0];
+        this.tapsLive[0] = this.keyTaps[0];
+        this.tapsLive[1] = this.keyTaps[1];
+        this.keyTaps[0] = 0;
+        this.keyTaps[1] = 0;
         if (om) {
           if (!om.advance(this.myInput())) {
             // Waiting for the peer: hold the frame instead of predicting further.
@@ -1282,7 +1295,7 @@ export class GameRoot extends Component {
               : tc === 'kick' || tc === 'lob'
                 ? this.coachBot!.think(this.state)
                 : this.bot.think(this.state)
-            : this.touch.input(1) | this.keys[1];
+            : this.touch.input(1) | this.keyInput(1);
           if (this.mates.length) step(this.state, ia, ib, this.mates[0].think(this.state), this.mates[1].think(this.state));
           else step(this.state, ia, ib);
         }
@@ -1463,6 +1476,11 @@ export class GameRoot extends Component {
     return true;
   }
 
+  /** Held keys plus taps that began and ended within the current tick. */
+  private keyInput(p: number): number {
+    return this.keys[p] | this.tapsLive[p];
+  }
+
   private kick(power: number, time: number): void {
     if (power >= this.shakePower || this.shakeTime <= 0) {
       this.shakePower = power;
@@ -1638,7 +1656,10 @@ export class GameRoot extends Component {
     }
     // Against the bot / online, the arrows also drive the local player.
     if (this.mode !== 'local') p = 0;
-    if (down) this.keys[p] |= bit;
+    if (down) {
+      this.keys[p] |= bit;
+      this.keyTaps[p] |= bit;
+    }
     else this.keys[p] &= ~bit;
   }
 }

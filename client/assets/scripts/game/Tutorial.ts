@@ -30,7 +30,8 @@ export class Tutorial {
   private time = 0;
   private praise = 0;
 
-  constructor(parent: Node, onSkip: () => void) {
+  /** keyboard: PC play (no thumb buttons): no rings, the lines name the keys (tut.k.*). */
+  constructor(parent: Node, onSkip: () => void, private readonly keyboard = false) {
     this.root = makeNode('Tutorial', parent);
     this.box = makeNode('Coach', this.root, 760, 120);
     block(makeGraphics('Bg', this.box), 760, 120, { top: hex('#3BA9FF'), mid: hex('#1F86E0'), low: hex('#0F4E94') }, 22, 6);
@@ -81,7 +82,7 @@ export class Tutorial {
       if (this.praise <= 0) this.paint();
       return;
     }
-    const targets = TARGET[this.current];
+    const targets = this.keyboard ? [] : TARGET[this.current];
     const k = 1 + 0.12 * Math.sin(this.time * 7);
     this.rings.forEach((g, i) => {
       g.clear();
@@ -103,7 +104,8 @@ export class Tutorial {
   private paint(): void {
     this.time = 0;
     setShown(this.box, true);
-    this.line.string = t(`tut.${this.current}`);
+    const key = this.keyboard && this.current !== 'play' ? `tut.k.${this.current}` : `tut.${this.current}`;
+    this.line.string = t(key);
     this.count.string = this.step < TUT_STEPS.length - 1 ? `${this.step + 1}/${TUT_STEPS.length - 1}` : '';
     popIn(this.box, 0, 0.85);
   }
