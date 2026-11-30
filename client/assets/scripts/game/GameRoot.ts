@@ -58,7 +58,7 @@ import { accDef } from '../meta/accessories';
 import { loadCrowd } from './crowd';
 import { isShown, loadBackdrops, loadGameFont, loadUiFrames, makeNode, setShown } from './draw';
 import { MatchView, makeBackground, paintBackground } from './MatchView';
-import { type Profile, type ResultMode, adFree, ensureWelcome, accStats, matchCards, wear, applyReward, charLevel, clubActive, daily, finishArena, grantProduct, startArena, grantExtra, grantPrize, loadProfile, matchLoadout, recordMatch, rewardFor, spendPowers, identity, country, addInbox, saveProfile, adoptCloud, cloudData, markCloud } from './profile';
+import { type Profile, type ResultMode, adFree, ensureWelcome, accStats, matchCards, wear, applyReward, charLevel, clubActive, daily, finishArena, grantProduct, startArena, grantExtra, grantPrize, loadProfile, matchLoadout, recordMatch, rewardFor, spendPowers, identity, country, addInbox, saveProfile, adoptCloud, cloudData, markCloud, statValue } from './profile';
 import { detectCountry, loadFlags } from './flags';
 import { LeaderboardPopup } from './ui/LeaderboardPopup';
 import { RankingClient } from '../net/ranking';
@@ -88,9 +88,10 @@ import { Tutorial } from './Tutorial';
 import { levelFor } from '../net/ghost';
 import { Ads } from './ads';
 import { Store } from '../platform/store';
+import { type GamesState, PlayGamesBridge, inviteLink, maybeAskReview, onRoomLink, shareText } from '../platform/games';
 import { ClubPopup, NoAdsPopup } from './ui/OfferPopups';
 import { TeamPopup } from './ui/TeamPopup';
-import { stadiumFor } from '../meta/progress';
+import { ACHIEVEMENTS, stadiumFor } from '../meta/progress';
 import { RoomPopup } from './ui/RoomPopup';
 import type { Entry } from '../net/online';
 import type { MatchMode, RoomKind } from '../net/protocol';
@@ -261,6 +262,7 @@ export class GameRoot extends Component {
   }
   private ads!: Ads;
   private store!: Store;
+  private games!: PlayGamesBridge;
   private audio!: Audio;
   /** Extra reward waiting for the ad on the result screen. */
   private lastReward: { coins: number; trophies: number } = { coins: 0, trophies: 0 };
@@ -313,6 +315,8 @@ export class GameRoot extends Component {
     if (this.profile.tutorialDone) this.goHome();
     else this.startTutorial();
     this.ready = true;
+    // Opened from a friend's invite link (or one arrives later): straight into the room.
+    onRoomLink((code) => this.joinFromLink(code));
     // The loading screen stays on top until the bar is full, then fades out.
     loading.root.setSiblingIndex(this.node.children.length - 1);
     loading.finish(() => (this.loading = null));
@@ -407,13 +411,14 @@ export class GameRoot extends Component {
         this.refreshPops();
       },
     );
+    this.games = new PlayGamesBridge(() => this.gamesState());
     this.popMakers = {
       calendar: () => new CalendarPopup(root, host),
       quests: () => new QuestsPopup(root, host),
       watch: () => new WatchPopup(root, host),
       coach: () => new CoachPopup(root, host),
       league: () => new LeaguePopup(root, host),
-      achievements: () => new AchievementsPopup(root, host),
+      achievements: () => new AchievementsPopup(root, host, this.games.available ? () => this.games.showAchievements() : null),
       season: () => new SeasonPopup(root, host),
       career: () => new CareerPopup(root, host),
       powers: () => new PowersPopup(root, host),
@@ -445,7 +450,7 @@ export class GameRoot extends Component {
               host.closed();
             },
           },
-          { board: (period) => this.fetchBoard(period) },
+          { board: (period) => this.fetchBoard(period), playGames: this.games.available ? () => this.games.showLeaderboards() : undefined },
         ),
       team: () =>
         new TeamPopup(root, host, {
@@ -459,6 +464,7 @@ export class GameRoot extends Component {
           join: (_kind, code) => this.roomConnect({ join: code }),
           switchTeam: () => this.online?.switchTeam(),
           start: () => this.online?.startRoom(),
+          invite: (code) => shareText(t('room.inviteText', { code, url: inviteLink(code) })),
           // Closing the room window leaves the room (not once the match runs).
           leave: () => {
             if (this.mode === 'online' && !this.running && this.vsTimer <= 0) this.closeOnline();
@@ -625,6 +631,8 @@ export class GameRoot extends Component {
 
   private goHome(): void {
     if (this.tutorial) this.endTutorial(false);
+    // Packs, upgrades and level-ups happen in the lobby too: keep Play Games current.
+    this.games?.sync();
     void this.checkPrizes();
     void this.cloudSync();
     this.closeOnline();
@@ -889,6 +897,27 @@ export class GameRoot extends Component {
   /** 2v2 with a friend ('party') or four friends ('friendly'): the room window. */
   private openRoom(kind: RoomKind): void {
     this.roomPopup().openFor(kind);
+  }
+
+  /** An invite link was opened: join that room (not in the middle of a match). */
+  private joinFromLink(code: string): void {
+    if (!this.ready || this.running || this.tutorial || this.vsTimer > 0) return;
+    if (this.mode === 'online' && this.online) return;
+    this.roomPopup().openFor('party');
+    this.roomConnect({ join: code });
+  }
+
+  /** Earned achievement steps and best scores, for Play Games. */
+  private gamesState(): GamesState {
+    const p = this.profile;
+    const earned: string[] = [];
+    for (const a of ACHIEVEMENTS) {
+      const v = statValue(p, a.id);
+      a.steps.forEach((goal, k) => {
+        if (v >= goal) earned.push(`${a.id}:${k}`);
+      });
+    }
+    return { earned, scores: { trophies: p.trophies, wins: p.wins } };
   }
 
   private roomPopup(): RoomPopup {
@@ -1404,9 +1433,11 @@ export class GameRoot extends Component {
       nameB: mode === 'local' ? '2' : doublesOnline ? this.sideName(1) : mode === 'online' && seat === 1 ? myName : oppName,
       reward,
     };
+    this.games.sync();
     const show = () => {
       this.result.open(info);
       if (granted?.pack) this.packOpen.open(this.profile, granted.pack, granted.fresh, granted.packId);
+      else maybeAskReview(this.profile.wins, won && mode === 'online' && !this.tutorial);
     };
     // Interstitial before the result (genre habit), never in the first matches,
     // then every other match; never for players who removed ads.

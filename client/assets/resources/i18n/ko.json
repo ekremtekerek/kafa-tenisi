@@ -287,6 +287,8 @@
   "room.enterCode": "방 코드를 입력하세요",
   "room.back": "뒤로",
   "room.code": "방 코드",
+  "room.invite": "초대",
+  "room.inviteText": "나랑 헤딩 테니스 하자! 방 코드: {code} {url}",
   "room.hintParty": "친구는 친구와 팀 > 코드로 참가에서 이 코드를 입력",
   "room.hintFriendly": "친구들은 친선전 > 코드로 참가에서 이 코드를 입력",
   "room.teamLeft": "파란 팀",

@@ -14,6 +14,8 @@ export interface RoomActions {
   join(kind: RoomKind, code: string): void;
   switchTeam(): void;
   start(): void;
+  /** Share an invite link for this room code (system share sheet). */
+  invite(code: string): void;
   /** Leave the room / cancel (closing the window). */
   leave(): void;
 }
@@ -40,6 +42,8 @@ export class RoomPopup extends Popup {
   private readonly roomView: Node;
   private readonly digits: Label[] = [];
   private code = '';
+  /** The room we are in (for the invite). */
+  private roomCode = '';
   private readonly codeLabel: Label;
   private readonly hint: Label;
   private readonly status: Label;
@@ -91,8 +95,11 @@ export class RoomPopup extends Popup {
 
     // -- the room
     this.roomView = makeNode('RoomView', this.body);
-    this.codeLabel = caption(this.roomView, '', 64, 900, Kit.amber);
-    this.codeLabel.node.setPosition(0, 215);
+    this.codeLabel = caption(this.roomView, '', 64, 700, Kit.amber);
+    this.codeLabel.node.setPosition(-150, 215);
+    textButton(this.group, this.roomView, t('room.invite').toLocaleUpperCase(), 300, 74, Tones.lime, () => {
+      if (this.roomCode) actions.invite(this.roomCode);
+    }).node.setPosition(370, 215);
     this.hint = paragraph(this.roomView, '', 26, 1100, 2);
     this.hint.node.setPosition(0, 160);
     for (let team = 0; team < 2; team++) {
@@ -176,6 +183,7 @@ export class RoomPopup extends Popup {
     setShown(this.pad, false);
     setShown(this.roomView, true);
     const friendly = room.kind === 'friendly';
+    this.roomCode = room.code;
     this.codeLabel.string = `${t('room.code')}: ${room.code}`;
     this.hint.string = wrapWords(t(friendly ? 'room.hintFriendly' : 'room.hintParty'), 26, 1100);
     this.teamTitles[0].string = t(friendly ? 'room.teamLeft' : 'room.yourTeam').toLocaleUpperCase();

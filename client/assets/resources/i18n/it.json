@@ -287,6 +287,8 @@
   "room.enterCode": "Inserisci il codice della stanza",
   "room.back": "Indietro",
   "room.code": "Codice stanza",
+  "room.invite": "Invita",
+  "room.inviteText": "Gioca a Tennis di Testa con me! Codice stanza: {code} {url}",
   "room.hintParty": "Il tuo amico inserisce questo codice in Con un amico > Entra con codice",
   "room.hintFriendly": "I tuoi amici inseriscono questo codice in Amichevole > Entra con codice",
   "room.teamLeft": "Squadra blu",

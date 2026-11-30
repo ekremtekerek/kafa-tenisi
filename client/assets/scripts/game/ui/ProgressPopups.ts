@@ -333,8 +333,10 @@ export class AchievementsPopup extends Popup {
   private page = 0;
   private static readonly ROWS = 4;
 
-  constructor(parent: Node, host: PopupHost) {
+  /** `playGames`: opens Google Play Games' achievement list (Android only). */
+  constructor(parent: Node, host: PopupHost, playGames: (() => void) | null = null) {
     super('Achievements', parent, t('ach.title'), 1100, 660, host);
+    if (playGames) textButton(this.group, this.panel, 'Play Games', 220, 58, Tones.lime, playGames).node.setPosition(-1100 / 2 + 140, 660 / 2 - 52);
     for (let i = 0; i < AchievementsPopup.ROWS; i++) {
       const n = makeNode('Ach' + i, this.body, 900, 100);
       n.setPosition(0, 165 - i * 112);

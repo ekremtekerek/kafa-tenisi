@@ -40,6 +40,10 @@ public class AppActivity extends CocosActivity {
         super.onCreate(savedInstanceState);
         // DO OTHER INITIALIZATION BELOW
         SDKWrapper.shared().init(this);
+        // Play Games (achievements, leaderboards): signs the player in automatically.
+        com.google.android.gms.games.PlayGamesSdk.initialize(this);
+        // Opened from a room invite link (kafatenisi://room/1234)?
+        KtPlatform.onIntent(getIntent());
         // Android 16 (target 36) never calls onBackPressed: catch back here and let the game decide.
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -80,7 +84,9 @@ public class AppActivity extends CocosActivity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        setIntent(intent);
         SDKWrapper.shared().onNewIntent(intent);
+        KtPlatform.onIntent(intent);
     }
 
     @Override

@@ -287,6 +287,8 @@
   "room.enterCode": "Enter the room code",
   "room.back": "Back",
   "room.code": "Room code",
+  "room.invite": "Invite",
+  "room.inviteText": "Play Head Tennis with me! Room code: {code} {url}",
   "room.hintParty": "Your friend enters this code in Team Up > Join with Code",
   "room.hintFriendly": "Your friends enter this code in Friendly > Join with Code",
   "room.teamLeft": "Blue team",

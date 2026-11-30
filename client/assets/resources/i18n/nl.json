@@ -287,6 +287,8 @@
   "room.enterCode": "Voer de kamercode in",
   "room.back": "Terug",
   "room.code": "Kamercode",
+  "room.invite": "Uitnodigen",
+  "room.inviteText": "Speel Koptennis met mij! Kamercode: {code} {url}",
   "room.hintParty": "Je vriend voert deze code in bij Met een vriend > Meedoen met code",
   "room.hintFriendly": "Je vrienden voeren deze code in bij Vriendschappelijk > Meedoen met code",
   "room.teamLeft": "Blauw team",

@@ -287,6 +287,8 @@
   "room.enterCode": "Wpisz kod pokoju",
   "room.back": "Wstecz",
   "room.code": "Kod pokoju",
+  "room.invite": "Zaproś",
+  "room.inviteText": "Zagraj ze mną w Tenis Głową! Kod pokoju: {code} {url}",
   "room.hintParty": "Przyjaciel wpisuje ten kod w Z przyjacielem > Dołącz kodem",
   "room.hintFriendly": "Znajomi wpisują ten kod w Towarzyski > Dołącz kodem",
   "room.teamLeft": "Niebiescy",

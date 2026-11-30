@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Play Games Services project id (Play Console > Play Games Services > Configuration). -->
+    <string name="game_services_project_id" translatable="false">384659394855</string>
+</resources>

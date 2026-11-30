@@ -287,6 +287,8 @@
   "room.enterCode": "ใส่รหัสห้อง",
   "room.back": "กลับ",
   "room.code": "รหัสห้อง",
+  "room.invite": "เชิญ",
+  "room.inviteText": "มาเล่นเทนนิสโหม่งกับฉัน! รหัสห้อง: {code} {url}",
   "room.hintParty": "เพื่อนใส่รหัสนี้ที่ กับเพื่อน > เข้าด้วยรหัส",
   "room.hintFriendly": "เพื่อนๆ ใส่รหัสนี้ที่ กระชับมิตร > เข้าด้วยรหัส",
   "room.teamLeft": "ทีมน้ำเงิน",

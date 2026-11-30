@@ -13,6 +13,8 @@ import type { UiButton } from './widgets';
 /** Where the rankings come from (GameRoot keeps the connection). */
 export interface BoardSource {
   board(period: BoardPeriod): Promise<Board>;
+  /** Google Play Games' leaderboards (Android only). */
+  playGames?: () => void;
 }
 
 const ROW_W = 1080;
@@ -60,6 +62,7 @@ export class LeaderboardPopup extends Popup {
 
   constructor(parent: Node, host: PopupHost, private readonly source: BoardSource) {
     super('Ranking', parent, t('rank.title'), 1300, 760, host);
+    if (source.playGames) textButton(this.group, this.panel, 'Play Games', 220, 58, Tones.lime, source.playGames).node.setPosition(-1300 / 2 + 140, 760 / 2 - 52);
     PERIODS.forEach((p, i) => {
       const b = textButton(this.group, this.body, t(`rank.${p}`).toLocaleUpperCase(), 290, 62, Tones.slate, () => this.setPeriod(p));
       b.node.setPosition((i - 1) * 340, 268);

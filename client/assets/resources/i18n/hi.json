@@ -287,6 +287,8 @@
   "room.enterCode": "रूम कोड डालें",
   "room.back": "वापस",
   "room.code": "रूम कोड",
+  "room.invite": "आमंत्रित करें",
+  "room.inviteText": "मेरे साथ हेड टेनिस खेलो! रूम कोड: {code} {url}",
   "room.hintParty": "दोस्त यह कोड दोस्त के साथ > कोड से जुड़ें में डाले",
   "room.hintFriendly": "दोस्त यह कोड फ्रेंडली > कोड से जुड़ें में डालें",
   "room.teamLeft": "नीली टीम",

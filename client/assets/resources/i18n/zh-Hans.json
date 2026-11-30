@@ -287,6 +287,8 @@
   "room.enterCode": "输入房间码",
   "room.back": "返回",
   "room.code": "房间码",
+  "room.invite": "邀请",
+  "room.inviteText": "来和我玩头球网球！房间码：{code} {url}",
   "room.hintParty": "好友在 好友组队 > 输入房间码 中输入此码",
   "room.hintFriendly": "好友们在 友谊赛 > 输入房间码 中输入此码",
   "room.teamLeft": "蓝队",

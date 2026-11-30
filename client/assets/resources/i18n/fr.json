@@ -287,6 +287,8 @@
   "room.enterCode": "Entre le code du salon",
   "room.back": "Retour",
   "room.code": "Code du salon",
+  "room.invite": "Inviter",
+  "room.inviteText": "Joue au Tennis de Tête avec moi ! Code du salon : {code} {url}",
   "room.hintParty": "Ton ami entre ce code dans Avec un ami > Rejoindre par code",
   "room.hintFriendly": "Tes amis entrent ce code dans Match amical > Rejoindre par code",
   "room.teamLeft": "Équipe bleue",

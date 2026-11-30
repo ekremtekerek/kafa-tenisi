@@ -1,6 +1,8 @@
 package com.cocos.game;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -28,6 +30,9 @@ import com.google.android.gms.ads.interstitial.InterstitialAd;
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
 import com.google.android.gms.ads.rewarded.RewardedAd;
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
+import com.google.android.gms.games.PlayGames;
+import com.google.android.play.core.review.ReviewManager;
+import com.google.android.play.core.review.ReviewManagerFactory;
 import com.google.android.ump.ConsentInformation;
 import com.google.android.ump.ConsentRequestParameters;
 import com.google.android.ump.UserMessagingPlatform;
@@ -41,7 +46,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Native side of ads (AdMob + UMP consent) and purchases (Play Billing) for the
+ * Native side of ads (AdMob + UMP consent), purchases (Play Billing), Play Games
+ * (achievements, leaderboards), the in-app review, sharing and room links for the
  * TypeScript layer (assets/scripts/platform/native.ts). Every result goes back
  * to JS as window.ktNative(event, payloadJson) on the game thread.
  * Called from JS with native.reflection.callStaticMethod: keep (proguard).
@@ -291,5 +297,106 @@ public final class KtPlatform {
     public static void acknowledge(final String token) {
         if (billing == null) return;
         billing.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(token).build(), r -> {});
+    }
+
+    // ------------------------------------------------------------ Play Games
+
+    private static final int RC_GAMES_UI = 9101;
+
+    /** Play Games signs in by itself on start; emits games.auth ("1"/"0"). */
+    public static void initGames() {
+        final Activity a = act();
+        a.runOnUiThread(() -> PlayGames.getGamesSignInClient(a).isAuthenticated().addOnCompleteListener(t ->
+                emit("games.auth", t.isSuccessful() && t.getResult().isAuthenticated() ? "1" : "0")));
+    }
+
+    /** Explicit sign-in (the player tapped a Play Games button while signed out). */
+    public static void gamesSignIn() {
+        final Activity a = act();
+        a.runOnUiThread(() -> PlayGames.getGamesSignInClient(a).signIn().addOnCompleteListener(t ->
+                emit("games.auth", t.isSuccessful() && t.getResult().isAuthenticated() ? "1" : "0")));
+    }
+
+    /** Unlocks one achievement (idempotent on Google's side). */
+    public static void unlockAchievement(final String id) {
+        final Activity a = act();
+        a.runOnUiThread(() -> PlayGames.getAchievementsClient(a).unlock(id));
+    }
+
+    /** {"id": leaderboard id, "score": n}: Play keeps the player's best. */
+    public static void submitScore(final String json) {
+        final Activity a = act();
+        a.runOnUiThread(() -> {
+            try {
+                JSONObject j = new JSONObject(json);
+                PlayGames.getLeaderboardsClient(a).submitScore(j.getString("id"), j.getLong("score"));
+            } catch (Exception e) {
+                Log.w(TAG, e);
+            }
+        });
+    }
+
+    public static void showAchievements() {
+        final Activity a = act();
+        a.runOnUiThread(() -> PlayGames.getAchievementsClient(a).getAchievementsIntent()
+                .addOnSuccessListener(i -> a.startActivityForResult(i, RC_GAMES_UI)));
+    }
+
+    public static void showLeaderboards() {
+        final Activity a = act();
+        a.runOnUiThread(() -> PlayGames.getLeaderboardsClient(a).getAllLeaderboardsIntent()
+                .addOnSuccessListener(i -> a.startActivityForResult(i, RC_GAMES_UI)));
+    }
+
+    // ------------------------------------------------------------ review, share
+
+    /** Google's in-app review sheet; Play decides whether it actually shows (quota). */
+    public static void requestReview() {
+        final Activity a = act();
+        a.runOnUiThread(() -> {
+            final ReviewManager m = ReviewManagerFactory.create(a);
+            m.requestReviewFlow().addOnCompleteListener(t -> {
+                if (t.isSuccessful()) m.launchReviewFlow(a, t.getResult());
+            });
+        });
+    }
+
+    /** The system share sheet with a text (room invite). */
+    public static void share(final String text) {
+        final Activity a = act();
+        a.runOnUiThread(() -> {
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_TEXT, text);
+            a.startActivity(Intent.createChooser(i, null));
+        });
+    }
+
+    // ------------------------------------------------------------ room links
+
+    private static String pendingRoom;
+    private static boolean linkReady;
+
+    /**
+     * kafatenisi://room/1234 (from the invite page): remembered until the game
+     * listens (flushLink), then sent as link.room. Called by AppActivity.
+     */
+    public static void onIntent(Intent intent) {
+        Uri u = intent == null ? null : intent.getData();
+        if (u == null || !"kafatenisi".equals(u.getScheme()) || !"room".equals(u.getHost())) return;
+        String code = u.getLastPathSegment();
+        if (code == null || !code.matches("\\d{4}")) return;
+        intent.setData(null);
+        pendingRoom = code;
+        if (linkReady) flushLink();
+    }
+
+    /** The game is ready for links: sends a pending one now, later ones as they come. */
+    public static void flushLink() {
+        linkReady = true;
+        if (pendingRoom == null) return;
+        String code = pendingRoom;
+        pendingRoom = null;
+        emit("link.room", code);
     }
 }

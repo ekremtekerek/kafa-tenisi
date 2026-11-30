@@ -117,6 +117,9 @@ dependencies {
     implementation 'com.google.android.gms:play-services-ads:23.6.0'
     implementation 'com.google.android.ump:user-messaging-platform:3.1.0'
     implementation 'com.android.billingclient:billing:8.0.0'
+    // Play Games (achievements, leaderboards, player level) and the in-app review sheet
+    implementation 'com.google.android.gms:play-services-games-v2:22.1.0'
+    implementation 'com.google.android.play:review:2.0.2'
     if (Boolean.parseBoolean(PROP_ENABLE_INPUTSDK)) {
         implementation 'com.google.android.libraries.play.games:inputmapping:1.1.0-beta'
         implementation "org.jetbrains.kotlin:kotlin-stdlib:1.4.10"

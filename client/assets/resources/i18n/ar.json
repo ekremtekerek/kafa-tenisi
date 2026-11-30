@@ -287,6 +287,8 @@
   "room.enterCode": "أدخل رمز الغرفة",
   "room.back": "رجوع",
   "room.code": "رمز الغرفة",
+  "room.invite": "دعوة",
+  "room.inviteText": "العب معي تنس الرأس! رمز الغرفة: {code} {url}",
   "room.hintParty": "يدخل صديقك هذا الرمز في مع صديق > الانضمام برمز",
   "room.hintFriendly": "يدخل أصدقاؤك هذا الرمز في ودية > الانضمام برمز",
   "room.teamLeft": "الفريق الأزرق",

@@ -287,6 +287,8 @@
   "room.enterCode": "Oda kodunu gir",
   "room.back": "Geri",
   "room.code": "Oda kodu",
+  "room.invite": "Davet et",
+  "room.inviteText": "Kafa Tenisi'nde benimle oyna! Oda kodu: {code} {url}",
   "room.hintParty": "Arkadaşın Arkadaşla Takım > Koda Katıl ile bu kodu girsin",
   "room.hintFriendly": "Arkadaşların Dostluk Maçı > Koda Katıl ile bu kodu girsin",
   "room.teamLeft": "Mavi takım",

@@ -287,6 +287,8 @@
   "room.enterCode": "Masukkan kode ruang",
   "room.back": "Kembali",
   "room.code": "Kode ruang",
+  "room.invite": "Undang",
+  "room.inviteText": "Main Tenis Kepala bareng aku! Kode ruang: {code} {url}",
   "room.hintParty": "Temanmu memasukkan kode ini di Dengan Teman > Gabung dengan Kode",
   "room.hintFriendly": "Teman-temanmu memasukkan kode ini di Persahabatan > Gabung dengan Kode",
   "room.teamLeft": "Tim biru",

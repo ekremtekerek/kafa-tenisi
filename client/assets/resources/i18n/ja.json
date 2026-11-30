@@ -287,6 +287,8 @@
   "room.enterCode": "ルームコードを入力",
   "room.back": "戻る",
   "room.code": "ルームコード",
+  "room.invite": "招待",
+  "room.inviteText": "一緒にヘディングテニスで遊ぼう！ルームコード：{code} {url}",
   "room.hintParty": "友達は「友達と」>「コードで参加」でこのコードを入力",
   "room.hintFriendly": "友達は「フレンドリー」>「コードで参加」でこのコードを入力",
   "room.teamLeft": "青チーム",

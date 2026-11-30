@@ -287,6 +287,8 @@
   "room.enterCode": "Nhập mã phòng",
   "room.back": "Quay lại",
   "room.code": "Mã phòng",
+  "room.invite": "Mời",
+  "room.inviteText": "Chơi Quần Vợt Đánh Đầu với mình nhé! Mã phòng: {code} {url}",
   "room.hintParty": "Bạn của bạn nhập mã này ở Với bạn bè > Vào bằng mã",
   "room.hintFriendly": "Bạn bè nhập mã này ở Giao hữu > Vào bằng mã",
   "room.teamLeft": "Đội xanh",
