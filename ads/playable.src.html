@@ -1,0 +1,584 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Head Tennis</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#0c1638;
+  touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#c{display:block;width:100%;height:100%}
+@font-face{font-family:Game;src:url(__FONT__)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+"use strict";
+//
+// HEAD TENNIS / KAFA TENISI -- playable ad.
+//
+// One file, zero network requests: art and font are inlined as data URIs by
+// tools/playable.mjs, so ad networks can serve it from an offline iframe.
+// Source of truth for the numbers below: client/assets/scripts/sim/constants.ts
+// (converted from sub-pixels per tick to px per tick at 60 Hz). The court is
+// narrower than the game's (960 vs 1280 px) so heads stay big on a phone held
+// upright.
+//
+// Controls (one thumb): touch = jump (hold for a higher jump), keep the finger
+// down and drag = run toward it. Kicks are automatic when the ball reaches the
+// boot. Nobody touching for a few seconds -> the left player plays itself, so
+// the ad is never a still frame. First to 3 points (or 40 s) -> end card.
+//
+
+var STORE = "https://play.google.com/store/apps/details?id=com.kafatenisi.app";
+var FORCE_LANG = "";
+var ART = __ART__;
+var STR = __STR__;
+
+// ---------------------------------------------------------------- language
+function pickLang() {
+  if (FORCE_LANG) return FORCE_LANG;
+  var q = /[?&]lang=([\w-]+)/.exec(location.search || "");
+  var raw = (q ? q[1] : (navigator.language || "en")).replace("_", "-");
+  var low = raw.toLowerCase();
+  if (low.indexOf("zh") === 0) return /hant|tw|hk|mo/.test(low) ? "zh-Hant" : "zh-Hans";
+  var base = low.split("-")[0];
+  return STR[base] ? base : "en";
+}
+var LANG = pickLang();
+var T = STR[LANG];
+var LATIN = /^[\u0000-ɏ\s’!.,:;'"·-]*$/;
+function font(px, text) {
+  // The game font only has Latin glyphs; other scripts use the system's bold sans.
+  return (LATIN.test(text) ? "" : "bold ") + px + "px " + (LATIN.test(text) ? "Game, " : "") + "system-ui, sans-serif";
+}
+
+// ---------------------------------------------------------------- exit
+var exited = false;
+function openStore() {
+  if (exited) return;
+  exited = true;
+  setTimeout(function () { exited = false; }, 1200);
+  try {
+    if (typeof mraid !== "undefined" && mraid && mraid.open) { mraid.open(STORE); return; }
+  } catch (e) {}
+  try { if (typeof ExitApi !== "undefined" && ExitApi && ExitApi.exit) { ExitApi.exit(); return; } } catch (e) {}
+  try { window.open(STORE, "_blank"); return; } catch (e) {}
+  try { top.location.href = STORE; } catch (e) { location.href = STORE; }
+}
+
+// ---------------------------------------------------------------- world (px, y up, ground y = 0)
+var W = 960, NET_X = 480, NET_H = 128, NET_HALF = 6, CEIL = 540;
+var BR = 22, G_BALL = 100 / 256, BALL_MAX = 5600 / 256, E_GROUND = 0.75, STOP_V = 420 / 256;
+var E_WALL = 0.875, E_NET = 0.5, DRAG = 1 / 512, FRICTION = 1 / 8;
+var G_P = 150 / 256, G_HOLD = 100 / 256, MOVE = 1600 / 256, JUMP = 3400 / 256, JUMP_CUT = 0.45;
+var HEAD_OY = 108, HEAD_R = 40, BODY_OY = 48, BODY_R = 26, FOOT_R = 22;
+var HEAD_E = 0.8, BODY_E = 0.5, HEAD_UP = 700 / 256, HEAD_FWD = 450 / 256;
+var KICK_TOTAL = 16, KICK_FROM = 2, KICK_TO = 9;
+var KICK_X = [-6, -2, 6, 16, 26, 34, 40, 42, 40, 34, 26, 18, 12, 8, 6, 6];
+var KICK_Y = [10, 12, 16, 22, 30, 38, 44, 46, 44, 38, 30, 24, 18, 14, 12, 10];
+var FIG = 182;            // painted figure: 182 px square, bottom centre at the feet
+var TO_WIN = 3, MAX_TIME = 40 * 60;
+
+function player(side, art) {
+  return { side: side, dir: side ? -1 : 1, art: art, home: side ? W - 210 : 210,
+    x: 0, y: 0, vx: 0, vy: 0, ground: true, hold: false, kick: 0, kickHit: false, target: null,
+    think: 0, aiX: 0, squash: 0 };
+}
+var P = [player(0, "a"), player(1, "b")];
+var ball = { x: 0, y: 0, vx: 0, vy: 0, spin: 0, side: 0, bounces: 0, live: false };
+var score = [0, 0], server = 0, pause = 0, tick = 0, ended = false, endAt = 0;
+var touched = false, idleTicks = 0, shake = 0, flash = null, sparks = [];
+
+function resetPoint() {
+  P.forEach(function (p) { p.x = p.home; p.y = 0; p.vx = p.vy = 0; p.ground = true; p.kick = 0; p.target = null; });
+  ball.x = server ? W - 210 - 70 : 210 + 70;
+  ball.y = 330; ball.vx = 0; ball.vy = 0; ball.spin = 0;
+  ball.side = server; ball.bounces = 0; ball.live = true;
+}
+
+function point(to) {
+  if (!ball.live) return;
+  ball.live = false;
+  score[to]++;
+  server = 1 - to;
+  shake = 14;
+  flash = { side: to, t: 70 };
+  if (score[to] >= TO_WIN) { end(); return; }
+  pause = 75;
+}
+
+function end() { if (!ended) { ended = true; endAt = tick; } }
+
+// ---------------------------------------------------------------- physics
+function collideCircle(cx, cy, r, pvx, pvy, e) {
+  var dx = ball.x - cx, dy = ball.y - cy, rr = r + BR, d2 = dx * dx + dy * dy;
+  if (d2 >= rr * rr || d2 === 0) return false;
+  var d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+  ball.x = cx + nx * rr; ball.y = cy + ny * rr;
+  var rel = (ball.vx - pvx) * nx + (ball.vy - pvy) * ny;
+  if (rel < 0) { ball.vx -= (1 + e) * rel * nx; ball.vy -= (1 + e) * rel * ny; }
+  return true;
+}
+
+function burst(x, y, n, color) {
+  for (var i = 0; i < n; i++) {
+    var a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 5;
+    sparks.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 22 + Math.random() * 12, c: color });
+  }
+}
+
+function stepPlayer(p) {
+  // run toward the target (finger or AI)
+  if (p.target !== null) {
+    var diff = p.target - p.x;
+    p.vx = Math.abs(diff) < 6 ? 0 : (diff > 0 ? MOVE : -MOVE) * (p.side ? 0.9 : 1);
+  } else p.vx = 0;
+  p.x += p.vx;
+  var lo = p.side ? NET_X + NET_HALF + HEAD_R : HEAD_R, hi = p.side ? W - HEAD_R : NET_X - NET_HALF - HEAD_R;
+  if (p.x < lo) p.x = lo;
+  if (p.x > hi) p.x = hi;
+  if (!p.ground) {
+    p.vy -= (p.hold && p.vy > 0) ? G_HOLD : G_P;
+    p.y += p.vy;
+    if (p.y <= 0) { p.y = 0; p.vy = 0; p.ground = true; p.squash = 8; }
+  }
+  if (p.kick > 0) p.kick--;
+  // automatic kick: the ball is low and within reach of the boot
+  var fx = p.x + p.dir * 24, fy = p.y + 18;
+  if (p.kick === 0 && ball.live && Math.abs(ball.x - fx) < 70 && ball.y - fy < 60 && ball.y - fy > -30 &&
+      (ball.x - p.x) * p.dir > -10) { p.kick = KICK_TOTAL; p.kickHit = false; }
+  if (p.squash > 0) p.squash--;
+}
+
+function jump(p) {
+  if (!p.ground) return;
+  p.ground = false; p.vy = JUMP; p.hold = true;
+}
+
+function contactPlayer(p) {
+  var hx = p.x, hy = p.y + HEAD_OY;
+  if (collideCircle(hx, hy, HEAD_R, p.vx, p.vy, HEAD_E)) {
+    ball.vy += HEAD_UP; ball.vx += HEAD_FWD * p.dir;
+    // headers that would go backwards get turned toward the net
+    if (ball.vx * p.dir < 2) ball.vx = 3.5 * p.dir;
+    // near the net a header must rise, or it just drops into the mesh
+    if (Math.abs(NET_X - p.x) < 150 && ball.vy < 9) ball.vy = 9;
+    ball.spin = p.dir * 0.25;
+    burst(ball.x, ball.y, 8, "#fff6b0");
+  }
+  collideCircle(p.x, p.y + BODY_OY, BODY_R, p.vx, p.vy, BODY_E);
+  if (p.kick > 0) {
+    var i = KICK_TOTAL - p.kick;
+    if (i >= KICK_FROM && i <= KICK_TO && !p.kickHit) {
+      var lift = p.ground ? 0 : 26;
+      var fx = p.x + p.dir * KICK_X[i], fy = p.y + KICK_Y[i] + lift;
+      var dx = ball.x - fx, dy = ball.y - fy;
+      if (dx * dx + dy * dy < (FOOT_R + BR) * (FOOT_R + BR)) {
+        p.kickHit = true;
+        var far = Math.abs(NET_X - p.x) / NET_X;   // farther from the net = longer shot
+        ball.vx = p.dir * (9 + 6 * far);
+        ball.vy = p.ground ? 10.5 + 2 * far : 4;
+        if (far < 0.3) ball.vy = Math.max(ball.vy, 12);   // close to the net: lift it over
+        ball.spin = p.dir * 0.4;
+        burst(ball.x, ball.y, 12, "#ffd23f");
+        shake = Math.max(shake, 5);
+      }
+    }
+  }
+}
+
+function stepBall() {
+  if (!ball.live) return;
+  ball.vy -= G_BALL;
+  ball.vx -= ball.vx * DRAG; ball.vy -= ball.vy * DRAG;
+  var sp = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy);
+  if (sp > BALL_MAX) { ball.vx *= BALL_MAX / sp; ball.vy *= BALL_MAX / sp; }
+  ball.x += ball.vx; ball.y += ball.vy;
+  ball.spin *= 0.99;
+  // walls and ceiling
+  if (ball.x < BR) { ball.x = BR; ball.vx = -ball.vx * E_WALL; }
+  if (ball.x > W - BR) { ball.x = W - BR; ball.vx = -ball.vx * E_WALL; }
+  if (ball.y > CEIL - BR) { ball.y = CEIL - BR; ball.vy = -ball.vy * E_WALL; }
+  // net (a thin box)
+  var cx = Math.max(NET_X - NET_HALF, Math.min(ball.x, NET_X + NET_HALF)), cy = Math.min(ball.y, NET_H);
+  var dx = ball.x - cx, dy = ball.y - cy;
+  if (dx * dx + dy * dy < BR * BR) {
+    if (ball.y > NET_H) { ball.y = NET_H + BR; if (ball.vy < 0) ball.vy = -ball.vy * E_NET; }
+    else { ball.x = ball.x < NET_X ? NET_X - NET_HALF - BR : NET_X + NET_HALF + BR; ball.vx = -ball.vx * E_NET; }
+  }
+  // which half: crossing the net clears the bounce count
+  var side = ball.x < NET_X ? 0 : 1;
+  if (side !== ball.side) { ball.side = side; ball.bounces = 0; }
+  // ground
+  if (ball.y < BR) {
+    ball.y = BR;
+    ball.bounces++;
+    if (ball.bounces > 1 || Math.abs(ball.vy) < STOP_V * 3) { point(1 - side); return; }
+    ball.vy = -ball.vy * E_GROUND; ball.vx -= ball.vx * FRICTION;
+    burst(ball.x, 4, 6, "#cfe6ff");
+  }
+}
+
+// ---------------------------------------------------------------- AI
+// Where will the ball come down to head height? A short ballistic look-ahead.
+function landing(hY) {
+  var x = ball.x, y = ball.y, vx = ball.vx, vy = ball.vy;
+  for (var i = 0; i < 160; i++) {
+    vy -= G_BALL; x += vx; y += vy;
+    if (x < BR) { x = BR; vx = -vx * E_WALL; }
+    if (x > W - BR) { x = W - BR; vx = -vx * E_WALL; }
+    if (y < hY && vy < 0) return x;
+  }
+  return x;
+}
+
+function ai(p, skill) {
+  if (--p.think > 0) return;
+  p.think = p.side ? 8 : 5;
+  var mine = p.side ? ball.x > NET_X - 40 : ball.x < NET_X + 40;
+  var lx = landing(HEAD_OY + 20);
+  var onMySide = p.side ? lx > NET_X : lx < NET_X;
+  if (ball.live && (mine || onMySide)) {
+    // stand a little behind the ball so the header goes toward the net
+    var err = (1 - skill) * (Math.random() * 90 - 45);
+    p.target = lx - p.dir * 16 + err;
+    var dx = Math.abs(ball.x - p.x);
+    if (p.ground && dx < 85 && ball.y > HEAD_OY + 40 && ball.y < HEAD_OY + 230 && ball.vy < 1 && Math.random() < skill) jump(p);
+  } else p.target = p.home;
+  if (p.ground === false && p.vy < 4) p.hold = false;
+}
+
+// ---------------------------------------------------------------- input
+var canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+var DPR = Math.min(window.devicePixelRatio || 1, 2);
+var L = {};   // layout
+var finger = null, downAt = 0;
+
+function toWorldX(clientX) { return (clientX * DPR - L.ox) / L.s; }
+
+function inRect(r, x, y) { return r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; }
+
+function onDown(e) {
+  var t = e.touches ? e.touches[0] : e;
+  var x = t.clientX * DPR, y = t.clientY * DPR;
+  if (ended || inRect(L.get, x, y)) { openStore(); return; }
+  touched = true; idleTicks = 0;
+  finger = t.clientX;
+  P[0].target = toWorldX(t.clientX);
+  jump(P[0]);
+  e.preventDefault && e.preventDefault();
+}
+function onMove(e) {
+  if (finger === null) return;
+  var t = e.touches ? e.touches[0] : e;
+  finger = t.clientX;
+  P[0].target = toWorldX(t.clientX);
+  idleTicks = 0;
+}
+function onUp() {
+  finger = null;
+  var p = P[0];
+  if (p.hold && p.vy > 0) p.vy *= JUMP_CUT;
+  p.hold = false;
+  p.target = null;
+}
+canvas.addEventListener("touchstart", onDown, { passive: false });
+canvas.addEventListener("touchmove", function (e) { onMove(e); e.preventDefault(); }, { passive: false });
+canvas.addEventListener("touchend", onUp);
+canvas.addEventListener("mousedown", onDown);
+window.addEventListener("mousemove", function (e) { if (e.buttons) onMove(e); });
+window.addEventListener("mouseup", onUp);
+
+// ---------------------------------------------------------------- layout
+function layout() {
+  var cw = canvas.width = Math.round(innerWidth * DPR), ch = canvas.height = Math.round(innerHeight * DPR);
+  var portrait = ch > cw * 1.1;
+  var top = portrait ? ch * 0.2 : ch * 0.13;
+  // Upright phones: the court is a little wider than the screen (the end
+  // walls are cut off, both players stay in view) so the heads are bigger.
+  var s = portrait ? Math.min(cw / (W * 0.8), (ch * 0.5) / 560) : Math.min(cw / W, (ch - top - ch * 0.12) / 560);
+  var ground = portrait ? ch * 0.63 : top + 560 * s;
+  L = { cw: cw, ch: ch, s: s, portrait: portrait, ox: (cw - W * s) / 2, top: top, ground: ground };
+  if (portrait) {
+    var pw = Math.min(cw * 0.62, 320 * DPR), ph = pw * 0.24;
+    L.get = { x: (cw - pw) / 2, y: ch * 0.9 - ph / 2, w: pw, h: ph };
+  } else {
+    var bw = Math.min(Math.max(cw * 0.13, 90 * DPR), 150 * DPR), bh = bw * 0.32;
+    L.get = { x: cw - bw - 14 * DPR, y: 14 * DPR, w: bw, h: bh };
+  }
+}
+window.addEventListener("resize", layout);
+window.addEventListener("orientationchange", function () { setTimeout(layout, 120); });
+
+// ---------------------------------------------------------------- drawing
+var img = {};
+["arena", "aIdle", "aKick", "bIdle", "bKick"].forEach(function (k) { img[k] = new Image(); img[k].src = ART[k]; });
+
+function sx(x) { return L.ox + x * L.s; }
+function sy(y) { return L.ground - y * L.s; }
+
+// Text in the game font. The font has no dotted capital I, so a Turkish "İ" is
+// drawn as "I" plus a dot (the same trick as tools/fb-cover.mjs).
+function measure(s) { return ctx.measureText(s.replace(/İ/g, "I")).width; }
+function say(s, x, y, size, fill, stroke, align) {
+  ctx.font = font(size, s);
+  ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.lineJoin = "round";
+  var w = measure(s), x0 = align === "left" ? x : x - w / 2, yy = y + size * 0.08;
+  var plain = s.replace(/İ/g, "I");
+  if (stroke) { ctx.lineWidth = size * 0.18; ctx.strokeStyle = stroke; ctx.strokeText(plain, x0, yy); }
+  ctx.fillStyle = fill; ctx.fillText(plain, x0, yy);
+  for (var i = s.indexOf("İ"); i >= 0; i = s.indexOf("İ", i + 1)) {
+    var cx = x0 + measure(s.slice(0, i)) + measure("I") / 2, cy = yy - size * 0.56, r = size * 0.085;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    if (stroke) { ctx.lineWidth = size * 0.09; ctx.stroke(); }
+    ctx.fill();
+  }
+  return w;
+}
+
+function title(cx, cy, size, alpha) {
+  var words = T.title.split(" "), first = words.shift(), rest = words.join(" ");
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = font(size, T.title);
+  var w1 = measure(first), gap = rest ? size * 0.25 : 0, w2 = rest ? measure(rest) : 0;
+  var x = cx - (w1 + gap + w2) / 2;
+  say(first, x, cy, size, "#FFD23F", "#10213f", "left");
+  if (rest) say(rest, x + w1 + gap, cy, size, "#fff", "#10213f", "left");
+  ctx.restore();
+}
+
+function pill(r, text, bg, fg, pulse) {
+  ctx.save();
+  var k = pulse ? 1 + Math.sin(tick / 9) * 0.04 : 1;
+  ctx.translate(r.x + r.w / 2, r.y + r.h / 2); ctx.scale(k, k);
+  var rad = r.h / 2;
+  ctx.fillStyle = "#10213f";
+  roundRect(-r.w / 2, -r.h / 2 + r.h * 0.1, r.w, r.h, rad); ctx.fill();
+  ctx.fillStyle = bg;
+  roundRect(-r.w / 2, -r.h / 2, r.w, r.h, rad); ctx.fill();
+  ctx.lineWidth = r.h * 0.08; ctx.strokeStyle = "#10213f"; ctx.stroke();
+  var fs = r.h * 0.46;
+  ctx.font = font(fs, text);
+  while (measure(text) > r.w * 0.86 && fs > 8) { fs -= 1; ctx.font = font(fs, text); }
+  say(text, 0, 0, fs, fg, null, "center");
+  ctx.restore();
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+function drawBackground() {
+  var cw = L.cw, ch = L.ch;
+  var g = ctx.createLinearGradient(0, 0, 0, ch);
+  g.addColorStop(0, "#0b1230"); g.addColorStop(1, "#1a2a5e");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
+  var a = img.arena;
+  if (a.complete && a.naturalWidth) {
+    // art: the court's back line sits at 86 % of its height -> put it on our ground line
+    var aw = Math.max(cw, W * L.s * 1.25), ah = aw * a.naturalHeight / a.naturalWidth;
+    var ay = L.ground - ah * 0.86;
+    ctx.drawImage(a, (cw - aw) / 2, ay, aw, ah);
+    if (ay > 0) {
+      var fade = ctx.createLinearGradient(0, ay, 0, ay + ah * 0.25);
+      fade.addColorStop(0, "#0b1230"); fade.addColorStop(1, "rgba(11,18,48,0)");
+      ctx.fillStyle = fade; ctx.fillRect(0, ay, cw, ah * 0.25);
+    }
+    if (ay + ah < ch) { ctx.fillStyle = "#3f6fb3"; ctx.fillRect(0, ay + ah - 1, cw, ch - ay - ah + 1); }
+  }
+  // court floor band and lines
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  ctx.fillRect(sx(0), L.ground - 2 * L.s, W * L.s, 4 * L.s);
+}
+
+function drawNet() {
+  var x0 = sx(NET_X - NET_HALF), w = NET_HALF * 2 * L.s, top = sy(NET_H), h = NET_H * L.s;
+  ctx.fillStyle = "rgba(10,20,40,0.55)";
+  ctx.fillRect(x0 - 10 * L.s, top, w + 20 * L.s, h);
+  ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = Math.max(1, L.s);
+  for (var y = top + 10 * L.s; y < L.ground; y += 12 * L.s) { ctx.beginPath(); ctx.moveTo(x0 - 10 * L.s, y); ctx.lineTo(x0 + w + 10 * L.s, y); ctx.stroke(); }
+  for (var x = x0 - 10 * L.s; x < x0 + w + 10 * L.s; x += 8 * L.s) { ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, L.ground); ctx.stroke(); }
+  ctx.fillStyle = "#fff"; ctx.fillRect(x0 - 12 * L.s, top - 4 * L.s, w + 24 * L.s, 8 * L.s);
+  ctx.fillStyle = "#cfd8e6"; ctx.fillRect(x0 - 14 * L.s, top - 6 * L.s, 6 * L.s, h + 6 * L.s); ctx.fillRect(x0 + w + 8 * L.s, top - 6 * L.s, 6 * L.s, h + 6 * L.s);
+}
+
+function drawPlayer(p) {
+  var s = L.s;
+  // shadow
+  var sh = Math.max(0.35, 1 - p.y / 300);
+  ctx.fillStyle = "rgba(0,0,0," + 0.28 * sh + ")";
+  ctx.beginPath(); ctx.ellipse(sx(p.x), L.ground, 44 * s * sh, 9 * s * sh, 0, 0, Math.PI * 2); ctx.fill();
+  var kicking = p.kick > 0 && KICK_TOTAL - p.kick < 12;
+  var im = kicking ? img[p.art + "Kick"] : img[p.art + "Idle"];
+  if (!im.complete || !im.naturalWidth) return;
+  var meta = ART.meta[p.art];
+  var dx = kicking ? meta.dx * FIG : 0, dy = kicking ? meta.dy * FIG : 0;
+  var sq = p.squash > 0 ? 1 - p.squash * 0.012 : 1;
+  ctx.save();
+  ctx.translate(sx(p.x), sy(p.y + HEAD_OY));
+  ctx.rotate(-p.dir * Math.max(-0.12, Math.min(0.12, p.vx * 0.012)) + (p.ground ? 0 : p.dir * -0.05));
+  ctx.scale(p.dir, 1);
+  ctx.translate(dx * s, (HEAD_OY - dy) * s);
+  ctx.scale(1 / sq * 0.5 + 0.5, sq);
+  ctx.drawImage(im, -FIG / 2 * s, -FIG * s, FIG * s, FIG * s);
+  ctx.restore();
+}
+
+function drawBall() {
+  if (!ball.live && pause <= 0 && !ended) return;
+  var s = L.s, x = sx(ball.x), y = sy(ball.y), r = BR * s;
+  var sh = Math.max(0.25, 1 - ball.y / 400);
+  ctx.fillStyle = "rgba(0,0,0," + 0.25 * sh + ")";
+  ctx.beginPath(); ctx.ellipse(x, L.ground, r * sh * 1.1, r * 0.3 * sh, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(tick * ball.spin);
+  var g = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r);
+  g.addColorStop(0, "#f4ff8a"); g.addColorStop(1, "#b9d417");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = r * 0.16; ctx.strokeStyle = "#5c6b00"; ctx.stroke();
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = r * 0.14;
+  ctx.beginPath(); ctx.arc(-r * 1.05, 0, r * 0.8, -0.9, 0.9); ctx.stroke();
+  ctx.beginPath(); ctx.arc(r * 1.05, 0, r * 0.8, Math.PI - 0.9, Math.PI + 0.9); ctx.stroke();
+  ctx.restore();
+}
+
+function drawSparks() {
+  for (var i = sparks.length - 1; i >= 0; i--) {
+    var p = sparks[i];
+    p.x += p.vx; p.y += p.vy; p.vy -= 0.25; p.t--;
+    if (p.t <= 0) { sparks.splice(i, 1); continue; }
+    ctx.globalAlpha = Math.min(1, p.t / 15);
+    ctx.fillStyle = p.c;
+    ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), 3.2 * L.s, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function headIcon(p, cx, cy, r) {
+  var im = img[p.art + "Idle"];
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.closePath();
+  ctx.fillStyle = p.side ? "#2b8a8a" : "#c0392b"; ctx.fill();
+  ctx.clip();
+  if (im.complete && im.naturalWidth) {
+    ctx.translate(cx, cy); ctx.scale(p.dir, 1);
+    ctx.drawImage(im, -r * 1.45, -r * 1.05, r * 2.9, r * 2.9);
+  }
+  ctx.restore();
+  ctx.lineWidth = r * 0.16; ctx.strokeStyle = "#10213f";
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+}
+
+function drawHud() {
+  var cw = L.cw, u = Math.min(cw, L.ch * 0.75) / 100;
+  // title + score
+  var ty = L.portrait ? L.top * 0.32 : L.top * 0.42;
+  title(cw / 2, ty, (L.portrait ? 9.5 : 6) * u, 1);
+  var by = L.portrait ? L.top * 0.78 : L.top * 0.9, r = (L.portrait ? 5.4 : 3.6) * u;
+  headIcon(P[0], cw / 2 - 13 * u, by, r);
+  headIcon(P[1], cw / 2 + 13 * u, by, r);
+  say(score[0] + " - " + score[1], cw / 2, by, r * 1.5, "#fff", "#10213f", "center");
+  pill(L.get, L.portrait ? T.cta : T.get, "#FFD23F", "#10213f", L.portrait);
+}
+
+function drawHint() {
+  if (touched && idleTicks < 300) return;
+  var cw = L.cw, u = Math.min(cw, L.ch * 0.75) / 100;
+  var y = L.portrait ? L.ground + (L.get.y - L.ground) * 0.5 : L.ground + (L.ch - L.ground) * 0.5;
+  var lines = [T.drag, T.tap];
+  var fs = (L.portrait ? 6 : 4.6) * u;
+  for (var i = 0; i < 2; i++) say(lines[i], cw / 2, y + (i - 0.5) * fs * 1.3, fs, i ? "#FFD23F" : "#fff", "#10213f", "center");
+  // a hand sweeping left-right over the player's half
+  var hx = sx(150 + 160 * (0.5 + 0.5 * Math.sin(tick / 22))), hy = sy(40) + 30 * L.s;
+  var press = Math.sin(tick / 22 * 2) > 0.7;
+  ctx.save();
+  ctx.globalAlpha = 0.95;
+  ctx.fillStyle = "rgba(255,255,255,0.25)";
+  if (press) { ctx.beginPath(); ctx.arc(hx, hy, 26 * L.s, 0, Math.PI * 2); ctx.fill(); }
+  ctx.translate(hx, hy + (press ? 4 : 0));
+  var k = 30 * L.s;
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = "#10213f"; ctx.lineWidth = k * 0.12;
+  roundRect(-k * 0.22, -k * 0.1, k * 0.44, k * 1.1, k * 0.22); ctx.fill(); ctx.stroke();
+  roundRect(-k * 0.5, k * 0.5, k * 1.1, k * 0.9, k * 0.35); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+function drawFlash() {
+  if (!flash) return;
+  flash.t--;
+  if (flash.t <= 0) { flash = null; return; }
+  var u = Math.min(L.cw, L.ch * 0.75) / 100, k = Math.min(1, (70 - flash.t) / 8);
+  var txt = flash.side === 0 ? "+1" : "";
+  if (!txt) return;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, flash.t / 20);
+  ctx.translate(sx(240), sy(320)); ctx.scale(k, k);
+  say(txt, 0, 0, 16 * u, "#FFD23F", "#10213f", "center");
+  ctx.restore();
+}
+
+function drawEnd() {
+  var t = Math.min(1, (tick - endAt) / 20), cw = L.cw, ch = L.ch, u = Math.min(cw, ch * 0.75) / 100;
+  ctx.fillStyle = "rgba(8,14,40," + 0.72 * t + ")"; ctx.fillRect(0, 0, cw, ch);
+  var won = score[0] > score[1];
+  var cy = ch * (L.portrait ? 0.3 : 0.24);
+  title(cw / 2, cy, (L.portrait ? 13 : 8) * u, t);
+  var msg = won ? T.win : T.close;
+  ctx.save(); ctx.globalAlpha = t;
+  var fs = (L.portrait ? 8 : 5) * u, my = cy + (L.portrait ? 15 : 10) * u;
+  say(msg, cw / 2, my, fs, won ? "#FFD23F" : "#fff", "#10213f", "center");
+  say(score[0] + " - " + score[1], cw / 2, my + fs * 1.3, fs * 0.9, "#fff", "#10213f", "center");
+  say(T.tag, cw / 2, my + fs * 2.45, fs * 0.55, "#cfe0ff", "#10213f", "center");
+  ctx.restore();
+  var bw = Math.min(cw * 0.7, 70 * u * (L.portrait ? 1 : 0.8)), bh = bw * 0.24;
+  var cta = { x: (cw - bw) / 2, y: ch * (L.portrait ? 0.74 : 0.72) - bh / 2, w: bw, h: bh };
+  ctx.save(); ctx.globalAlpha = t; pill(cta, T.cta, "#FFD23F", "#10213f", true); ctx.restore();
+}
+
+// ---------------------------------------------------------------- loop
+function update() {
+  tick++;
+  if (ended) return;
+  if (touched) idleTicks++;
+  if (tick > MAX_TIME) { end(); return; }
+  if (pause > 0) { if (--pause === 0) resetPoint(); }
+  // the bot gets a little worse while it leads, so a new player can win
+  var skill = score[1] > score[0] ? 0.45 : 0.7;
+  ai(P[1], skill);
+  if (!touched || idleTicks > 300) ai(P[0], 0.9);
+  P.forEach(stepPlayer);
+  if (ball.live) { P.forEach(contactPlayer); stepBall(); }
+}
+
+var last = 0, acc = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!last) last = now;
+  acc += Math.min(100, now - last); last = now;
+  while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
+  ctx.save();
+  if (shake > 0) { shake--; ctx.translate((Math.random() - 0.5) * shake * DPR, (Math.random() - 0.5) * shake * DPR); }
+  drawBackground();
+  drawNet();
+  P.forEach(drawPlayer);
+  drawBall();
+  drawSparks();
+  ctx.restore();
+  if (!ended) drawHud();
+  drawFlash();
+  if (!ended) drawHint(); else drawEnd();
+}
+
+layout();
+resetPoint();
+pause = 0;
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
