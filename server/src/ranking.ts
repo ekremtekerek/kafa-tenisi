@@ -92,6 +92,9 @@ export class Ranking {
     // Nickname key for "is this name taken" (not unique: older default names may repeat).
     if (!cols.some((c) => c.name === 'nkey')) this.db.exec("ALTER TABLE players ADD COLUMN nkey TEXT NOT NULL DEFAULT ''");
     this.db.exec('CREATE INDEX IF NOT EXISTS players_nkey ON players (nkey)');
+    // First sign-in time (0 = before this column) and whether the nickname was chosen.
+    if (!cols.some((c) => c.name === 'created')) this.db.exec('ALTER TABLE players ADD COLUMN created INTEGER NOT NULL DEFAULT 0');
+    if (!cols.some((c) => c.name === 'named')) this.db.exec('ALTER TABLE players ADD COLUMN named INTEGER NOT NULL DEFAULT 0');
     const fill = this.db.prepare('UPDATE players SET nkey = ? WHERE id = ?');
     for (const r of this.db.prepare("SELECT id, name FROM players WHERE nkey = ''").all() as { id: string; name: string }[]) fill.run(nameKey(r.name), r.id);
   }
@@ -121,7 +124,7 @@ export class Ranking {
     const name = raw.normalize('NFKC').trim();
     if (!validName(name)) return { ok: false, name, reason: 'invalid', suggestions: this.suggestNames(name) };
     if (this.nameTaken(name, id)) return { ok: false, name, reason: 'taken', suggestions: this.suggestNames(name) };
-    const r = this.db.prepare('UPDATE players SET name = ?, nkey = ?, updated = ? WHERE id = ?').run(name, nameKey(name), this.clock(), id);
+    const r = this.db.prepare('UPDATE players SET name = ?, nkey = ?, named = 1, updated = ? WHERE id = ?').run(name, nameKey(name), this.clock(), id);
     if (Number(r.changes) !== 1) return { ok: false, name, reason: 'invalid', suggestions: [] };
     return { ok: true, name };
   }
@@ -186,7 +189,7 @@ export class Ranking {
     const row = this.db.prepare('SELECT token, trophies, name FROM players WHERE id = ?').get(id) as { token: string; trophies: number; name: string } | undefined;
     const now = this.clock();
     if (!row) {
-      this.db.prepare('INSERT INTO players (id, token, name, cc, look, updated, nkey) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, hash(token), card.name, card.cc ?? 'xx', card.look, now, nameKey(card.name));
+      this.db.prepare('INSERT INTO players (id, token, name, cc, look, updated, nkey, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(id, hash(token), card.name, card.cc ?? 'xx', card.look, now, nameKey(card.name), now);
       return 0;
     }
     if (row.token !== hash(token)) return null;
@@ -194,6 +197,23 @@ export class Ranking {
     const name = row.name === card.name || !this.nameTaken(card.name, id) ? card.name : row.name;
     this.db.prepare('UPDATE players SET name = ?, nkey = ?, cc = ?, look = ?, updated = ? WHERE id = ?').run(name, nameKey(name), card.cc ?? 'xx', card.look, now, id);
     return row.trophies;
+  }
+
+  /** The owner's list (admin page): people only, no bots, no ids or tokens. */
+  adminPlayers(): { summary: { total: number; day: number; week: number; named: number; saves: number }; players: { name: string; cc: string; trophies: number; wins: number; games: number; seen: number; created: number; named: boolean }[] } {
+    const now = this.clock();
+    const n = (sql: string, ...a: number[]) => (this.db.prepare(sql).get(...a) as { n: number }).n;
+    const players = (this.db.prepare('SELECT name, cc, trophies, wins, games, updated AS seen, created, named FROM players WHERE bot = 0 ORDER BY updated DESC LIMIT 5000').all() as { name: string; cc: string; trophies: number; wins: number; games: number; seen: number; created: number; named: number }[]).map((p) => ({ ...p, named: p.named === 1 }));
+    return {
+      summary: {
+        total: n('SELECT COUNT(*) AS n FROM players WHERE bot = 0'),
+        day: n('SELECT COUNT(*) AS n FROM players WHERE bot = 0 AND updated > ?', now - 86_400_000),
+        week: n('SELECT COUNT(*) AS n FROM players WHERE bot = 0 AND updated > ?', now - 7 * 86_400_000),
+        named: n('SELECT COUNT(*) AS n FROM players WHERE bot = 0 AND named = 1'),
+        saves: n('SELECT COUNT(*) AS n FROM saves s JOIN players p ON p.id = s.id WHERE p.bot = 0'),
+      },
+      players,
+    };
   }
 
   /** Rated matches a player has played (0 for unknown ids). */

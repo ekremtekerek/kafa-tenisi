@@ -7,6 +7,7 @@ import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { WebSocket, WebSocketServer, type RawData } from 'ws';
 import { PROTOCOL_VERSION, type Region, type ServerMsg } from '../../client/assets/scripts/net/protocol';
 import { createLobby, type LobbyPlayer } from './lobby';
+import { createAdmin } from './admin';
 import { Ranking } from './ranking';
 import { createRelay, type RelayConn, type RelayEvents } from './relay';
 
@@ -52,6 +53,8 @@ export interface ServerOptions {
   dbFile?: string;
   /** Folder served at /ota/ (over-the-air game updates, tools/ota.mjs); unset = off. */
   otaDir?: string;
+  /** Password of the owner's player list at /admin (unset = off). */
+  adminToken?: string;
   ranking?: Ranking;
   /** Filler matches against computer players after this wait (ms range); null = never. */
   botAfter?: [number, number] | null;
@@ -143,7 +146,9 @@ export function startServer(port = 3720, log: (msg: string) => void = () => {}, 
 
   // ------------------------------------------------------------ http
 
+  const admin = createAdmin(opts.adminToken, ranking, () => ({ ...syncStats() }));
   const http = createServer((req: IncomingMessage, res: ServerResponse) => {
+    if (admin(req, res)) return;
     if (req.method === 'GET' && (req.url === '/health' || req.url === '/')) {
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ ok: true, role, ...syncStats(), ...vitals() }));
       return;

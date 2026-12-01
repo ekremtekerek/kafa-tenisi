@@ -10,6 +10,7 @@ import { parseRegions, startServer, type Role } from './server';
  *   DB_FILE       central: SQLite file for rankings
  *   RESIDENT_BOTS central: computer players kept on the boards (default 12)
  *   OTA_DIR       folder served at /ota/ (game updates, tools/ota.mjs)
+ *   ADMIN_TOKEN   password of the owner's player list at /admin (unset = off)
  */
 const env = process.env;
 const port = Number(env.PORT ?? 3720);
@@ -25,6 +26,7 @@ const server = await startServer(port, (m) => console.log(new Date().toISOString
   centralUrl: env.CENTRAL_URL,
   dbFile: env.DB_FILE ?? 'kafa-tenisi.db',
   otaDir: env.OTA_DIR,
+  adminToken: env.ADMIN_TOKEN,
   residentBots: Number(env.RESIDENT_BOTS ?? 12),
   newbies: env.NEWBIES !== '0',
 });

@@ -29,3 +29,8 @@
 
 ## Telefon çökmeleri
 - Play Console > Android vitals (çökme / ANR oranı) otomatik toplanır.
+
+## Oyuncu listesi (yalnız sahip)
+- https://kafatenisi.2-28-30-229.sslip.io/admin — gerçek oyuncular (botlar hariç), şifreli.
+- Şifre sunucuda `/opt/kafa-tenisi/server/deploy/.env` (ADMIN_TOKEN), yerelde `D:/Tools/kafatenisi-admin.txt`. Depoya girmez.
+- Yanlış şifre: dakikada 10 denemeden sonra 429.

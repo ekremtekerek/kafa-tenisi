@@ -14,6 +14,7 @@ services:
       RELAY_SECRET: ${RELAY_SECRET:-}
       DB_FILE: /data/kafa-tenisi.db
       OTA_DIR: /data/ota
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
     volumes:
       - data:/data
     logging:
