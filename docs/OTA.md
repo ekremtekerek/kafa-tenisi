@@ -26,6 +26,12 @@ Android tarafı (Java, izinler, SDK, simge, manifest) yine mağaza sürümü ist
   o sürüm koduna ait eski klasör kalmışsa sil.
 - Bir revizyon sorun çıkarırsa hemen sunucudan sil: `rm -rf .../ota/android/<kod>` (telefonlar
   bir sonraki açılışta APK'daki sürüme döner).
+- **Telefonun JS motoru tarayıcının kabul ettiği her sözdizimini kabul etmez** (1 Aralık 2026): istemcide
+  `p{L}` gibi Unicode regex tek bir dosyada olsa bile tüm oyun kodu yüklenmez, güncelleme sonrası yükleme
+  ekranı "%1"de kalır. Web testi bunu yakalamaz; test/native-syntax.test.ts yakalar. Yayından sonra
+  gerçek telefonda aç ve `adb logcat | grep "E Cocos"` ile bak.
+- Bozuk revizyonu silmek yerine kenara al: `mv .../ota/android/<kod> /srv/kafatenisi/ota-disabled/`.
+  Sonraki yayın aynı numarayı (7.1) alır; inmiş telefonlarla karışmasın diye bir kez daha yayınla (7.2).
 - Motor ilerlemeyi 0-100 verir ve kontrol sırasında da NaN "ilerleme" yollar; ota.ts ikisini de ele alır.
 
 ## Sunucu

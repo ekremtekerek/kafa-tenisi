@@ -6,11 +6,16 @@ import { Popup, type PopupHost } from './DailyPopups';
 import { Tones, block, paragraph, textButton } from './kit';
 import type { UiButton } from './widgets';
 
-/** Same rule as the server (server/src/ranking.ts validName), checked before asking it. */
+/**
+ * A quick check before asking the server (which applies the full rule,
+ * server/src/ranking.ts validName): length, no spaces or ASCII symbols but
+ * _ and ., not digits only. No \p{...} regex here: the phone's JS engine
+ * cannot parse it and the whole game script fails to load.
+ */
 const NAME_MAX = 16;
 export function nameLooksValid(s: string): boolean {
   const n = Array.from(s).length; // not [...s]: the Cocos build turns string spread into [].concat(s)
-  return n >= 3 && n <= NAME_MAX && /^[\p{L}\p{M}\p{N}_.]+$/u.test(s) && /\p{L}/u.test(s);
+  return n >= 3 && n <= NAME_MAX && !/[\s\x00-\x2d\x2f\x3a-\x40\x5b-\x5e\x60\x7b-\x7f]/.test(s) && !/^[0-9._]+$/.test(s);
 }
 
 /** What the nickname window asks the game to do. */
