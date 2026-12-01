@@ -701,6 +701,13 @@ export function createLobby(opts: LobbyOptions) {
       case 'transferCode':
         if (p.id) p.send({ t: 'transferCode', code: ranking.transferCode(p.id) });
         break;
+      case 'setName': {
+        if (!p.id) break;
+        const r = ranking.setName(p.id, typeof msg.name === 'string' ? msg.name.slice(0, 64) : '');
+        if (r.ok) p.card = { ...p.card, name: r.name };
+        p.send(r.ok ? { t: 'nameResult', ok: true, name: r.name } : { t: 'nameResult', ok: false, name: r.name, reason: r.reason, suggestions: r.suggestions });
+        break;
+      }
       case 'redeem': {
         // A few tries per connection: codes cannot be guessed by brute force.
         p.redeemTries = (p.redeemTries ?? 0) + 1;

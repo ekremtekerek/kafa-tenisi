@@ -41,6 +41,24 @@ function prevMonthKey(now: number): string {
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
 
+/** Nicknames: 3-16 letters/digits plus _ and ., at least one letter. */
+export const NAME_MIN = 3;
+export const NAME_MAX = 16;
+const NAME_RE = /^[\p{L}\p{M}\p{N}_.]+$/u;
+const RESERVED = ['admin', 'moderator', 'kafatenisi', 'headtennis', 'support', 'destek'];
+
+/** Comparison key: "Ali", "ALİ", "alı" and "ali" are the same name. */
+export function nameKey(name: string): string {
+  return name.normalize('NFKC').replace(/[İIı]/g, 'i').toLowerCase();
+}
+
+export function validName(name: string): boolean {
+  const n = [...name].length;
+  return n >= NAME_MIN && n <= NAME_MAX && NAME_RE.test(name) && /\p{L}/u.test(name) && !RESERVED.some((r) => nameKey(name).includes(r));
+}
+
+export type NameResult = { ok: true; name: string } | { ok: false; name: string; reason: 'taken' | 'invalid'; suggestions: string[] };
+
 export class Ranking {
   private readonly db: DatabaseSync;
   private readonly clock: () => number;
@@ -71,6 +89,41 @@ export class Ranking {
     const cols = this.db.prepare('PRAGMA table_info(players)').all() as { name: string }[];
     if (!cols.some((c) => c.name === 'bot')) this.db.exec('ALTER TABLE players ADD COLUMN bot INTEGER NOT NULL DEFAULT 0');
     if (!cols.some((c) => c.name === 'games')) this.db.exec('ALTER TABLE players ADD COLUMN games INTEGER NOT NULL DEFAULT 0');
+    // Nickname key for "is this name taken" (not unique: older default names may repeat).
+    if (!cols.some((c) => c.name === 'nkey')) this.db.exec("ALTER TABLE players ADD COLUMN nkey TEXT NOT NULL DEFAULT ''");
+    this.db.exec('CREATE INDEX IF NOT EXISTS players_nkey ON players (nkey)');
+    const fill = this.db.prepare('UPDATE players SET nkey = ? WHERE id = ?');
+    for (const r of this.db.prepare("SELECT id, name FROM players WHERE nkey = ''").all() as { id: string; name: string }[]) fill.run(nameKey(r.name), r.id);
+  }
+
+  // ------------------------------------------------------------ nicknames
+
+  /** Whether another player (or a resident bot) already uses this name. */
+  nameTaken(name: string, exceptId = ''): boolean {
+    return !!this.db.prepare('SELECT 1 FROM players WHERE nkey = ? AND id != ? LIMIT 1').get(nameKey(name), exceptId);
+  }
+
+  /** A few free names close to `wanted` (for "this name is taken"). */
+  suggestNames(wanted: string, count = 3): string[] {
+    let base = [...wanted.replace(/[^\p{L}\p{M}\p{N}_.]/gu, '').replace(/\d+$/, '')].slice(0, NAME_MAX - 4).join('');
+    if (!validName(base + '00')) base = 'Tenis';
+    const rnd = (lo: number, hi: number) => lo + Math.floor(Math.random() * (hi - lo + 1));
+    const out: string[] = [];
+    for (let i = 0; i < 40 && out.length < count; i++) {
+      const c = i % 3 === 0 ? `${base}${rnd(10, 99)}` : i % 3 === 1 ? `${base}_${rnd(1, 999)}` : `${base}${['Pro', 'Star', 'King', 'Ace', 'X'][rnd(0, 4)]}`;
+      if (validName(c) && !out.some((o) => nameKey(o) === nameKey(c)) && !this.nameTaken(c)) out.push(c);
+    }
+    return out;
+  }
+
+  /** Sets a player's chosen nickname if it is valid and nobody else has it. */
+  setName(id: string, raw: string): NameResult {
+    const name = raw.normalize('NFKC').trim();
+    if (!validName(name)) return { ok: false, name, reason: 'invalid', suggestions: this.suggestNames(name) };
+    if (this.nameTaken(name, id)) return { ok: false, name, reason: 'taken', suggestions: this.suggestNames(name) };
+    const r = this.db.prepare('UPDATE players SET name = ?, nkey = ?, updated = ? WHERE id = ?').run(name, nameKey(name), this.clock(), id);
+    if (Number(r.changes) !== 1) return { ok: false, name, reason: 'invalid', suggestions: [] };
+    return { ok: true, name };
   }
 
   // ------------------------------------------------------------ resident bots
@@ -87,8 +140,8 @@ export class Ranking {
       const b = make(i);
       const start = Math.round(b.target * (0.55 + Math.random() * 0.4));
       this.db
-        .prepare('INSERT INTO players (id, token, name, cc, look, trophies, updated, bot) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(randomBytes(8).toString('hex'), hash(randomBytes(32).toString('hex')), b.name, b.cc, b.look, start, now, b.target);
+        .prepare('INSERT INTO players (id, token, name, cc, look, trophies, updated, bot, nkey) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(randomBytes(8).toString('hex'), hash(randomBytes(32).toString('hex')), b.name, b.cc, b.look, start, now, b.target, nameKey(b.name));
     }
     return Math.max(0, count - have);
   }
@@ -130,14 +183,16 @@ export class Ranking {
    */
   auth(id: string, token: string, card: PlayerCard): number | null {
     if (!/^[a-f0-9]{16,32}$/.test(id) || !/^[a-f0-9]{32,64}$/.test(token)) return null;
-    const row = this.db.prepare('SELECT token, trophies FROM players WHERE id = ?').get(id) as { token: string; trophies: number } | undefined;
+    const row = this.db.prepare('SELECT token, trophies, name FROM players WHERE id = ?').get(id) as { token: string; trophies: number; name: string } | undefined;
     const now = this.clock();
     if (!row) {
-      this.db.prepare('INSERT INTO players (id, token, name, cc, look, updated) VALUES (?, ?, ?, ?, ?, ?)').run(id, hash(token), card.name, card.cc ?? 'xx', card.look, now);
+      this.db.prepare('INSERT INTO players (id, token, name, cc, look, updated, nkey) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, hash(token), card.name, card.cc ?? 'xx', card.look, now, nameKey(card.name));
       return 0;
     }
     if (row.token !== hash(token)) return null;
-    this.db.prepare('UPDATE players SET name = ?, cc = ?, look = ?, updated = ? WHERE id = ?').run(card.name, card.cc ?? 'xx', card.look, now, id);
+    // A name someone else holds is not taken over this way (nicknames are claimed with setName).
+    const name = row.name === card.name || !this.nameTaken(card.name, id) ? card.name : row.name;
+    this.db.prepare('UPDATE players SET name = ?, nkey = ?, cc = ?, look = ?, updated = ? WHERE id = ?').run(name, nameKey(name), card.cc ?? 'xx', card.look, now, id);
     return row.trophies;
   }
 

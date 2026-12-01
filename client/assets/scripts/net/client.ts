@@ -12,6 +12,7 @@ import {
   type BoardRow,
   type MatchMode,
   type MonthlyPrize,
+  type NameResult,
   type Pings,
   type Region,
   type PlayerCard,
@@ -58,6 +59,7 @@ export interface NetHandlers {
   onRedeemed?(id: string, token: string): void;
   onRedeemFail?(code: string): void;
   onDeleted?(ok: boolean): void;
+  onNameResult?(r: NameResult): void;
   onDesync?(tick: number): void;
   onClosed?(): void;
 }
@@ -316,6 +318,9 @@ export class NetClient {
         break;
       case 'deleted':
         this.handlers.onDeleted?.(m.ok);
+        break;
+      case 'nameResult':
+        this.handlers.onNameResult?.({ ok: m.ok, name: m.name, reason: m.reason, suggestions: m.suggestions ?? [] });
         break;
       case 'desync':
         this.handlers.onDesync?.(m.tick);

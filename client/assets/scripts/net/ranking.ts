@@ -1,6 +1,6 @@
 import { NetClient } from './client';
 import type { Identity } from './online';
-import type { BoardPeriod, BoardRow, MonthlyPrize, PlayerCard } from './protocol';
+import type { BoardPeriod, BoardRow, MonthlyPrize, NameResult, PlayerCard } from './protocol';
 
 export interface Board {
   period: BoardPeriod;
@@ -21,6 +21,7 @@ export class RankingClient {
   private loads: ((r: { rev: number; data: string | null }) => void)[] = [];
   private codes: ((c: string) => void)[] = [];
   private deletes: ((ok: boolean) => void)[] = [];
+  private names: ((r: NameResult) => void)[] = [];
   /** Server trophies once signed in (-1 until then). */
   trophies = -1;
 
@@ -44,6 +45,7 @@ export class RankingClient {
           onLoaded: (rev, data) => this.loads.shift()?.({ rev, data }),
           onTransferCode: (c) => this.codes.shift()?.(c),
           onDeleted: (ok) => this.deletes.shift()?.(ok),
+          onNameResult: (r) => this.names.shift()?.(r),
           onClosed: () => reject(new Error('closed')),
         })
         .then(() => this.net.auth(identity.id, identity.token, card))
@@ -92,6 +94,14 @@ export class RankingClient {
     return new Promise((resolve) => {
       this.deletes.push(resolve);
       this.net.send({ t: 'deleteAccount' });
+    });
+  }
+
+  /** Claims a nickname: ok, or "taken"/"invalid" with a few free names like it. */
+  setName(name: string): Promise<NameResult> {
+    return new Promise((resolve) => {
+      this.names.push(resolve);
+      this.net.send({ t: 'setName', name });
     });
   }
 

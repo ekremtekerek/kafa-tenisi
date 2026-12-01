@@ -46,6 +46,8 @@ export interface HomeActions {
   noAds(): void;
   club(): void;
   inbox(): void;
+  /** Choose or change the nickname (tap on the name plate). */
+  rename(): void;
 }
 
 // Sizes in design px (1080 high). Proportions follow the genre's lobby.
@@ -123,6 +125,8 @@ export class HomeScreen extends Screen {
     this.plateFlag.setPosition(-118, 0);
     // Tapping the hero opens the characters screen (genre habit).
     this.group.add({ node: this.center, face: this.center, label: this.plateName, w: 380, h: 420, enabled: true, onTap: () => actions.characters() });
+    // ...except the name plate itself: change the nickname (added later = checked first).
+    this.group.add({ node: plate, face: plate, label: this.plateName, w: 316, h: 72, enabled: true, onTap: () => actions.rename() });
 
     // Top bar: level, currencies, round buttons.
     this.top = makeNode('Top', this.root);

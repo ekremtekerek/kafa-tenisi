@@ -63,6 +63,14 @@ export interface BoardRow {
   me: boolean;
 }
 
+/** Answer to a nickname claim. */
+export interface NameResult {
+  ok: boolean;
+  name: string;
+  reason?: 'taken' | 'invalid';
+  suggestions: string[];
+}
+
 /** A month-end ranking prize waiting to be collected. */
 export interface MonthlyPrize {
   pid: number;
@@ -135,7 +143,9 @@ export type ClientMsg =
   /** On the new phone (no sign-in needed): the account's id and a fresh token. */
   | { t: 'redeem'; code: string }
   /** Deletes this account and everything the server holds about it. */
-  | { t: 'deleteAccount' };
+  | { t: 'deleteAccount' }
+  /** Claims a nickname (signed in); answered with 'nameResult'. */
+  | { t: 'setName'; name: string };
 
 /** Server -> client control messages. */
 export type ServerMsg =
@@ -171,6 +181,8 @@ export type ServerMsg =
   | { t: 'redeemed'; id: string; token: string }
   | { t: 'redeemFail'; code: 'bad' | 'tries' }
   | { t: 'deleted'; ok: boolean }
+  /** Nickname claim: ok, or why not plus a few free names like it. */
+  | { t: 'nameResult'; ok: boolean; name: string; reason?: 'taken' | 'invalid'; suggestions?: string[] }
   | { t: 'desync'; tick: number }
   | { t: 'pong'; c: number }
   | { t: 'error'; code: string };

@@ -319,7 +319,7 @@ export class MatchView {
     setShown(b.emoji.node, emoji);
     setShown(b.text.node, !emoji);
     l.string = s;
-    const w = emoji ? 104 : Math.min(500, Math.max(160, [...s].length * 25 + 56));
+    const w = emoji ? 104 : Math.min(500, Math.max(160, Array.from(s).length * 25 + 56));
     const h = emoji ? 96 : 66;
     b.h = h;
     const g = b.g;

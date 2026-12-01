@@ -58,6 +58,8 @@ export interface Profile {
   chatMuted?: boolean;
   /** The first-run training match was played (or skipped). */
   tutorialDone?: boolean;
+  /** The player chose a nickname (the server confirmed nobody else has it). */
+  named?: boolean;
   /** Cloud save: local revision (bumped on every save) and the last one the server took. */
   rev?: number;
   cloudRev?: number;

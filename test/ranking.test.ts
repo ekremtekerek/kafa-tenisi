@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { OnlineMatch } from '../client/assets/scripts/net/online';
 import { RankingClient } from '../client/assets/scripts/net/ranking';
-import { Ranking, WIN_POINTS, monthKey, weekKey } from '../server/src/ranking';
+import { Ranking, WIN_POINTS, monthKey, nameKey, validName, weekKey } from '../server/src/ranking';
 import { startServer, type MatchServer } from '../server/src/server';
 
 const card = (name: string, cc = 'tr') => ({ name, trophies: 0, look: 0, lvl: 1, cc });
@@ -198,4 +198,43 @@ test('account deletion removes the player, scores, saves, codes and prizes', () 
   assert.equal(r.games(a.id), 0);
   assert.equal(r.auth(a.id, a.token, card('Again')), 0, 'the id starts over as a new player');
   r.close();
+});
+
+test('nicknames: one owner each (case and Turkish i folded), suggestions are free', () => {
+  const r = new Ranking();
+  const [a, b] = [ident(501), ident(502)];
+  r.auth(a.id, a.token, card('Oyuncu1111'));
+  r.auth(b.id, b.token, card('Oyuncu2222'));
+  assert.equal(nameKey('ALİ'), nameKey('alı'));
+  assert.deepEqual(r.setName(a.id, 'Ali_Kafa'), { ok: true, name: 'Ali_Kafa' });
+  assert.deepEqual(r.setName(a.id, 'Ali_Kafa'), { ok: true, name: 'Ali_Kafa' }, 'own name again is fine');
+  const taken = r.setName(b.id, 'ALİ_KAFA');
+  assert.equal(taken.ok, false);
+  assert.ok(!taken.ok && taken.reason === 'taken' && taken.suggestions.length === 3);
+  for (const s of !taken.ok ? taken.suggestions : []) {
+    assert.ok(validName(s), s);
+    assert.ok(!r.nameTaken(s), s + ' is free');
+  }
+  for (const bad of ['ab', 'a'.repeat(17), 'has space', '1234', 'Admin42', 'x<y>']) assert.equal(r.setName(b.id, bad).ok, false, bad);
+  // An old client cannot take a claimed name through sign-in.
+  r.auth(b.id, b.token, card('ali_kafa'));
+  assert.equal(r.board('all', null).rows.length, 0);
+  assert.equal(r.setName(b.id, 'Veli').ok, true);
+  r.close();
+});
+
+test('nickname claim over the socket', async () => {
+  const url = `ws://127.0.0.1:${server.port}`;
+  const [a, b] = [ident(601), ident(602)];
+  const ra = new RankingClient();
+  await ra.connect(url, a, card('Oyuncu6010'));
+  assert.equal((await ra.setName('SocketName')).ok, true);
+  ra.close();
+  const rb = new RankingClient();
+  await rb.connect(url, b, card('Oyuncu6020'));
+  const r = await rb.setName('socketname');
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, 'taken');
+  assert.equal(r.suggestions.length, 3);
+  rb.close();
 });

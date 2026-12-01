@@ -82,7 +82,7 @@ export function nickname(cc: string, r: Rng): string {
   ];
   // Plain names and name+number are the most common.
   const s = r() < 0.45 ? styles[int(0, 1, r) === 0 ? 0 : 6]() : pick(styles, r)();
-  return [...s].slice(0, 16).join('');
+  return Array.from(s).slice(0, 16).join('');
 }
 
 /** Country of a filler opponent: mostly the player's own, sometimes a neighbour or anywhere. */

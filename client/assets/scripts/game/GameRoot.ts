@@ -82,6 +82,7 @@ import { SearchScreen } from './ui/SearchScreen';
 import { Kit, caption, roundButton } from './ui/kit';
 import { EmotePanel } from './ui/EmotePanel';
 import { AccountPopup } from './ui/AccountPopup';
+import { NamePopup } from './ui/NamePopup';
 import { botAnswers, botReactsToPoint, emoteText, isEmoji } from './emotes';
 import { fakeCard, rng } from '../net/fakes';
 import { Tutorial } from './Tutorial';
@@ -115,7 +116,7 @@ const STEP = 1 / TICK_RATE;
 const MAX_STEPS_PER_FRAME = 5;
 /** VS card stays up this long before the online match starts (both peers wait the same). */
 const VS_INTRO_S = 1.6;
-type PopName = 'calendar' | 'quests' | 'watch' | 'coach' | 'league' | 'achievements' | 'season' | 'career' | 'powers' | 'settings' | 'minigames' | 'event' | 'arena' | 'collection' | 'news' | 'noAds' | 'club' | 'inbox' | 'team' | 'room' | 'ranking' | 'account' | 'adBreak';
+type PopName = 'calendar' | 'quests' | 'watch' | 'coach' | 'league' | 'achievements' | 'season' | 'career' | 'powers' | 'settings' | 'minigames' | 'event' | 'arena' | 'collection' | 'news' | 'noAds' | 'club' | 'inbox' | 'team' | 'room' | 'ranking' | 'account' | 'adBreak' | 'name';
 const NO_GEAR = { glasses: 0, trail: 0, shoefx: 0, celebrate: 0, kit: 0 };
 function capital(s: string): string {
   return s.charAt(0).toLocaleUpperCase() + s.slice(1);
@@ -406,6 +407,7 @@ export class GameRoot extends Component {
       club: () => this.openPop('club'),
       inbox: () => this.openPop('inbox'),
       ranking: () => this.openPop('ranking'),
+      rename: () => this.openPop('name'),
     });
     const host: PopupHost = {
       profile: () => this.profile,
@@ -456,6 +458,7 @@ export class GameRoot extends Component {
         ),
       adBreak: () => new AdBreakPopup(root, host),
       account: () => new AccountPopup(root, host, { code: () => this.accountCode(), redeem: (c) => this.redeemAccount(c), deleteAccount: () => this.deleteAccount() }),
+      name: () => new NamePopup(root, host, { claim: (n) => this.claimName(n), done: (n) => this.nameChosen(n) }),
       minigames: () => new MiniGamesPopup(root, host),
       event: () => new EventPopup(root, host),
       arena: () => new ArenaPopup(root, host, (tier) => this.startArenaMatch(tier)),
@@ -678,6 +681,31 @@ export class GameRoot extends Component {
     this.home.show();
     this.dropHidden();
     this.audio.setLoop('lobby');
+    // No nickname yet (first run after training, or players from before nicknames): ask once per start.
+    if (!this.profile.named && !this.nameAsked) {
+      this.nameAsked = true;
+      this.openPop('name');
+    }
+  }
+
+  private nameAsked = false;
+
+  /** Claims a nickname on the server (rejects when offline). */
+  private async claimName(name: string) {
+    const rc = new RankingClient();
+    try {
+      await rc.connect(serverUrl(sys.isNative), identity(this.profile), this.myCard());
+      return await rc.setName(name);
+    } finally {
+      rc.close();
+    }
+  }
+
+  private nameChosen(name: string): void {
+    this.profile.name = name;
+    this.profile.named = true;
+    saveProfile(this.profile);
+    this.home.setProfile(this.profile);
   }
 
   private showWorld(): void {
