@@ -20,3 +20,21 @@ post_install do |installer|
     end
   end
 end
+
+# Google Mobile Ads has Swift inside; the game has none. One empty Swift file in
+# the app target makes Xcode link through the Swift driver, which brings the Swift
+# runtime / compatibility libraries ("__swift_FORCE_LOAD_$_swiftCompatibility50").
+# Added here, not in CMake: CMake cannot find a Swift compiler with Cocos' iOS flags.
+post_integrate do |_installer|
+  project = Xcodeproj::Project.open(proj)
+  target = project.targets.find { |t| t.name == "#{app}-mobile" }
+  raise "no #{app}-mobile target" unless target
+  swift = File.expand_path('../../../native/engine/ios/KtSwift.swift', Dir.pwd)
+  raise "missing #{swift}" unless File.exist?(swift)
+  unless target.source_build_phase.files_references.any? { |f| f.path.to_s.end_with?('KtSwift.swift') }
+    ref = project.main_group.new_reference(swift)
+    target.add_file_references([ref])
+  end
+  target.build_configurations.each { |c| c.build_settings['SWIFT_VERSION'] = '5.0' }
+  project.save
+end

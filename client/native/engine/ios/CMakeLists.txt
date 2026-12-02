@@ -4,8 +4,6 @@ set(CMAKE_SYSTEM_NAME iOS)
 set(APP_NAME "CocosGame"  CACHE STRING "Project Name")
 
 project(${APP_NAME} CXX)
-# One (empty) Swift file in the app target: see KtSwift.swift.
-enable_language(Swift)
 
 set(CC_PROJECT_DIR ${CMAKE_CURRENT_LIST_DIR})
 set(CC_UI_RESOURCES)
@@ -26,7 +24,6 @@ set(EXECUTABLE_NAME ${APP_NAME}-mobile)
 list(APPEND CC_PROJ_SOURCES
     ${CC_PROJECT_DIR}/KtPlatform.h
     ${CC_PROJECT_DIR}/KtPlatform.mm
-    ${CC_PROJECT_DIR}/KtSwift.swift
 )
 # Privacy manifest and the localized home-screen name / tracking prompt
 # (Localization/*.lproj/InfoPlist.strings, written by tools/native-app-names.mjs).
