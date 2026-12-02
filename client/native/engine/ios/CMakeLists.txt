@@ -38,11 +38,11 @@ cc_ios_before_target(${EXECUTABLE_NAME})
 add_executable(${EXECUTABLE_NAME} ${CC_ALL_SOURCES})
 cc_ios_after_target(${EXECUTABLE_NAME})
 
-# iPhone only (landscape game; iPads run it in iPhone mode), iOS 14+ (App Tracking
+# iPhone only (landscape game; iPads run it in iPhone mode), iOS 15+ (engine libs are built for 14.5) (App Tracking
 # Transparency, review sheet in a scene; Google Mobile Ads needs 13+).
 set_target_properties(${EXECUTABLE_NAME} PROPERTIES
     XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1"
-    XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "14.0"
+    XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "15.0"
     XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.kafatenisi.app"
     # App Store signing for Release, on this target only (CocoaPods targets take no
     # profile). The profile is the one fastlane sigh fetches: "com.kafatenisi.app AppStore".
@@ -64,5 +64,6 @@ set_source_files_properties(${CC_PROJECT_DIR}/KtPlatform.mm PROPERTIES COMPILE_F
 target_link_libraries(${EXECUTABLE_NAME}
     "-framework StoreKit"
     "-framework AppTrackingTransparency"
-    "-weak_framework AdSupport"
 )
+# (No -weak_framework AdSupport: Google Mobile Ads links it already, and the same
+# framework weak + strong crashes Xcode 26's linker: "dylibToOrdinal" assertion.)
