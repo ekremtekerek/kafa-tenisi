@@ -40,6 +40,13 @@ set_target_properties(${EXECUTABLE_NAME} PROPERTIES
     XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1"
     XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "14.0"
     XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.kafatenisi.app"
+    # App Store signing for Release, on this target only (CocoaPods targets take no
+    # profile). The profile is the one fastlane sigh fetches: "com.kafatenisi.app AppStore".
+    # fastlane's update_code_signing_settings cannot read this CMake-made project.
+    XCODE_ATTRIBUTE_DEVELOPMENT_TEAM "3X9H5TXF29"
+    XCODE_ATTRIBUTE_CODE_SIGN_STYLE "Manual"
+    XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY[variant=Release] "Apple Distribution"
+    XCODE_ATTRIBUTE_PROVISIONING_PROFILE_SPECIFIER[variant=Release] "com.kafatenisi.app AppStore"
 )
 # The Cocos template files use manual retain/release; only our bridge is ARC.
 set_source_files_properties(${CC_PROJECT_DIR}/KtPlatform.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")

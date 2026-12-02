@@ -59,17 +59,9 @@ platform :ios do
     build_number = ENV.fetch("BUILD_NUMBER", "1")
     version = ENV.fetch("APP_VERSION", "1.0.0")
 
-    # Manual signing on the game target only: forcing a profile on every target
-    # (xcargs) would also hit the CocoaPods targets, which cannot take one.
-    update_code_signing_settings(
-      path: proj,
-      targets: [scheme],
-      use_automatic_signing: false,
-      team_id: TEAM,
-      code_sign_identity: "Apple Distribution",
-      profile_name: profile,
-      bundle_identifier: APP,
-    )
+    # Signing settings for the game target come from CMake (client/native/engine/ios/CMakeLists.txt):
+    # fastlane's update_code_signing_settings cannot read the CMake-made project.
+    UI.user_error!("unexpected profile name #{profile}") unless profile == "com.kafatenisi.app AppStore"
 
     build_app(
       **(ws ? { workspace: ws } : { project: proj }),
