@@ -40,8 +40,10 @@ set_target_properties(${EXECUTABLE_NAME} PROPERTIES
     XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1"
     XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "14.0"
     XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.kafatenisi.app"
-    XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES
 )
+# The Cocos template files use manual retain/release; only our bridge is ARC.
+set_source_files_properties(${CC_PROJECT_DIR}/KtPlatform.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+
 target_link_libraries(${EXECUTABLE_NAME}
     "-framework StoreKit"
     "-framework AppTrackingTransparency"
