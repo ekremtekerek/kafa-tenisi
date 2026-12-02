@@ -128,7 +128,8 @@ jobs:
           SCHEME=$(xcodebuild -list $SRC 2>/dev/null | awk '/Schemes:/{f=1;next} f&&NF{print $1}' | grep -- '-mobile' | head -1)
           echo "scheme: $SCHEME"
           xcodebuild $SRC -scheme "$SCHEME" -configuration Release -destination 'generic/platform=iOS' \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=1 MARKETING_VERSION=1.0.0 build > /tmp/xcodebuild.log 2>&1 \n            || { grep -B2 -A40 'Undefined symbols' /tmp/xcodebuild.log | head -120; grep -E ' error: ' /tmp/xcodebuild.log | sort -u | head -40; exit 1; }
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=1 MARKETING_VERSION=1.0.0 build > /tmp/xcodebuild.log 2>&1 \
+            || { grep -B2 -A40 'Undefined symbols' /tmp/xcodebuild.log | head -120; grep -E ' error: ' /tmp/xcodebuild.log | sort -u | head -40; exit 1; }
           tail -5 /tmp/xcodebuild.log
 
       - name: fastlane
