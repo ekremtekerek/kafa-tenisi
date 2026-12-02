@@ -33,10 +33,20 @@ env:
 
 jobs:
   build:
-    runs-on: macos-15
+    # Apple takes uploads only from the iOS 26 SDK (Xcode 26) or later.
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+
+      - name: Xcode 26
+        run: |
+          set -euo pipefail
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          test -n "$X" || { echo "no Xcode 26 on this runner"; ls -d /Applications/Xcode*; exit 1; }
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
 
       # Creator is ~1.2 GB; macOS minutes count ten times.
       - name: Cocos Creator cache
