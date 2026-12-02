@@ -12,6 +12,10 @@ set(CC_ASSET_FILES)
 set(CC_COMMON_SOURCES)
 set(CC_ALL_SOURCES)
 
+# Xcode 26's clang turns the engine's std::is_floating_point<half> specialization
+# (external/sources/enoki/half.h) into a hard error; it is harmless there.
+add_compile_options(-Wno-invalid-specialization)
+
 include(${CC_PROJECT_DIR}/../common/CMakeLists.txt)
 set(EXECUTABLE_NAME ${APP_NAME}-mobile)
 
