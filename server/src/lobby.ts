@@ -29,6 +29,31 @@ export const NEWBIE_GAMES = 5;
 const NEWBIE_WAIT_MS: [number, number] = [3_000, 6_000];
 /** Chance that a filler opponent is one of the resident bots from the boards. */
 const RESIDENT_CHANCE = 0.35;
+
+/**
+ * Computer skill (0..92) after the newbie matches. Measured with tools/bot-balance.ts:
+ * a weak beginner wins about half its matches at 8-10, an easy-level player at ~30,
+ * a solid one at ~70. `form` is the last results, oldest first ("WLL"); `r` is 0..1 noise.
+ */
+export function fillerSkill(trophies: number, rec: { games: number; wins: number }, form: string, r: number): number {
+  let sk = 10 + Math.min(62, Math.sqrt(Math.max(0, trophies)) * 1.5);
+  // Win rate (games/wins can disagree on old rows: clamp). Losing players get
+  // gentler opponents at once; a winning record raises the bar only once it is solid.
+  if (rec.games >= NEWBIE_GAMES) {
+    const wr = Math.min(1, rec.wins / rec.games);
+    const adj = Math.max(-24, Math.min(8, (wr - 0.5) * 60));
+    sk += adj < 0 ? adj : adj * Math.min(1, rec.games / 20);
+  }
+  if (form.endsWith('LLL')) sk -= 16;
+  else if (form.endsWith('LL')) sk -= 10;
+  else if (form.endsWith('L')) sk -= 3;
+  else if (form.endsWith('WWW')) sk += 10;
+  else if (form.endsWith('WW')) sk += 4;
+  sk += (r - 0.5) * 10;
+  // Ramp up after the newbie matches instead of a jump: at most 20 at 5 games, 40 at 15.
+  sk = Math.min(sk, 10 + Math.max(rec.games, NEWBIE_GAMES) * 2);
+  return Math.round(Math.max(0, Math.min(92, sk)));
+}
 export const WIDE_MAX_PING = 220;
 /** A ticket must be used within this long. */
 const TICKET_MS = 60_000;
@@ -259,18 +284,16 @@ export function createLobby(opts: LobbyOptions) {
 
   // ------------------------------------------------------------ filler matches
 
-  /** Bot skill 0..100 for this player: grows with trophies, eases off after losses, hardens after wins. */
+  /**
+   * Bot skill 0..100 for this player, aiming at roughly even matches: grows with
+   * trophies, follows the player's own win rate (a player who keeps losing meets
+   * gentle opponents again), eases off after a losing run, hardens after a winning one.
+   * Below 12 the computer also lets the player come back in the match (ghost.ts).
+   */
   const skillFor = (p: LobbyPlayer) => {
-    const tr = p.card.trophies;
-    const form = p.id ? (recent.get(p.id) ?? '') : '';
     // First matches: rookies who ease off when ahead (the player should feel good).
     if (isNewbie(p)) return gamesOf(p);
-    let sk = 25 + Math.min(55, Math.sqrt(tr) * 1.6);
-    if (form.endsWith('LL')) sk -= 15;
-    if (form.endsWith('LLL')) sk -= 10;
-    if (form.endsWith('WWW')) sk += 12;
-    sk += (Math.random() - 0.5) * 16;
-    return Math.round(Math.max(8, Math.min(92, sk)));
+    return fillerSkill(p.card.trophies, p.id ? ranking.results(p.id) : { games: 0, wins: 0 }, p.id ? (recent.get(p.id) ?? '') : '', Math.random());
   };
 
   /**

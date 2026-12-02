@@ -24,6 +24,21 @@ export function levelFor(skill: number): BotLevel {
   return { replanTicks: mix(e.replanTicks, h.replanTicks), aimError: mix(e.aimError, h.aimError), kickChance: mix(e.kickChance, h.kickChance), lookahead: mix(e.lookahead, h.lookahead), smashChance: mix(e.smashChance, h.smashChance) };
 }
 
+/**
+ * Chance per tick that a computer opponent hesitates (sends no input), from its
+ * skill and the score (`lead` = its points minus the human's). Beginners get a
+ * gentle opponent that lets them come back; the mercy fades with skill, so good
+ * players still meet a real fight, but nobody is run over 7-0 by a filler bot.
+ */
+export function easeOffChance(skill: number, lead: number, botPoints: number): number {
+  if (skill < 12) return botPoints >= POINTS_TO_WIN - 1 ? 0.92 : lead > 0 ? 0.8 : lead === 0 ? 0.5 : 0.1;
+  if (lead <= 0) return 0;
+  // 1 at skill 12, 0.2 at 60, 0 from 85.
+  const k = skill >= 85 ? 0 : skill <= 60 ? 1 - ((skill - 12) / 48) * 0.8 : 0.2 * (1 - (skill - 60) / 25);
+  const base = botPoints >= POINTS_TO_WIN - 1 ? 0.8 : lead >= 2 ? 0.7 : 0.45;
+  return base * k;
+}
+
 export interface GhostOptions {
   seat: number;
   players: 2 | 4;
@@ -65,7 +80,7 @@ export class GhostSession {
     // Chance per tick that a computer opponent hesitates: a lot when ahead, some when level.
     const botPoints = myTeam === 0 ? s[S_SCORE_B] : s[S_SCORE_A];
     // ... and almost stop one point from winning: the comeback is the player's.
-    const easeOff = this.opts.skill >= 12 ? 0 : botPoints >= POINTS_TO_WIN - 1 ? 0.9 : diff > 0 ? 0.75 : diff === 0 ? 0.35 : 0;
+    const easeOff = easeOffChance(this.opts.skill, diff, botPoints);
     for (let p = 0; p < this.opts.players; p++) {
       if (p === this.opts.seat) this.frame[p] = localInput;
       else {

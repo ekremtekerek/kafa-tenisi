@@ -287,6 +287,11 @@ export class Ranking {
     };
   }
 
+  /** Rated matches and wins of a player (zeros for unknown ids). */
+  results(id: string): { games: number; wins: number } {
+    return (this.db.prepare('SELECT games, wins FROM players WHERE id = ?').get(id) as { games: number; wins: number } | undefined) ?? { games: 0, wins: 0 };
+  }
+
   /** Rated matches a player has played (0 for unknown ids). */
   games(id: string): number {
     return (this.db.prepare('SELECT games FROM players WHERE id = ?').get(id) as { games: number } | undefined)?.games ?? 0;

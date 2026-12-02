@@ -216,7 +216,7 @@ test('nobody found in time: a filler match whose opponent looks like a player', 
   const opp = b.players[b.seat ^ 1];
   assert.ok(opp.name.length >= 2 && opp.name.length <= 16 && opp.name !== 'P');
   assert.match(opp.cc ?? '', /^[a-z]{2}$/);
-  assert.ok(b.skill >= 8 && b.skill <= 92);
+  assert.ok(b.skill >= 0 && b.skill <= 92);
   l.close();
 });
 
