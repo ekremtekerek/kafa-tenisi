@@ -67,3 +67,12 @@ target_link_libraries(${EXECUTABLE_NAME}
 )
 # (No -weak_framework AdSupport: Google Mobile Ads links it already, and the same
 # framework weak + strong crashes Xcode 26's linker: "dylibToOrdinal" assertion.)
+
+# The engine forces Apple's classic linker (-Wl,-ld_classic) for an early Xcode 15
+# bug. On Xcode 26 that classic linker is deprecated and crashes on this app
+# ("dylibToOrdinal" assertion); the new linker has long fixed the original bug.
+get_target_property(KT_ENGINE_LINK_OPTIONS ${ENGINE_NAME} INTERFACE_LINK_OPTIONS)
+if(KT_ENGINE_LINK_OPTIONS)
+    list(REMOVE_ITEM KT_ENGINE_LINK_OPTIONS "-Wl,-ld_classic")
+    set_target_properties(${ENGINE_NAME} PROPERTIES INTERFACE_LINK_OPTIONS "${KT_ENGINE_LINK_OPTIONS}")
+endif()
