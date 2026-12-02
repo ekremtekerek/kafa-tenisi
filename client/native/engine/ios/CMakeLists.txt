@@ -47,6 +47,11 @@ set_target_properties(${EXECUTABLE_NAME} PROPERTIES
     # App Store signing for Release, on this target only (CocoaPods targets take no
     # profile). The profile is the one fastlane sigh fetches: "com.kafatenisi.app AppStore".
     # fastlane's update_code_signing_settings cannot read this CMake-made project.
+    # Google Mobile Ads has Swift inside; the game has none, so Xcode does not add
+    # the Swift libraries by itself ("__swift_FORCE_LOAD_$_swiftCompatibility50" missing).
+    XCODE_ATTRIBUTE_LIBRARY_SEARCH_PATHS "$(inherited) $(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME) $(TOOLCHAIN_DIR)/usr/lib/swift-5.0/$(PLATFORM_NAME) $(SDKROOT)/usr/lib/swift"
+    XCODE_ATTRIBUTE_LD_RUNPATH_SEARCH_PATHS "$(inherited) /usr/lib/swift @executable_path/Frameworks"
+    XCODE_ATTRIBUTE_ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES "NO"
     XCODE_ATTRIBUTE_DEVELOPMENT_TEAM "3X9H5TXF29"
     XCODE_ATTRIBUTE_CODE_SIGN_STYLE "Manual"
     XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY[variant=Release] "Apple Distribution"
