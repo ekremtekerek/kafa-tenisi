@@ -4,6 +4,8 @@ set(CMAKE_SYSTEM_NAME iOS)
 set(APP_NAME "CocosGame"  CACHE STRING "Project Name")
 
 project(${APP_NAME} CXX)
+# One (empty) Swift file in the app target: see KtSwift.swift.
+enable_language(Swift)
 
 set(CC_PROJECT_DIR ${CMAKE_CURRENT_LIST_DIR})
 set(CC_UI_RESOURCES)
@@ -24,6 +26,7 @@ set(EXECUTABLE_NAME ${APP_NAME}-mobile)
 list(APPEND CC_PROJ_SOURCES
     ${CC_PROJECT_DIR}/KtPlatform.h
     ${CC_PROJECT_DIR}/KtPlatform.mm
+    ${CC_PROJECT_DIR}/KtSwift.swift
 )
 # Privacy manifest and the localized home-screen name / tracking prompt
 # (Localization/*.lproj/InfoPlist.strings, written by tools/native-app-names.mjs).
@@ -52,6 +55,7 @@ set_target_properties(${EXECUTABLE_NAME} PROPERTIES
     XCODE_ATTRIBUTE_LIBRARY_SEARCH_PATHS "$(inherited) $(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME) $(TOOLCHAIN_DIR)/usr/lib/swift-5.0/$(PLATFORM_NAME) $(SDKROOT)/usr/lib/swift"
     XCODE_ATTRIBUTE_LD_RUNPATH_SEARCH_PATHS "$(inherited) /usr/lib/swift @executable_path/Frameworks"
     XCODE_ATTRIBUTE_ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES "NO"
+    XCODE_ATTRIBUTE_SWIFT_VERSION "5.0"
     XCODE_ATTRIBUTE_DEVELOPMENT_TEAM "3X9H5TXF29"
     XCODE_ATTRIBUTE_CODE_SIGN_STYLE "Manual"
     XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY[variant=Release] "Apple Distribution"
