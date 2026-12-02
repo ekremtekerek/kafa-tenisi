@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import type { BoardPeriod, CardMsg, MatchMode, Pings, PlayerCard, Region, RoomKind, ServerMsg } from '../../client/assets/scripts/net/protocol';
-import type { Ranking } from './ranking';
+import { type Ranking, offensiveName } from './ranking';
 import { signTicket } from './ticket';
 import { fakeCard, fakeCountry, nickname, rng } from '../../client/assets/scripts/net/fakes';
 
@@ -47,6 +47,8 @@ export interface LobbyPlayer {
   match: CentralMatch | null;
   /** Transfer-code attempts on this connection. */
   redeemTries?: number;
+  /** Reports sent on this connection (capped). */
+  reports?: number;
 }
 
 export interface CentralMatch {
@@ -708,6 +710,13 @@ export function createLobby(opts: LobbyOptions) {
         p.send(r.ok ? { t: 'nameResult', ok: true, name: r.name } : { t: 'nameResult', ok: false, name: r.name, reason: r.reason, suggestions: r.suggestions });
         break;
       }
+      case 'report': {
+        // Signed-in players only, a handful per connection (no flooding the admin list).
+        p.reports = (p.reports ?? 0) + 1;
+        if (!p.id || p.reports > 10 || typeof msg.name !== 'string') break;
+        ranking.report(p.id, msg.name, typeof msg.reason === 'string' ? msg.reason : 'other');
+        break;
+      }
       case 'redeem': {
         // A few tries per connection: codes cannot be guessed by brute force.
         p.redeemTries = (p.redeemTries ?? 0) + 1;
@@ -753,7 +762,9 @@ export function createLobby(opts: LobbyOptions) {
 /** Never trust client text: trim, strip control characters, cap length. */
 export function sanitizeCard(m: CardMsg): PlayerCard {
   const raw = typeof m.name === 'string' ? m.name : '';
-  const name = [...raw.replace(/[\p{Cc}\p{Cf}]/gu, '').trim()].slice(0, 16).join('') || 'Player';
+  const clean = [...raw.replace(/[\p{Cc}\p{Cf}]/gu, '').trim()].slice(0, 16).join('');
+  // Opponents see this name: an offensive one never goes out (App Store rule 1.2).
+  const name = clean && !offensiveName(clean) ? clean : 'Player';
   const trophies = Number.isFinite(m.trophies) ? Math.max(0, Math.min(1_000_000, Math.floor(m.trophies as number))) : 0;
   const look = Number.isInteger(m.look) ? Math.max(0, Math.min(255, m.look as number)) : 0;
   const lvl = Number.isInteger(m.lvl) ? Math.max(1, Math.min(10, m.lvl as number)) : 1;

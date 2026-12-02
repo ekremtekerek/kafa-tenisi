@@ -200,6 +200,9 @@
   "offer.error": "購買未完成",
   "offer.owned": "已擁有",
   "offer.loading": "載入中…",
+  "offer.restore": "恢復購買",
+  "offer.restored": "已恢復購買",
+  "offer.nothingToRestore": "沒有可恢復的購買",
   "noads.1": "永久移除比賽間廣告",
   "noads.2": "獎勵影片仍可自願觀看",
   "noads.3": "一次性購買",
@@ -386,5 +389,14 @@
   "odds.perCard": "每張卡（共{n}張）",
   "odds.guarantee": "至少1張{r}保底",
   "odds.legendary": "至少1張傳說：{p}",
-  "odds.note": "若沒有卡達到保底，最低的一張將被升級。點擊關閉。"
+  "odds.note": "若沒有卡達到保底，最低的一張將被升級。點擊關閉。",
+  "mod.title": "玩家",
+  "mod.info": "檢舉不當暱稱或封鎖該玩家。",
+  "mod.report": "檢舉暱稱",
+  "mod.block": "封鎖",
+  "mod.unblock": "解除封鎖",
+  "mod.reported": "謝謝！我們的團隊會審核此暱稱。",
+  "mod.blocked": "已封鎖：隱藏其暱稱和訊息。",
+  "mod.unblocked": "已解除封鎖。",
+  "mod.blockedPlayer": "已封鎖的玩家"
 }

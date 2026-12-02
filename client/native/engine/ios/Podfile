@@ -1,0 +1,22 @@
+# CocoaPods for the Cocos-generated Xcode project (client/build/ios/proj).
+# CI copies this file next to the .xcodeproj and runs `pod install`.
+platform :ios, '14.0'
+use_frameworks! :linkage => :static
+
+proj = Dir.glob('*.xcodeproj').reject { |p| p.start_with?('Pods') }.first
+raise 'no Xcode project next to the Podfile' unless proj
+project proj
+app = File.basename(proj, '.xcodeproj')
+
+target "#{app}-mobile" do
+  # AdMob + Google's consent (UMP) SDK, which comes with it.
+  pod 'Google-Mobile-Ads-SDK', '~> 12.0'
+end
+
+post_install do |installer|
+  installer.pods_project.targets.each do |t|
+    t.build_configurations.each do |c|
+      c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '14.0'
+    end
+  end
+end

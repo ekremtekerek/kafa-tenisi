@@ -200,6 +200,9 @@
   "offer.error": "Achat impossible",
   "offer.owned": "Acquis",
   "offer.loading": "Chargement…",
+  "offer.restore": "Restaurer les achats",
+  "offer.restored": "Achats restaurés",
+  "offer.nothingToRestore": "Aucun achat à restaurer",
   "noads.1": "Plus de pubs entre les matchs, pour toujours",
   "noads.2": "Les vidéos à récompense restent facultatives",
   "noads.3": "Achat unique",
@@ -386,5 +389,14 @@
   "odds.perCard": "Par carte ({n} cartes)",
   "odds.guarantee": "Au moins 1 {r} garantie",
   "odds.legendary": "Au moins 1 Légendaire : {p}",
-  "odds.note": "Si aucune carte n’atteint la garantie, la plus faible est améliorée. Touche pour fermer."
+  "odds.note": "Si aucune carte n’atteint la garantie, la plus faible est améliorée. Touche pour fermer.",
+  "mod.title": "Joueur",
+  "mod.info": "Signale un pseudo offensant ou bloque ce joueur.",
+  "mod.report": "Signaler le nom",
+  "mod.block": "Bloquer",
+  "mod.unblock": "Débloquer",
+  "mod.reported": "Merci ! Notre équipe va examiner ce nom.",
+  "mod.blocked": "Joueur bloqué : nom et messages masqués.",
+  "mod.unblocked": "Joueur débloqué.",
+  "mod.blockedPlayer": "Joueur bloqué"
 }

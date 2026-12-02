@@ -17,6 +17,8 @@ export interface ResultInfo {
   lookB: number;
   nameA: string;
   nameB: string;
+  /** The other player's real nickname (online): enables the report / block button. */
+  reportName?: string;
   reward: Reward | null;
   /** Win-streak line, e.g. "Streak 2/5: +80" (empty = none). */
   streak?: string;
@@ -30,6 +32,8 @@ export interface ResultActions {
   play(): void;
   /** Rewarded ad; resolves true when the reward was granted. */
   watchAd(kind: 'double' | 'recover'): Promise<boolean>;
+  /** Report / block window for the other player (App Store rule 1.2). */
+  moderate?(name: string): void;
 }
 
 const PW = 860;
@@ -63,6 +67,8 @@ export class ResultScreen extends Screen {
   private shown = { coins: 0, trophies: 0, xp: 0 };
   private target = { coins: 0, trophies: 0, xp: 0 };
   private countT = 1;
+  private reportName = '';
+  private modBtn!: UiButton;
 
   constructor(parent: Node, private readonly actions: ResultActions) {
     super('Result', parent);
@@ -97,6 +103,9 @@ export class ResultScreen extends Screen {
       n.node.setPosition(side * 290, 0);
       this.names.push(n);
     }
+
+    this.modBtn = textButton(this.group, this.panel, '⚑', 64, 56, Tones.slate, () => this.reportName && this.actions.moderate?.(this.reportName));
+    this.modBtn.node.setPosition(PW / 2 - 56, PH / 2 - 56);
 
     const row = (iconName: IconName, y: number, color: typeof Kit.coin): Row => {
       const node = makeNode('Row_' + iconName, this.panel, 300, 60);
@@ -170,6 +179,8 @@ export class ResultScreen extends Screen {
     });
     this.names[0].string = r.nameA;
     this.names[1].string = r.nameB;
+    this.reportName = r.reportName ?? '';
+    setShown(this.modBtn.node, !!this.reportName && !!this.actions.moderate);
 
     const rw = r.reward;
     // Visible rows stack without gaps (no trophies offline).

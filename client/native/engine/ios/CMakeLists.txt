@@ -15,6 +15,35 @@ set(CC_ALL_SOURCES)
 include(${CC_PROJECT_DIR}/../common/CMakeLists.txt)
 set(EXECUTABLE_NAME ${APP_NAME}-mobile)
 
+# --- Kafa Tenisi additions --------------------------------------------------
+# Native bridge (ads, StoreKit, review, share, room links): KtPlatform.mm.
+list(APPEND CC_PROJ_SOURCES
+    ${CC_PROJECT_DIR}/KtPlatform.h
+    ${CC_PROJECT_DIR}/KtPlatform.mm
+)
+# Privacy manifest and the localized home-screen name / tracking prompt
+# (Localization/*.lproj/InfoPlist.strings, written by tools/native-app-names.mjs).
+file(GLOB KT_LPROJ_DIRS LIST_DIRECTORIES true ${CC_PROJECT_DIR}/Localization/*.lproj)
+list(APPEND CC_UI_RESOURCES
+    ${CC_PROJECT_DIR}/PrivacyInfo.xcprivacy
+    ${KT_LPROJ_DIRS}
+)
+# ---------------------------------------------------------------------------
+
 cc_ios_before_target(${EXECUTABLE_NAME})
 add_executable(${EXECUTABLE_NAME} ${CC_ALL_SOURCES})
 cc_ios_after_target(${EXECUTABLE_NAME})
+
+# iPhone only (landscape game; iPads run it in iPhone mode), iOS 14+ (App Tracking
+# Transparency, review sheet in a scene; Google Mobile Ads needs 13+).
+set_target_properties(${EXECUTABLE_NAME} PROPERTIES
+    XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1"
+    XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "14.0"
+    XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.kafatenisi.app"
+    XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES
+)
+target_link_libraries(${EXECUTABLE_NAME}
+    "-framework StoreKit"
+    "-framework AppTrackingTransparency"
+    "-weak_framework AdSupport"
+)

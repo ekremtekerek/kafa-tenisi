@@ -200,6 +200,9 @@
   "offer.error": "Nie udało się dokończyć zakupu",
   "offer.owned": "Kupione",
   "offer.loading": "Ładowanie…",
+  "offer.restore": "Przywróć zakupy",
+  "offer.restored": "Zakupy przywrócone",
+  "offer.nothingToRestore": "Brak zakupów do przywrócenia",
   "noads.1": "Koniec reklam między meczami, na zawsze",
   "noads.2": "Filmy z nagrodą pozostają opcjonalne",
   "noads.3": "Jednorazowy zakup",
@@ -386,5 +389,14 @@
   "odds.perCard": "Na kartę ({n} kart)",
   "odds.guarantee": "Co najmniej 1 {r} gwarantowana",
   "odds.legendary": "Co najmniej 1 Legendarna: {p}",
-  "odds.note": "Jeśli żadna karta nie osiągnie gwarancji, najsłabsza zostanie ulepszona. Dotknij, aby zamknąć."
+  "odds.note": "Jeśli żadna karta nie osiągnie gwarancji, najsłabsza zostanie ulepszona. Dotknij, aby zamknąć.",
+  "mod.title": "Gracz",
+  "mod.info": "Zgłoś obraźliwy nick lub zablokuj tego gracza.",
+  "mod.report": "Zgłoś nick",
+  "mod.block": "Zablokuj",
+  "mod.unblock": "Odblokuj",
+  "mod.reported": "Dzięki! Nasz zespół sprawdzi ten nick.",
+  "mod.blocked": "Gracz zablokowany: nick i wiadomości ukryte.",
+  "mod.unblocked": "Gracz odblokowany.",
+  "mod.blockedPlayer": "Zablokowany gracz"
 }

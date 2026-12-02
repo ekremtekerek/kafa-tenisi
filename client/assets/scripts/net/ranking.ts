@@ -97,6 +97,11 @@ export class RankingClient {
     });
   }
 
+  /** Reports another player's nickname to the moderators (fire and forget). */
+  report(name: string, reason: 'name' | 'cheat' | 'other'): void {
+    this.net.send({ t: 'report', name, reason });
+  }
+
   /** Claims a nickname: ok, or "taken"/"invalid" with a few free names like it. */
   setName(name: string): Promise<NameResult> {
     return new Promise((resolve) => {

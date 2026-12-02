@@ -200,6 +200,9 @@
   "offer.error": "Satın alma tamamlanamadı",
   "offer.owned": "Sahipsin",
   "offer.loading": "Yükleniyor…",
+  "offer.restore": "Satın alımları geri yükle",
+  "offer.restored": "Satın alımlar geri yüklendi",
+  "offer.nothingToRestore": "Geri yüklenecek satın alım yok",
   "noads.1": "Maç arası reklamlar kalıcı olarak kalkar",
   "noads.2": "Ödüllü videolar isteğe bağlı kalır",
   "noads.3": "Tek seferlik satın alma",
@@ -386,5 +389,14 @@
   "odds.perCard": "Kart başına ({n} kart)",
   "odds.guarantee": "En az 1 {r} garanti",
   "odds.legendary": "En az 1 Efsanevi: {p}",
-  "odds.note": "Garanti yoksa paketteki en düşük kart yükseltilir. Kapatmak için dokun."
+  "odds.note": "Garanti yoksa paketteki en düşük kart yükseltilir. Kapatmak için dokun.",
+  "mod.title": "Oyuncu",
+  "mod.info": "Uygunsuz bir rumuzu şikâyet et ya da bu oyuncuyu engelle.",
+  "mod.report": "Rumuzu şikâyet et",
+  "mod.block": "Engelle",
+  "mod.unblock": "Engeli kaldır",
+  "mod.reported": "Teşekkürler! Ekibimiz bu rumuzu inceleyecek.",
+  "mod.blocked": "Oyuncu engellendi: adı ve mesajları gizlenir.",
+  "mod.unblocked": "Engel kaldırıldı.",
+  "mod.blockedPlayer": "Engellenen oyuncu"
 }

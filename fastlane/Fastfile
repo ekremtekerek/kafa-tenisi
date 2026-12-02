@@ -1,0 +1,91 @@
+# Kafa Tenisi -- iOS signing, archive and TestFlight upload (CI only).
+#
+# Same approach as FOLDERA / Mirera (see their Fastfile for the full story):
+#   - MANUAL signing with the account-wide distribution certificate (IOS_CERT_P12)
+#     and an App Store profile fetched with the App Store Connect API key.
+#     Automatic signing on CI asks for a development profile and fails
+#     ("Your team has no devices").
+#   - `import_certificate` can fail silently (wrong MAC algorithm in the .p12):
+#     the keychain is checked right after the import.
+#
+# The Xcode project is the one Cocos Creator writes (client/build/ios/proj),
+# with CocoaPods installed next to it (workspace).
+
+require "base64"
+require "tmpdir"
+require "shellwords"
+
+default_platform(:ios)
+
+APP = "com.kafatenisi.app"
+TEAM = "3X9H5TXF29"
+PROJ_DIR = File.expand_path("../client/build/ios/proj", __dir__)
+
+platform :ios do
+  desc "Signed IPA to TestFlight"
+  lane :release do
+    key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_content: ENV.fetch("ASC_KEY_P8"),
+    )
+
+    setup_ci
+    kc = ENV["MATCH_KEYCHAIN_NAME"] || "fastlane_tmp_keychain"
+    kc_path = File.expand_path("~/Library/Keychains/#{kc}-db")
+    kc_path = File.expand_path("~/Library/Keychains/#{kc}") unless File.exist?(kc_path)
+
+    p12 = File.join(Dir.tmpdir, "kt-dist.p12")
+    File.binwrite(p12, Base64.decode64(ENV.fetch("IOS_CERT_P12")))
+    import_certificate(
+      certificate_path: p12,
+      certificate_password: ENV.fetch("IOS_CERT_PASSWORD"),
+      keychain_path: kc_path,
+      keychain_password: ENV["MATCH_KEYCHAIN_PASSWORD"] || "",
+    )
+    File.delete(p12)
+    ids = sh("security find-identity -v -p codesigning #{kc_path.shellescape} || true", log: false)
+    UI.user_error!("certificate not imported (no signing identity):\n#{ids}") unless ids.include?("Apple Distribution")
+
+    sigh(api_key: key, app_identifier: APP, force: true)
+    profile = lane_context[SharedValues::SIGH_NAME]
+
+    ws = Dir.glob(File.join(PROJ_DIR, "*.xcworkspace")).first
+    proj = Dir.glob(File.join(PROJ_DIR, "*.xcodeproj")).reject { |p| File.basename(p).start_with?("Pods") }.first
+    UI.user_error!("no Xcode project in #{PROJ_DIR}") unless proj
+    scheme = "#{File.basename(proj, '.xcodeproj')}-mobile"
+
+    # Version from the workflow (CFBundleVersion must grow on every upload).
+    build_number = ENV.fetch("BUILD_NUMBER", "1")
+    version = ENV.fetch("APP_VERSION", "1.0.0")
+
+    # Manual signing on the game target only: forcing a profile on every target
+    # (xcargs) would also hit the CocoaPods targets, which cannot take one.
+    update_code_signing_settings(
+      path: proj,
+      targets: [scheme],
+      use_automatic_signing: false,
+      team_id: TEAM,
+      code_sign_identity: "Apple Distribution",
+      profile_name: profile,
+      bundle_identifier: APP,
+    )
+
+    build_app(
+      **(ws ? { workspace: ws } : { project: proj }),
+      scheme: scheme,
+      configuration: "Release",
+      export_method: "app-store",
+      output_directory: File.expand_path("../build/ipa", __dir__),
+      clean: false,
+      xcargs: "CURRENT_PROJECT_VERSION=#{build_number} MARKETING_VERSION=#{version}",
+      export_options: {
+        signingStyle: "manual",
+        teamID: TEAM,
+        provisioningProfiles: { APP => profile },
+      },
+    )
+
+    upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true)
+  end
+end

@@ -32,6 +32,7 @@
 #include "platform/ios/IOSPlatform.h"
 #import "platform/ios/AppDelegateBridge.h"
 #import "service/SDKWrapper.h"
+#import "KtPlatform.h"
 
 @implementation AppDelegate
 @synthesize window;
@@ -57,7 +58,14 @@
 
     [self.window makeKeyAndVisible];
     [appDelegateBridge application:application didFinishLaunchingWithOptions:launchOptions];
+    // Started from an invite link (kafatenisi://room/1234): the game picks it up once it listens.
+    NSURL *link = launchOptions[UIApplicationLaunchOptionsURLKey];
+    if (link) [KtPlatform handleURL:link];
     return YES;
+}
+
+- (BOOL)application:(UIApplication *)app openURL:(NSURL *)url options:(NSDictionary<UIApplicationOpenURLOptionsKey, id> *)options {
+    return [KtPlatform handleURL:url];
 }
 
 - (void)applicationWillResignActive:(UIApplication *)application {

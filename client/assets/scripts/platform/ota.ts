@@ -40,7 +40,8 @@ let manager: native.AssetsManager | null = null;
  */
 export function runOta(onProgress: (p: number) => void): Promise<boolean> {
   const b = boot();
-  if (!sys.isNative || !b || !native.AssetsManager || manager) return Promise.resolve(false);
+  // Never on iOS: App Store rules (2.5.2) forbid downloading code; iOS updates go through the store.
+  if (!sys.isNative || sys.os === sys.OS.IOS || !b || !native.AssetsManager || manager) return Promise.resolve(false);
   return new Promise((resolve) => {
     let settled = false;
     const am = new native.AssetsManager('project.manifest', b.root);

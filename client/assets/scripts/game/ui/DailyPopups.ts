@@ -54,6 +54,8 @@ export interface PopupHost {
   /** Store: localised price ('' while unknown) and purchase. */
   price(id: ProductId): string;
   buy(id: ProductId): Promise<BuyResult>;
+  /** Restore purchases (the kept product); resolves when the store is done. */
+  restore(): Promise<void>;
 }
 
 /**

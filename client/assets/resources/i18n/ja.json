@@ -200,6 +200,9 @@
   "offer.error": "購入できませんでした",
   "offer.owned": "購入済み",
   "offer.loading": "読み込み中…",
+  "offer.restore": "購入を復元",
+  "offer.restored": "購入を復元しました",
+  "offer.nothingToRestore": "復元できる購入はありません",
   "noads.1": "試合間の広告がずっと消える",
   "noads.2": "リワード動画は任意のまま",
   "noads.3": "買い切り",
@@ -386,5 +389,14 @@
   "odds.perCard": "カード1枚ごと（{n}枚）",
   "odds.guarantee": "{r}以上1枚確定",
   "odds.legendary": "レジェンド1枚以上: {p}",
-  "odds.note": "確定枠に届かない場合、最も低いカードが格上げされます。タップで閉じる。"
+  "odds.note": "確定枠に届かない場合、最も低いカードが格上げされます。タップで閉じる。",
+  "mod.title": "プレイヤー",
+  "mod.info": "不適切な名前を報告するか、このプレイヤーをブロックします。",
+  "mod.report": "名前を報告",
+  "mod.block": "ブロック",
+  "mod.unblock": "ブロック解除",
+  "mod.reported": "ありがとうございます。チームがこの名前を確認します。",
+  "mod.blocked": "ブロックしました：名前とメッセージは非表示になります。",
+  "mod.unblocked": "ブロックを解除しました。",
+  "mod.blockedPlayer": "ブロック中のプレイヤー"
 }

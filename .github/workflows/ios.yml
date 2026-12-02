@@ -22,6 +22,9 @@ on:
       build_number:
         description: "CFBundleVersion (must grow on every upload)"
         default: "1"
+      version:
+        description: "CFBundleShortVersionString"
+        default: "1.0.0"
 
 env:
   CREATOR_VERSION: "3.8.8"
@@ -80,6 +83,23 @@ jobs:
           test -d client/build/ios/proj || { echo "no Xcode project"; ls -R client/build/ios | head -50; exit 1; }
           ls client/build/ios/proj
 
+      # A wrong AdMob id is a silent failure (ads never come); a test id in a
+      # store build would earn nothing.
+      - name: AdMob id check
+        run: |
+          set -euo pipefail
+          PLIST=client/native/engine/ios/Info.plist
+          grep -q "ca-app-pub-6484682017091395~8327715913" "$PLIST" || { echo "iOS AdMob app id missing"; exit 1; }
+          grep -q "3940256099942544" "$PLIST" && { echo "test AdMob id in Info.plist"; exit 1; } || true
+
+      # App Store rejects an icon with an alpha channel.
+      - name: Icon check
+        run: |
+          set -euo pipefail
+          ICON=client/native/engine/ios/Images.xcassets/AppIcon.appiconset/1024.png
+          T=$(python3 -c "import sys;print(open(sys.argv[1],'rb').read()[25])" "$ICON")
+          test "$T" = "2" || { echo "icon has alpha (color type $T)"; exit 1; }
+
       - name: CocoaPods
         run: |
           set -euo pipefail
@@ -98,7 +118,7 @@ jobs:
           SCHEME=$(xcodebuild -list $SRC 2>/dev/null | awk '/Schemes:/{f=1;next} f&&NF{print $1}' | grep -- '-mobile' | head -1)
           echo "scheme: $SCHEME"
           xcodebuild $SRC -scheme "$SCHEME" -configuration Release -destination 'generic/platform=iOS' \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | xcpretty || exit ${PIPESTATUS[0]}
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=1 MARKETING_VERSION=1.0.0 build | xcpretty || exit ${PIPESTATUS[0]}
 
       - name: fastlane
         if: ${{ inputs.upload }}
@@ -113,6 +133,7 @@ jobs:
           IOS_CERT_P12: ${{ secrets.IOS_CERT_P12 }}
           IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
           BUILD_NUMBER: ${{ inputs.build_number }}
+          APP_VERSION: ${{ inputs.version }}
         run: fastlane ios release
 
       - name: Keep the ipa

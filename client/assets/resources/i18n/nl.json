@@ -200,6 +200,9 @@
   "offer.error": "Aankoop niet gelukt",
   "offer.owned": "Gekocht",
   "offer.loading": "Laden…",
+  "offer.restore": "Aankopen herstellen",
+  "offer.restored": "Aankopen hersteld",
+  "offer.nothingToRestore": "Geen aankopen om te herstellen",
   "noads.1": "Nooit meer advertenties tussen wedstrijden",
   "noads.2": "Beloningsvideo’s blijven vrijwillig",
   "noads.3": "Eenmalige aankoop",
@@ -386,5 +389,14 @@
   "odds.perCard": "Per kaart ({n} kaarten)",
   "odds.guarantee": "Minstens 1 {r} gegarandeerd",
   "odds.legendary": "Minstens 1 Legendarisch: {p}",
-  "odds.note": "Haalt geen kaart de garantie, dan wordt de laagste verbeterd. Tik om te sluiten."
+  "odds.note": "Haalt geen kaart de garantie, dan wordt de laagste verbeterd. Tik om te sluiten.",
+  "mod.title": "Speler",
+  "mod.info": "Meld een beledigende naam of blokkeer deze speler.",
+  "mod.report": "Naam melden",
+  "mod.block": "Blokkeren",
+  "mod.unblock": "Deblokkeren",
+  "mod.reported": "Bedankt! Ons team bekijkt deze naam.",
+  "mod.blocked": "Speler geblokkeerd: naam en berichten verborgen.",
+  "mod.unblocked": "Speler gedeblokkeerd.",
+  "mod.blockedPlayer": "Geblokkeerde speler"
 }

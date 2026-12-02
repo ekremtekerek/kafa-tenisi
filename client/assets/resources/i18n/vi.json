@@ -200,6 +200,9 @@
   "offer.error": "Không thể hoàn tất giao dịch",
   "offer.owned": "Đã sở hữu",
   "offer.loading": "Đang tải…",
+  "offer.restore": "Khôi phục giao dịch mua",
+  "offer.restored": "Đã khôi phục giao dịch mua",
+  "offer.nothingToRestore": "Không có giao dịch mua nào để khôi phục",
   "noads.1": "Không còn quảng cáo giữa các trận",
   "noads.2": "Video thưởng vẫn tùy chọn",
   "noads.3": "Mua một lần",
@@ -386,5 +389,14 @@
   "odds.perCard": "Mỗi thẻ ({n} thẻ)",
   "odds.guarantee": "Đảm bảo ít nhất 1 {r}",
   "odds.legendary": "Ít nhất 1 Huyền thoại: {p}",
-  "odds.note": "Nếu không thẻ nào đạt mức đảm bảo, thẻ thấp nhất sẽ được nâng cấp. Chạm để đóng."
+  "odds.note": "Nếu không thẻ nào đạt mức đảm bảo, thẻ thấp nhất sẽ được nâng cấp. Chạm để đóng.",
+  "mod.title": "Người chơi",
+  "mod.info": "Báo cáo biệt danh xúc phạm hoặc chặn người chơi này.",
+  "mod.report": "Báo cáo tên",
+  "mod.block": "Chặn",
+  "mod.unblock": "Bỏ chặn",
+  "mod.reported": "Cảm ơn! Đội ngũ sẽ xem xét tên này.",
+  "mod.blocked": "Đã chặn: tên và tin nhắn bị ẩn.",
+  "mod.unblocked": "Đã bỏ chặn.",
+  "mod.blockedPlayer": "Người chơi bị chặn"
 }

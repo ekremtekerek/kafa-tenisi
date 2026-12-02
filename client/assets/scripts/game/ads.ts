@@ -3,7 +3,7 @@ import { t } from '../i18n/i18n';
 import { hex, makeGraphics, makeNode, setShown } from './draw';
 import { Kit, caption } from './ui/kit';
 import { ADMOB } from '../platform/adsConfig';
-import { call, callBool, isAndroid, on, once } from '../platform/native';
+import { call, callBool, isMobileNative, on, once } from '../platform/native';
 
 /**
  * Rewarded ads behind one interface. Every "watch an ad for X" button calls
@@ -178,7 +178,7 @@ export class Ads implements RewardedAds {
 
   constructor(parent: Node) {
     this.test = new TestAds(parent);
-    this.admob = isAndroid() ? new AdMobAds() : null;
+    this.admob = isMobileNative() ? new AdMobAds() : null;
   }
 
   available(): boolean {

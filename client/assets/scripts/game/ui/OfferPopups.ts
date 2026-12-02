@@ -2,6 +2,7 @@ import { Label, Node } from 'cc';
 import { t } from '../../i18n/i18n';
 import type { ProductId } from '../../platform/store';
 import { PRODUCTS } from '../../platform/store';
+import { isIOS } from '../../platform/native';
 import { type IconName, hex, icon, makeNode, setShown } from '../draw';
 import { clubActive } from '../profile';
 import { Popup, type PopupHost } from './DailyPopups';
@@ -66,8 +67,23 @@ abstract class OfferPopup extends Popup {
 }
 
 export class NoAdsPopup extends OfferPopup {
+  private readonly restoreBtn: UiButton;
+
   constructor(parent: Node, store: StoreHost) {
     super('NoAds', parent, t('lobby.noAds'), store, PRODUCTS.noads, 'noads', [t('noads.1'), t('noads.2'), t('noads.3')]);
+    // Bought it on another device or reinstalled: the store gives it back (no charge).
+    this.restoreBtn = textButton(this.group, this.body, t('offer.restore'), 300, 64, Tones.slate, () => void this.restorePurchases());
+    this.restoreBtn.node.setPosition(-300, -200);
+    // Play restores by itself at every start; the App Store wants a button (rule 3.1.1).
+    setShown(this.restoreBtn.node, isIOS());
+  }
+
+  private async restorePurchases(): Promise<void> {
+    this.restoreBtn.enabled = false;
+    await this.host.restore();
+    this.restoreBtn.enabled = true;
+    this.say(this.owned() ? t('offer.restored') : t('offer.nothingToRestore'));
+    this.refresh();
   }
   protected owned(): boolean {
     return !!this.host.profile().noAds;

@@ -5,6 +5,8 @@ import type { Ranking } from './ranking';
 /**
  * The owner's player list, outside the game: GET /admin (page) and
  * GET /admin/players (JSON, needs "Authorization: Bearer <ADMIN_TOKEN>").
+ * Reported nicknames come with it; POST /admin/reports {name, action: 'reset' |
+ * 'dismiss'} renames the players holding a reported name or closes its reports.
  * Off (404) when no ADMIN_TOKEN is set. Resident bots are left out.
  */
 
@@ -33,12 +35,14 @@ export function createAdmin(token: string | undefined, ranking: Ranking | null, 
   /** True when the request was an admin one (handled). */
   return function handle(req: IncomingMessage, res: ServerResponse): boolean {
     const url = req.url ?? '';
-    if (req.method !== 'GET' || !(url === '/admin' || url === '/admin/' || url === '/admin/players')) return false;
+    const isPage = req.method === 'GET' && (url === '/admin' || url === '/admin/' || url === '/admin/players');
+    const isAction = req.method === 'POST' && url === '/admin/reports';
+    if (!isPage && !isAction) return false;
     if (!want || !ranking) {
       res.writeHead(404).end();
       return true;
     }
-    if (url !== '/admin/players') {
+    if (isPage && url !== '/admin/players') {
       res.writeHead(200, {
         ...NO_STORE,
         'content-type': 'text/html; charset=utf-8',
@@ -51,7 +55,24 @@ export function createAdmin(token: string | undefined, ranking: Ranking | null, 
       res.writeHead(a === 'locked' ? 429 : 401, NO_STORE).end();
       return true;
     }
-    res.writeHead(200, { ...NO_STORE, 'content-type': 'application/json' }).end(JSON.stringify({ now: clock(), live: live(), ...ranking.adminPlayers() }));
+    if (isAction) {
+      let body = '';
+      req.on('data', (c: Buffer) => {
+        if (body.length < 2000) body += c.toString('utf8');
+      });
+      req.on('end', () => {
+        try {
+          const m = JSON.parse(body) as { name?: unknown; action?: unknown };
+          if (typeof m.name !== 'string' || !m.name) throw new Error('name');
+          const renamed = m.action === 'reset' ? ranking.resetName(m.name) : (ranking.dismissReports(m.name), 0);
+          res.writeHead(200, { ...NO_STORE, 'content-type': 'application/json' }).end(JSON.stringify({ ok: true, renamed }));
+        } catch {
+          res.writeHead(400, NO_STORE).end();
+        }
+      });
+      return true;
+    }
+    res.writeHead(200, { ...NO_STORE, 'content-type': 'application/json' }).end(JSON.stringify({ now: clock(), live: live(), ...ranking.adminPlayers(), reports: ranking.openReports() }));
     return true;
   };
 }
@@ -114,6 +135,20 @@ async function load() {
   timer = setInterval(load, 60000);
 }
 
+function reportsHtml(list, now) {
+  if (!list.length) return '<p class="mute">Şikâyet edilen rumuz yok.</p>';
+  return '<h2>Şikâyet edilen rumuzlar</h2><div class="wrap" style="margin-bottom:20px"><table><thead><tr><th>Rumuz</th><th class="n">Şikâyet</th><th>Sebep</th><th>Son</th><th></th></tr></thead><tbody>' +
+    list.map((r) => '<tr><td>' + esc(r.name) + '</td><td class="n">' + r.count + '</td><td>' + esc(r.reasons) + '</td><td>' + ago(r.last, now) + '</td>' +
+      '<td><button data-act="reset" data-name="' + esc(r.name) + '">Adı sıfırla</button> <button class="ghost" data-act="dismiss" data-name="' + esc(r.name) + '">Sorun yok</button></td></tr>').join('') +
+    '</tbody></table></div>';
+}
+
+async function act(name, action) {
+  const tok = localStorage.getItem(KEY);
+  await fetch('/admin/reports', { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: JSON.stringify({ name, action }) });
+  load();
+}
+
 function render(d) {
   const now = d.now, s = d.summary;
   const list = rows.filter((p) => !q || p.name.toLowerCase().includes(q) || p.cc.includes(q))
@@ -125,6 +160,7 @@ function render(d) {
       [d.live.connected ?? 0, 'Şu an bağlı'], [d.live.matches ?? 0, 'Süren maç'], [s.total, 'Kayıtlı oyuncu'],
       [s.day, 'Son 24 saatte'], [s.week, 'Son 7 günde'], [s.named, 'Rumuz seçmiş'], [s.saves, 'Bulut yedeği olan'],
     ].map(([v, k]) => '<div class="stat"><div class="v">' + v + '</div><div class="k">' + k + '</div></div>').join('') + '</div>' +
+    reportsHtml(d.reports || [], now) +
     '<div class="bar"><input id="q" placeholder="Rumuz veya ülke kodu ara" value="' + esc(q) + '"><button class="ghost" id="r">Yenile</button><button class="ghost" id="out">Çıkış</button><span class="mute">' + list.length + ' oyuncu</span></div>' +
     '<div class="wrap"><table><thead><tr>' + cols.map(([k, l]) => '<th data-k="' + k + '" class="' + (['trophies','wins','games'].includes(k) ? 'n' : '') + (k === sort ? ' on' : '') + '">' + l + (k === sort ? (dir < 0 ? ' ↓' : ' ↑') : '') + '</th>').join('') + '</tr></thead><tbody>' +
     (list.length ? list.map((p) => '<tr><td><span class="dot' + (now - p.seen < 600000 ? ' on' : '') + '"></span>' + esc(p.name) + (p.named ? '' : '<span class="tag">otomatik ad</span>') + '</td>' +
@@ -134,6 +170,7 @@ function render(d) {
   const qi = app.querySelector('#q');
   qi.oninput = () => { q = qi.value.trim().toLowerCase(); render(d); const n = app.querySelector('#q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
   app.querySelector('#r').onclick = load;
+  app.querySelectorAll('button[data-act]').forEach((b) => (b.onclick = () => act(b.dataset.name, b.dataset.act)));
   app.querySelector('#out').onclick = () => { localStorage.removeItem(KEY); login(); };
   app.querySelectorAll('th').forEach((th) => (th.onclick = () => { const k = th.dataset.k; dir = k === sort ? -dir : (k === 'name' || k === 'cc' ? 1 : -1); sort = k; render(d); }));
 }

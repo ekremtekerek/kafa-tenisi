@@ -200,6 +200,9 @@
   "offer.error": "Pembelian gagal",
   "offer.owned": "Dimiliki",
   "offer.loading": "Memuat…",
+  "offer.restore": "Pulihkan pembelian",
+  "offer.restored": "Pembelian dipulihkan",
+  "offer.nothingToRestore": "Tidak ada pembelian untuk dipulihkan",
   "noads.1": "Tanpa iklan di antara pertandingan, selamanya",
   "noads.2": "Video berhadiah tetap opsional",
   "noads.3": "Pembelian sekali",
@@ -386,5 +389,14 @@
   "odds.perCard": "Per kartu ({n} kartu)",
   "odds.guarantee": "Minimal 1 {r} dijamin",
   "odds.legendary": "Minimal 1 Legendaris: {p}",
-  "odds.note": "Jika tidak ada kartu yang mencapai jaminan, kartu terendah ditingkatkan. Ketuk untuk menutup."
+  "odds.note": "Jika tidak ada kartu yang mencapai jaminan, kartu terendah ditingkatkan. Ketuk untuk menutup.",
+  "mod.title": "Pemain",
+  "mod.info": "Laporkan nama yang menyinggung atau blokir pemain ini.",
+  "mod.report": "Laporkan nama",
+  "mod.block": "Blokir",
+  "mod.unblock": "Buka blokir",
+  "mod.reported": "Terima kasih! Tim kami akan meninjau nama ini.",
+  "mod.blocked": "Pemain diblokir: nama dan pesan disembunyikan.",
+  "mod.unblocked": "Blokir dibuka.",
+  "mod.blockedPlayer": "Pemain diblokir"
 }

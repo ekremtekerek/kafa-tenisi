@@ -46,6 +46,29 @@ export const NAME_MIN = 3;
 export const NAME_MAX = 16;
 const NAME_RE = /^[\p{L}\p{M}\p{N}_.]+$/u;
 const RESERVED = ['admin', 'moderator', 'kafatenisi', 'headtennis', 'support', 'destek'];
+/**
+ * Offensive words refused anywhere in a nickname (App Store rule 1.2: filter
+ * objectionable user content). Compared on nameKey() with separators removed,
+ * so "f.u_c.k" is caught too. Roots, not every inflection; reports and the
+ * admin rename cover what slips through.
+ */
+const BLOCKED = [
+  // en
+  'fuck', 'shit', 'bitch', 'cunt', 'dick', 'pussy', 'whore', 'slut', 'nigg', 'fagg', 'nazi', 'hitler', 'porn', 'penis', 'vagina', 'asshole', 'bastard', 'retard', 'rapist',
+  // tr
+  // (no short roots like "sik", "got", "amin": they hit real names such as Musik, Gotham, Amin)
+  'amk', 'aminak', 'amcik', 'orospu', 'oruspu', 'piç', 'sikiş', 'sikis', 'siktir', 'sikerim', 'yarrak', 'yarak', 'ibne', 'kahpe', 'pezevenk', 'gavat', 'kaltak', 'sürtük', 'götveren',
+  // es / pt / it / fr / de
+  'puta', 'puto', 'mierda', 'pendejo', 'cabron', 'coño', 'caralho', 'porra', 'buceta', 'viado', 'cazzo', 'stronzo', 'troia', 'merde', 'salope', 'connard', 'enculé', 'scheiß', 'scheiss', 'fotze', 'hure', 'wichser',
+  // ru / uk (Cyrillic roots)
+  'хуй', 'хуе', 'пизд', 'еба', 'ёба', 'бля', 'сука', 'мудак', 'пидор', 'гандон',
+];
+const blockedKey = (name: string) => nameKey(name).replace(/[_.s]/g, '');
+/** True when the name contains a blocked word. */
+export function offensiveName(name: string): boolean {
+  const k = blockedKey(name);
+  return BLOCKED.some((w) => k.includes(blockedKey(w)));
+}
 
 /** Comparison key: "Ali", "ALİ", "alı" and "ali" are the same name. */
 export function nameKey(name: string): string {
@@ -54,7 +77,7 @@ export function nameKey(name: string): string {
 
 export function validName(name: string): boolean {
   const n = [...name].length;
-  return n >= NAME_MIN && n <= NAME_MAX && NAME_RE.test(name) && /\p{L}/u.test(name) && !RESERVED.some((r) => nameKey(name).includes(r));
+  return n >= NAME_MIN && n <= NAME_MAX && NAME_RE.test(name) && /\p{L}/u.test(name) && !RESERVED.some((r) => nameKey(name).includes(r)) && !offensiveName(name);
 }
 
 export type NameResult = { ok: true; name: string } | { ok: false; name: string; reason: 'taken' | 'invalid'; suggestions: string[] };
@@ -84,6 +107,7 @@ export class Ranking {
       CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS saves (id TEXT PRIMARY KEY, rev INTEGER NOT NULL, data TEXT NOT NULL, updated INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS transfers (code TEXT PRIMARY KEY, id TEXT NOT NULL UNIQUE, made INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS reports (rid INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, reporter TEXT NOT NULL, name TEXT NOT NULL, reason TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0);
     `);
     // Resident computer players: bot = the trophy level they hover around (0 = a person).
     const cols = this.db.prepare('PRAGMA table_info(players)').all() as { name: string }[];
@@ -127,6 +151,51 @@ export class Ranking {
     const r = this.db.prepare('UPDATE players SET name = ?, nkey = ?, named = 1, updated = ? WHERE id = ?').run(name, nameKey(name), this.clock(), id);
     if (Number(r.changes) !== 1) return { ok: false, name, reason: 'invalid', suggestions: [] };
     return { ok: true, name };
+  }
+
+  // ------------------------------------------------------------ reports (App Store rule 1.2)
+
+  /** A player reported a nickname. At most one open report per reporter and name. */
+  report(reporter: string, name: string, reason: string): boolean {
+    const n = name.normalize('NFKC').trim().slice(0, 40);
+    if (!n) return false;
+    const r = reason === 'name' || reason === 'cheat' || reason === 'other' ? reason : 'other';
+    const dup = this.db.prepare('SELECT 1 FROM reports WHERE reporter = ? AND name = ? AND done = 0').get(reporter, n);
+    if (dup) return true;
+    this.db.prepare('INSERT INTO reports (at, reporter, name, reason) VALUES (?, ?, ?, ?)').run(this.clock(), reporter, n, r);
+    return true;
+  }
+
+  /** Open reports, grouped by name, most reported first (admin page). */
+  openReports(): { name: string; count: number; reasons: string; last: number }[] {
+    return this.db
+      .prepare("SELECT name, COUNT(*) AS count, GROUP_CONCAT(DISTINCT reason) AS reasons, MAX(at) AS last FROM reports WHERE done = 0 GROUP BY name ORDER BY count DESC, last DESC LIMIT 200")
+      .all() as { name: string; count: number; reasons: string; last: number }[];
+  }
+
+  /**
+   * Admin action on a reported name: players holding it get a neutral generated
+   * name (they can pick a new one), and its reports are closed. Returns how many
+   * players were renamed.
+   */
+  resetName(name: string): number {
+    const key = nameKey(name.normalize('NFKC').trim());
+    const ids = this.db.prepare('SELECT id FROM players WHERE nkey = ? AND bot = 0').all(key) as { id: string }[];
+    for (const { id } of ids) {
+      let fresh = '';
+      for (let i = 0; i < 50 && !fresh; i++) {
+        const c = 'Player' + (1000 + Math.floor(Math.random() * 9000));
+        if (!this.nameTaken(c)) fresh = c;
+      }
+      this.db.prepare('UPDATE players SET name = ?, nkey = ?, named = 0, updated = ? WHERE id = ?').run(fresh, nameKey(fresh), this.clock(), id);
+    }
+    this.db.prepare('UPDATE reports SET done = 1 WHERE name = ? COLLATE NOCASE').run(name);
+    return ids.length;
+  }
+
+  /** Closes a name's reports without changing anything (the name is fine). */
+  dismissReports(name: string): void {
+    this.db.prepare('UPDATE reports SET done = 1 WHERE name = ? COLLATE NOCASE').run(name);
   }
 
   // ------------------------------------------------------------ resident bots
@@ -184,8 +253,10 @@ export class Ranking {
    * show the same token (ids are public on the boards, tokens never leave the
    * phone). Returns the player's server trophies, or null if refused.
    */
-  auth(id: string, token: string, card: PlayerCard): number | null {
+  auth(id: string, token: string, cardIn: PlayerCard): number | null {
     if (!/^[a-f0-9]{16,32}$/.test(id) || !/^[a-f0-9]{32,64}$/.test(token)) return null;
+    // The boards show this name: an offensive one is replaced (names are otherwise claimed with setName).
+    const card = offensiveName(cardIn.name) ? { ...cardIn, name: 'Player' } : cardIn;
     const row = this.db.prepare('SELECT token, trophies, name FROM players WHERE id = ?').get(id) as { token: string; trophies: number; name: string } | undefined;
     const now = this.clock();
     if (!row) {

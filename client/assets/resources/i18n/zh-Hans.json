@@ -200,6 +200,9 @@
   "offer.error": "购买未完成",
   "offer.owned": "已拥有",
   "offer.loading": "加载中…",
+  "offer.restore": "恢复购买",
+  "offer.restored": "已恢复购买",
+  "offer.nothingToRestore": "没有可恢复的购买",
   "noads.1": "永久移除比赛间广告",
   "noads.2": "奖励视频仍可自愿观看",
   "noads.3": "一次性购买",
@@ -386,5 +389,14 @@
   "odds.perCard": "每张卡（共{n}张）",
   "odds.guarantee": "至少1张{r}保底",
   "odds.legendary": "至少1张传说：{p}",
-  "odds.note": "若没有卡达到保底，最低的一张将被升级。点击关闭。"
+  "odds.note": "若没有卡达到保底，最低的一张将被升级。点击关闭。",
+  "mod.title": "玩家",
+  "mod.info": "举报不当昵称或屏蔽该玩家。",
+  "mod.report": "举报昵称",
+  "mod.block": "屏蔽",
+  "mod.unblock": "取消屏蔽",
+  "mod.reported": "谢谢！我们的团队会审核该昵称。",
+  "mod.blocked": "已屏蔽：隐藏其昵称和消息。",
+  "mod.unblocked": "已取消屏蔽。",
+  "mod.blockedPlayer": "已屏蔽的玩家"
 }

@@ -8,6 +8,7 @@ import { flagNode, setFlag } from '../flags';
 import { Popup, type PopupHost } from './DailyPopups';
 import { daysLeft } from './ProgressPopups';
 import { Kit, Tones, block, caption, textButton } from './kit';
+import { shownName } from '../blocklist';
 import type { UiButton } from './widgets';
 
 /** Where the rankings come from (GameRoot keeps the connection). */
@@ -15,6 +16,8 @@ export interface BoardSource {
   board(period: BoardPeriod): Promise<Board>;
   /** Google Play Games' leaderboards (Android only). */
   playGames?: () => void;
+  /** Report / block window for another player (App Store rule 1.2). */
+  moderate?: (name: string) => void;
 }
 
 const ROW_W = 1080;
@@ -24,6 +27,10 @@ const PERIODS: BoardPeriod[] = ['week', 'month', 'all'];
 const MEDALS = ['#FFD23F', '#D9DEE8', '#E39A5B'];
 
 interface RowView {
+  /** Report / block this player (hidden on your own row). */
+  mod: UiButton;
+  /** The player's real name (the label may show "Blocked player"). */
+  who: string;
   node: Node;
   bg: Graphics;
   rank: Label;
@@ -102,7 +109,10 @@ export class LeaderboardPopup extends Popup {
     league.node.setPosition(220, 0);
     const points = caption(node, '', 30, 160, Kit.amber);
     points.node.setPosition(ROW_W / 2 - 100, 0);
-    return { node, bg, rank, flag, name, league, points };
+    const v = { node, bg, rank, flag, name, league, points, who: '' } as RowView;
+    v.mod = textButton(this.group, node, '⚑', 52, 44, Tones.slate, () => v.who && this.source.moderate?.(v.who));
+    v.mod.node.setPosition(ROW_W / 2 - 205, 0);
+    return v;
   }
 
   private fill(v: RowView, r: BoardRow | null, highlight: boolean): void {
@@ -113,7 +123,9 @@ export class LeaderboardPopup extends Popup {
     v.rank.string = r.rank > 0 ? String(r.rank) : '-';
     v.rank.color = r.rank >= 1 && r.rank <= 3 ? hex(MEDALS[r.rank - 1]) : hex('#FFFFFF');
     setFlag(v.flag, r.cc);
-    v.name.string = r.name;
+    v.who = r.name;
+    v.name.string = r.me ? r.name : shownName(r.name);
+    setShown(v.mod.node, !r.me && !highlight);
     v.league.string = t(`league.${leagueOf(r.trophies)}`);
     v.points.string = r.points.toLocaleString();
   }

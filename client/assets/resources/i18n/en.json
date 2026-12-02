@@ -200,6 +200,9 @@
   "offer.error": "Purchase could not be completed",
   "offer.owned": "Owned",
   "offer.loading": "Loading…",
+  "offer.restore": "Restore purchases",
+  "offer.restored": "Purchases restored",
+  "offer.nothingToRestore": "No purchases to restore",
   "noads.1": "No more ads between matches, forever",
   "noads.2": "Rewarded videos stay optional",
   "noads.3": "One-time purchase",
@@ -386,5 +389,14 @@
   "odds.perCard": "Per card ({n} cards)",
   "odds.guarantee": "At least 1 {r} guaranteed",
   "odds.legendary": "At least 1 Legendary: {p}",
-  "odds.note": "If no card reaches the guarantee, the lowest card is upgraded. Tap to close."
+  "odds.note": "If no card reaches the guarantee, the lowest card is upgraded. Tap to close.",
+  "mod.title": "Player",
+  "mod.info": "Report an offensive nickname or block this player.",
+  "mod.report": "Report name",
+  "mod.block": "Block",
+  "mod.unblock": "Unblock",
+  "mod.reported": "Thanks! Our team will review this name.",
+  "mod.blocked": "Player blocked: name and messages hidden.",
+  "mod.unblocked": "Player unblocked.",
+  "mod.blockedPlayer": "Blocked player"
 }

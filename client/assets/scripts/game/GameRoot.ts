@@ -61,6 +61,8 @@ import { MatchView, makeBackground, paintBackground } from './MatchView';
 import { type Profile, type ResultMode, adFree, ensureWelcome, accStats, matchCards, wear, applyReward, charLevel, clubActive, daily, finishArena, grantProduct, startArena, grantExtra, grantPrize, loadProfile, matchLoadout, recordMatch, rewardFor, spendPowers, identity, country, addInbox, saveProfile, adoptCloud, cloudData, markCloud, statValue } from './profile';
 import { detectCountry, loadFlags } from './flags';
 import { LeaderboardPopup } from './ui/LeaderboardPopup';
+import { ModerationPopup } from './ui/ModerationPopup';
+import { isBlocked, shownName } from './blocklist';
 import { RankingClient } from '../net/ranking';
 import type { BoardPeriod } from '../net/protocol';
 import { METER_MAX, POWER_IDS } from '../sim/powers';
@@ -116,7 +118,7 @@ const STEP = 1 / TICK_RATE;
 const MAX_STEPS_PER_FRAME = 5;
 /** VS card stays up this long before the online match starts (both peers wait the same). */
 const VS_INTRO_S = 1.6;
-type PopName = 'calendar' | 'quests' | 'watch' | 'coach' | 'league' | 'achievements' | 'season' | 'career' | 'powers' | 'settings' | 'minigames' | 'event' | 'arena' | 'collection' | 'news' | 'noAds' | 'club' | 'inbox' | 'team' | 'room' | 'ranking' | 'account' | 'adBreak' | 'name';
+type PopName = 'calendar' | 'quests' | 'watch' | 'coach' | 'league' | 'achievements' | 'season' | 'career' | 'powers' | 'settings' | 'minigames' | 'event' | 'arena' | 'collection' | 'news' | 'noAds' | 'club' | 'inbox' | 'team' | 'room' | 'ranking' | 'account' | 'adBreak' | 'name' | 'moderate';
 const NO_GEAR = { glasses: 0, trail: 0, shoefx: 0, celebrate: 0, kit: 0 };
 function capital(s: string): string {
   return s.charAt(0).toLocaleUpperCase() + s.slice(1);
@@ -422,6 +424,7 @@ export class GameRoot extends Component {
       },
       price: (id) => this.store.price(id),
       buy: (id) => this.store.buy(id),
+      restore: () => this.store.restore(),
     };
     // Store first: purchases restored at start-up are granted right away.
     this.store = new Store(
@@ -478,8 +481,13 @@ export class GameRoot extends Component {
               host.closed();
             },
           },
-          { board: (period) => this.fetchBoard(period), playGames: this.games.available ? () => this.games.showLeaderboards() : undefined },
+          {
+            board: (period) => this.fetchBoard(period),
+            playGames: this.games.available ? () => this.games.showLeaderboards() : undefined,
+            moderate: (name) => this.moderate(name),
+          },
         ),
+      moderate: () => new ModerationPopup(root, host, (name) => void this.reportPlayer(name)),
       team: () =>
         new TeamPopup(root, host, {
           party: () => this.openRoom('party'),
@@ -511,6 +519,7 @@ export class GameRoot extends Component {
       rematch: () => (this.mode === 'online' ? this.startOnline() : this.startOffline(this.mode)),
       play: () => this.startOnline(),
       watchAd: (kind) => this.watchAd(kind),
+      moderate: (name) => this.moderate(name),
     });
     this.pause = new PauseScreen(root, () => this.setPaused(false), () => this.goHome());
     this.emotes = new EmotePanel(
@@ -582,6 +591,8 @@ export class GameRoot extends Component {
   /** Shows a bubble over `seat` (others' bubbles respect mute). */
   private bubble(seat: number, e: number, mine = false): void {
     if (e < 0 || (!mine && this.profile.chatMuted)) return;
+    // Quick chat from a player you blocked stays hidden.
+    if (!mine && isBlocked(this.online?.players[seat]?.name ?? this.online?.opponent.name ?? '')) return;
     this.matchView.showBubble(seat, emoteText(e), isEmoji(e));
   }
 
@@ -608,6 +619,35 @@ export class GameRoot extends Component {
 
   private hideAll(): void {
     for (const s of this.screens) s.hide();
+  }
+
+  /** Report / block window for another player (leaderboard rows, result screen). */
+  private moderate(name: string): void {
+    let p = this.livePops.get('moderate') as ModerationPopup | undefined;
+    if (!p) {
+      p = this.popMakers.moderate() as ModerationPopup;
+      this.livePops.set('moderate', p);
+      p.layout(this.frame());
+      this.refreshScreens();
+    }
+    p.setTarget(name);
+    p.open();
+  }
+
+  /** Sends a nickname report, connecting to the ranking server for it when needed. */
+  private async reportPlayer(name: string): Promise<void> {
+    if (this.rankClient) {
+      this.rankClient.report(name, 'name');
+      return;
+    }
+    const rc = new RankingClient();
+    try {
+      await rc.connect(serverUrl(sys.isNative), identity(this.profile), this.myCard());
+      rc.report(name, 'name');
+    } catch {
+      // offline: nothing to do (the player can report again later)
+    }
+    setTimeout(() => rc.close(), 3000);
   }
 
   /** Rankings: (re)connects when needed, then asks for a board. */
@@ -1005,8 +1045,8 @@ export class GameRoot extends Component {
   private sideName(team: number): string {
     const om = this.online;
     if (!om) return this.offlineSides[team];
-    if (om.players.length < 4) return om.players[team]?.name ?? '';
-    return `${om.players[team].name} + ${om.players[team + 2].name}`;
+    if (om.players.length < 4) return shownName(om.players[team]?.name ?? '');
+    return `${shownName(om.players[team].name)} + ${shownName(om.players[team + 2].name)}`;
   }
 
   /** The opponent's character as they chose it (mirror matches are allowed; the marker tells you apart). */
@@ -1016,7 +1056,8 @@ export class GameRoot extends Component {
 
   private onOnlineFound(om: OnlineMatch, seat: number, oppIn: PlayerCard): void {
     if (om !== this.online) return;
-    const opp = { ...oppIn, look: this.oppLook(oppIn) };
+    // A blocked player's name never shows (App Store rule 1.2).
+    const opp = { ...oppIn, name: shownName(oppIn.name), look: this.oppLook(oppIn) };
     // Room matches arrive with the room window open: switch to the VS screen.
     const room = this.livePops.get('room');
     if (room?.visible) room.hide();
@@ -1479,7 +1520,7 @@ export class GameRoot extends Component {
       .join(', ');
     const streakText = streakPrize ? `${t('streak.title', { n: daily(this.profile).streakWins })}: ${prizeLook(streakPrize).text}` : '';
     const myName = this.profile.name;
-    const oppName = this.online ? this.online.opponent.name : mode === 'bot' ? this.oppName : '2';
+    const oppName = this.online ? shownName(this.online.opponent.name) : mode === 'bot' ? this.oppName : '2';
     const seat = this.myTeam();
     const me = this.profile.look;
     const opp = this.online ? this.oppLook(this.online.opponent) : 1;
@@ -1495,6 +1536,8 @@ export class GameRoot extends Component {
       streak: streakText,
       cards: cardsText ? `${t('result.cards')}: ${cardsText}` : '',
       nameB: mode === 'local' ? '2' : doublesOnline ? this.sideName(1) : mode === 'online' && seat === 1 ? myName : oppName,
+      // Online opponents (1v1) can be reported or blocked from here.
+      reportName: mode === 'online' && !doublesOnline ? this.online?.opponent.name : undefined,
       reward,
     };
     this.games.sync();

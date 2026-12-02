@@ -1,4 +1,4 @@
-import { call, isAndroid, on } from './native';
+import { call, isMobileNative, on, once } from './native';
 
 /**
  * In-app products. Ids must match the products created in Play Console
@@ -28,7 +28,7 @@ export type BuyResult = 'ok' | 'cancel' | 'error' | 'pending';
 export class Store {
   private readonly prices = new Map<string, string>();
   private pending: ((r: BuyResult) => void) | null = null;
-  readonly native = isAndroid();
+  readonly native = isMobileNative();
 
   constructor(private readonly grant: (id: string) => void, private readonly onPrices: () => void) {
     if (!this.native) return;
@@ -71,6 +71,18 @@ export class Store {
     on('store.error', () => this.finish('error'));
     on('store.pending', () => this.finish('pending'));
     call('initStore');
+  }
+
+  /**
+   * "Restore purchases" (App Store rule 3.1.1): asks the store to deliver the
+   * kept product (kt_noads) again; granting it goes through store.purchase as
+   * usual. Resolves when the store says it is done, or after a timeout.
+   */
+  restore(): Promise<void> {
+    if (!this.native) return Promise.resolve();
+    const done = Promise.race([once('store.restored'), new Promise((r) => setTimeout(r, 15000))]).then(() => undefined);
+    call('restore');
+    return done;
   }
 
   /** Localised price from Play, or "TEST" on web; empty while unknown. */

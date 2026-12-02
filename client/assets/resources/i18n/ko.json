@@ -200,6 +200,9 @@
   "offer.error": "구매를 완료하지 못했습니다",
   "offer.owned": "보유 중",
   "offer.loading": "불러오는 중…",
+  "offer.restore": "구매 복원",
+  "offer.restored": "구매가 복원되었습니다",
+  "offer.nothingToRestore": "복원할 구매가 없습니다",
   "noads.1": "경기 사이 광고 영구 제거",
   "noads.2": "보상형 동영상은 선택 사항",
   "noads.3": "1회 구매",
@@ -386,5 +389,14 @@
   "odds.perCard": "카드당 ({n}장)",
   "odds.guarantee": "{r} 이상 1장 확정",
   "odds.legendary": "전설 1장 이상: {p}",
-  "odds.note": "확정 등급에 못 미치면 가장 낮은 카드가 업그레이드됩니다. 탭하여 닫기."
+  "odds.note": "확정 등급에 못 미치면 가장 낮은 카드가 업그레이드됩니다. 탭하여 닫기.",
+  "mod.title": "플레이어",
+  "mod.info": "부적절한 닉네임을 신고하거나 이 플레이어를 차단하세요.",
+  "mod.report": "닉네임 신고",
+  "mod.block": "차단",
+  "mod.unblock": "차단 해제",
+  "mod.reported": "감사합니다! 팀에서 이 닉네임을 검토합니다.",
+  "mod.blocked": "차단됨: 이름과 메시지가 숨겨집니다.",
+  "mod.unblocked": "차단이 해제되었습니다.",
+  "mod.blockedPlayer": "차단한 플레이어"
 }

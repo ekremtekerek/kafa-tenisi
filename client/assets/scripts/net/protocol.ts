@@ -145,7 +145,9 @@ export type ClientMsg =
   /** Deletes this account and everything the server holds about it. */
   | { t: 'deleteAccount' }
   /** Claims a nickname (signed in); answered with 'nameResult'. */
-  | { t: 'setName'; name: string };
+  | { t: 'setName'; name: string }
+  /** Reports another player's nickname (App Store rule 1.2); reason 'name' | 'cheat' | 'other'. */
+  | { t: 'report'; name: string; reason: string };
 
 /** Server -> client control messages. */
 export type ServerMsg =

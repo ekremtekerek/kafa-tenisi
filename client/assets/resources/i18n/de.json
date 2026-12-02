@@ -200,6 +200,9 @@
   "offer.error": "Kauf nicht abgeschlossen",
   "offer.owned": "Gekauft",
   "offer.loading": "Lädt…",
+  "offer.restore": "Käufe wiederherstellen",
+  "offer.restored": "Käufe wiederhergestellt",
+  "offer.nothingToRestore": "Keine Käufe zum Wiederherstellen",
   "noads.1": "Keine Werbung mehr zwischen Matches",
   "noads.2": "Belohnungsvideos bleiben freiwillig",
   "noads.3": "Einmaliger Kauf",
@@ -386,5 +389,14 @@
   "odds.perCard": "Pro Karte ({n} Karten)",
   "odds.guarantee": "Mindestens 1 {r} garantiert",
   "odds.legendary": "Mindestens 1 Legendär: {p}",
-  "odds.note": "Erreicht keine Karte die Garantie, wird die niedrigste aufgewertet. Zum Schließen tippen."
+  "odds.note": "Erreicht keine Karte die Garantie, wird die niedrigste aufgewertet. Zum Schließen tippen.",
+  "mod.title": "Spieler",
+  "mod.info": "Melde einen beleidigenden Namen oder blockiere diesen Spieler.",
+  "mod.report": "Namen melden",
+  "mod.block": "Blockieren",
+  "mod.unblock": "Freigeben",
+  "mod.reported": "Danke! Unser Team prüft diesen Namen.",
+  "mod.blocked": "Spieler blockiert: Name und Nachrichten ausgeblendet.",
+  "mod.unblocked": "Spieler freigegeben.",
+  "mod.blockedPlayer": "Blockierter Spieler"
 }
