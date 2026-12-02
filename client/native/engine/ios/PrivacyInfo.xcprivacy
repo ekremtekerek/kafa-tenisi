@@ -4,9 +4,10 @@
   App privacy manifest. The Google Mobile Ads / UMP pods ship their own manifests;
   this one covers the game and the Cocos engine.
   Tracking: only through the AdMob SDK and only after the user allows it (ATT).
-  No NSPrivacyTrackingDomains here: the game itself contacts no tracking domain
-  (the Google Mobile Ads manifest lists its own). An empty array was rejected
-  as ITMS-91064 "Invalid tracking information".
+  NSPrivacyTracking is false for the game's own code: it contacts no tracking
+  domain. Tracking (device ID, after ATT) is done by Google Mobile Ads, whose own
+  manifest declares it with its domains. Apple requires at least one domain when
+  NSPrivacyTracking is true (ITMS-91064 for an empty list).
   Collected data matches the App Store privacy label: device ID for ads
   (advertising, third-party, linked only with ATT permission), product
   interaction and crash/performance data used by the ad SDK, and the game's
@@ -15,7 +16,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSPrivacyTracking</key>
-	<true/>
+	<false/>
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
 		<dict>
