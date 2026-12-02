@@ -9,7 +9,7 @@
  * Control messages are rare and use JSON text frames.
  */
 
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 
 export const Bin = {
   INPUT: 1,

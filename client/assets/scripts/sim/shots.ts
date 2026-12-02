@@ -1,6 +1,6 @@
-import { BALL_DRAG_DIV, BALL_MAX_V, BALL_R, FP, G_BALL, NET_H, NET_HALF } from './constants';
+import { BALL_DRAG_DIV, BALL_MAX_V, BALL_R, FIRE_MAX_V, FP, G_BALL, NET_H, NET_HALF } from './constants';
 import { clamp, idiv, isqrt } from './fixed';
-import { B_VX, B_VY, B_X, B_Y, Ev, S_BALL, S_EVENTS, netX } from './state';
+import { B_VX, B_VY, B_X, B_Y, Ev, S_BALL, S_EVENTS, S_FIRE, netX } from './state';
 
 /**
  * Assisted shots: the player chooses the KIND of shot, the game solves the
@@ -73,9 +73,13 @@ function dragComp(v: number, t: number): number {
  * Sets the ball velocity for a shot by the player facing f (+1 left player,
  * -1 right player). `airborne` is the shooter's state at contact.
  */
-/** `pwr` = shooter power stat in percent: scales drive/smash pace (arcs still clear the net). */
-export function applyShot(s: Int32Array, kindIn: number, f: number, airborne: boolean, playerVx: number, pwr = 100): void {
-  let kind = kindIn;
+/**
+ * `pwr` = shooter power stat in percent: scales drive/smash pace (arcs still clear the net).
+ * `fire` = a fire shot: always a drive/smash, and its pace may go up to FIRE_MAX_V.
+ */
+export function applyShot(s: Int32Array, kindIn: number, f: number, airborne: boolean, playerVx: number, pwr = 100, fire = false): void {
+  let kind = fire ? Shot.DRIVE : kindIn;
+  const maxV = fire ? FIRE_MAX_V : BALL_MAX_V;
   const bx = s[S_BALL + B_X];
   const by = s[S_BALL + B_Y];
   // Distance to the net along the shot direction (>0 on the shooter's side).
@@ -122,7 +126,8 @@ export function applyShot(s: Int32Array, kindIn: number, f: number, airborne: bo
     }
   }
 
-  s[S_BALL + B_VX] = f * clamp(vx, 0, BALL_MAX_V);
-  s[S_BALL + B_VY] = clamp(vy, -BALL_MAX_V, BALL_MAX_V);
+  s[S_BALL + B_VX] = f * clamp(vx, 0, maxV);
+  s[S_BALL + B_VY] = clamp(vy, -maxV, maxV);
+  s[S_FIRE] = fire ? 1 : 0;
   s[S_EVENTS] |= Ev.KICK_HIT;
 }

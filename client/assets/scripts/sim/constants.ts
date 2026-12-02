@@ -21,6 +21,11 @@ export const NET_HALF = 6 * FP;
 export const BALL_R = 22 * FP;
 export const G_BALL = 100;
 export const BALL_MAX_V = 5600;
+/**
+ * Speed cap of a fire shot. Must stay below (NET_HALF + BALL_R) per tick (28 px)
+ * so even a fast ball cannot step through the net.
+ */
+export const FIRE_MAX_V = 7000;
 /** Ground restitution as num/den. */
 export const BALL_E_GROUND_N = 3;
 export const BALL_E_GROUND_D = 4;
@@ -82,6 +87,10 @@ export const KICK_PATH_Y: readonly number[] = [10, 12, 16, 22, 30, 38, 44, 46, 4
 /** Volley path: the swing is lifted this much when it starts in the air. */
 export const KICK_AIR_LIFT = 26 * FP;
 export const KICK_AIR_REACH = 8 * FP;
+/** A shot pressed this many ticks after the ball touched the head still becomes an aimed header. */
+export const HEADER_LATE_TICKS = 4;
+/** ...if the ball is still this close to the head surface. */
+export const HEADER_LATE_REACH = 44 * FP;
 /** Input forgiveness (ticks). */
 export const JUMP_BUFFER_TICKS = 6;
 export const KICK_BUFFER_TICKS = 6;

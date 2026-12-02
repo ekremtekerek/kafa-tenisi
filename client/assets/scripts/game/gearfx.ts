@@ -95,6 +95,9 @@ class Pool {
 const TMP = new Color();
 /** Speed streak of a fast ball when the hitter wears no trail. */
 const PLAIN = [new Color(255, 255, 255, 255)];
+/** Trail style of a flying fire shot (beats the hitter's own trail). */
+const FIRE_STYLE = -2;
+const FLAME = [new Color(255, 230, 90, 255), new Color(255, 140, 30, 255), new Color(240, 60, 20, 255), new Color(255, 190, 50, 255)];
 
 /** Ball trail: a fading chain of dots behind the ball, coloured by the last hitter's trail. */
 export class BallTrail {
@@ -117,9 +120,12 @@ export class BallTrail {
     }
   }
 
-  /** n = trail variant of whoever hit last (0 = none: a faint streak only while the ball is fast). */
-  update(x: number, y: number, nIn: number, fast = false): void {
-    const n = nIn || (fast ? -1 : 0);
+  /**
+   * n = trail variant of whoever hit last (0 = none: a faint streak only while the ball is fast).
+   * `fire` = a fire shot is flying: a big flickering flame tail beats any trail.
+   */
+  update(x: number, y: number, nIn: number, fast = false, fire = false): void {
+    const n = fire ? FIRE_STYLE : nIn || (fast ? -1 : 0);
     if (n !== this.style) {
       this.style = n;
       this.filled = 0;
@@ -133,7 +139,8 @@ export class BallTrail {
     this.head = (this.head + 1) % this.xs.length;
     this.filled = Math.min(this.xs.length, this.filled + 1);
     this.tick++;
-    const cs = n < 0 ? PLAIN : colors('trail', n);
+    const flame = n === FIRE_STYLE;
+    const cs = flame ? FLAME : n < 0 ? PLAIN : colors('trail', n);
     for (let i = 0; i < this.dots.length; i++) {
       const d = this.dots[i];
       if (i >= this.filled) {
@@ -144,9 +151,11 @@ export class BallTrail {
       const k = 1 - i / this.xs.length;
       setShown(d.node, true);
       d.node.setPosition(this.xs[idx], this.ys[idx]);
-      d.node.setScale(k, k);
-      const c = cs[(i + (n === 4 ? this.tick >> 2 : 0)) % cs.length];
-      TMP.set(c.r, c.g, c.b, Math.round((n < 0 ? 90 : 200) * k));
+      // The flame is wide at the ball and flickers.
+      const sc = flame ? k * (2.2 + 0.35 * (((this.tick + i) * 7) % 3)) : k;
+      d.node.setScale(sc, sc);
+      const c = cs[(i + (n === 4 || flame ? this.tick >> 1 : 0)) % cs.length];
+      TMP.set(c.r, c.g, c.b, Math.round((flame ? 235 : n < 0 ? 90 : 200) * k));
       d.sp.color = TMP;
     }
   }

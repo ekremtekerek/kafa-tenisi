@@ -63,9 +63,9 @@ export function collideBallCircle(
   return true;
 }
 
-export function clampBallSpeed(b: Int32Array, o: number): void {
-  b[o + B_VX] = clamp(b[o + B_VX], -BALL_MAX_V, BALL_MAX_V);
-  b[o + B_VY] = clamp(b[o + B_VY], -BALL_MAX_V, BALL_MAX_V);
+export function clampBallSpeed(b: Int32Array, o: number, maxV: number = BALL_MAX_V): void {
+  b[o + B_VX] = clamp(b[o + B_VX], -maxV, maxV);
+  b[o + B_VY] = clamp(b[o + B_VY], -maxV, maxV);
 }
 
 /**
@@ -73,15 +73,18 @@ export function clampBallSpeed(b: Int32Array, o: number): void {
  * ceiling, net). Works on any buffer + offset so the bot can run predictions
  * on a scratch copy. Returns the raised Ev bits.
  */
-/** `w` = court width (FIELD_W, or FIELD_W_2V2 in 2v2); the net stands in the middle. */
-export function stepBall(b: Int32Array, o: number, w: number = FIELD_W): number {
+/**
+ * `w` = court width (FIELD_W, or FIELD_W_2V2 in 2v2); the net stands in the middle.
+ * `maxV` = speed cap (FIRE_MAX_V while a fire shot flies).
+ */
+export function stepBall(b: Int32Array, o: number, w: number = FIELD_W, maxV: number = BALL_MAX_V): number {
   let ev = 0;
   let vx = b[o + B_VX];
   let vy = b[o + B_VY] - G_BALL;
   vx -= idiv(vx, BALL_DRAG_DIV);
   vy -= idiv(vy, BALL_DRAG_DIV);
-  vx = clamp(vx, -BALL_MAX_V, BALL_MAX_V);
-  vy = clamp(vy, -BALL_MAX_V, BALL_MAX_V);
+  vx = clamp(vx, -maxV, maxV);
+  vy = clamp(vy, -maxV, maxV);
   let x = b[o + B_X] + vx;
   let y = b[o + B_Y] + vy;
   let grounded = 0;

@@ -75,9 +75,12 @@ export const B_VY = 3;
 export const B_GROUNDED = 4;
 export const BALL_SIZE = 5;
 
+/** 1 while the ball flies from a fire shot: it may exceed BALL_MAX_V (up to FIRE_MAX_V). */
+export const S_FIRE = 24;
+
 // --- Player blocks ---------------------------------------------------------------
-export const S_PLAYERS = 24;
-export const PLAYER_SIZE = 30;
+export const S_PLAYERS = 25;
+export const PLAYER_SIZE = 31;
 export const P_X = 0;
 export const P_Y = 1;
 export const P_VX = 2;
@@ -118,6 +121,8 @@ export const P_T_FIRE = 27;
 /** Powers fired this match per slot (inventory is charged by the client afterwards). */
 export const P_USES = 28;
 export const P_USES2 = 29;
+/** Ticks since the ball last touched this player's head (a late shot press still makes a header). */
+export const P_HEAD_GAP = 30;
 
 /** Room for 2v2 (unused player blocks stay zero in 1v1). */
 export const MAX_PLAYERS = 4;

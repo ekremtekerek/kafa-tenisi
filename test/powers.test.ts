@@ -96,3 +96,30 @@ test('shrink lowers the head with the body (the figure stays on its feet)', () =
   // Same scale for the height and the hit circle (integer rounding aside).
   assert.ok(Math.abs(headCenterY(s, 1) / HEAD_OY - headRadius(s, 1) / HEAD_R) < 0.01);
 });
+
+test('a fire shot flies clearly faster than the same shot without fire, and is spent', async () => {
+  const { applyShot, Shot } = await import('../client/assets/scripts/sim/shots');
+  const { BALL_MAX_V, BALL_R, FIRE_MAX_V, FP: fp, NET_HALF, NET_H } = await import('../client/assets/scripts/sim/constants');
+  const { B_VX, B_X, B_Y, S_BALL, S_FIRE, createState: cs } = await import('../client/assets/scripts/sim/state');
+  const speed = (fire: boolean) => {
+    const s = cs();
+    s[S_BALL + B_X] = 500 * fp;
+    s[S_BALL + B_Y] = NET_H + 80 * fp;
+    applyShot(s, Shot.DRIVE, 1, true, 0, fire ? 160 : 100, fire);
+    return { vx: s[S_BALL + B_VX], fire: s[S_FIRE] };
+  };
+  const plain = speed(false);
+  const hot = speed(true);
+  assert.ok(hot.vx >= plain.vx * 1.25, `fire smash ${hot.vx} vs ${plain.vx}`);
+  assert.ok(hot.vx > BALL_MAX_V, 'fire may beat the normal speed cap');
+  assert.equal(hot.fire, 1);
+  assert.equal(plain.fire, 0);
+  // Fast but never fast enough to step through the net in one tick.
+  assert.ok(FIRE_MAX_V < NET_HALF + BALL_R);
+  // A lob with fire is turned into a power shot instead of wasting the fire.
+  const s = cs();
+  s[S_BALL + B_X] = 300 * fp;
+  s[S_BALL + B_Y] = 60 * fp;
+  applyShot(s, Shot.LOB, 1, false, 0, 160, true);
+  assert.ok(s[S_BALL + B_VX] > BALL_MAX_V * 0.9, 'fire lob became a drive');
+});

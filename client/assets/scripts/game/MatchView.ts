@@ -16,7 +16,7 @@ import {
   NET_HALF,
 } from '../sim/constants';
 import { headRadius, kickFrame, swingFootX, swingFootY } from '../sim/match';
-import { B_VX, B_VY, B_X, B_Y, P_GROUNDED, P_T_FIRE, P_T_FREEZE, P_T_SLOW, P_VX, P_VY, P_X, P_Y, S_BALL, S_LAST_TOUCHER, facing, playerBase } from '../sim/state';
+import { B_VX, B_VY, B_X, B_Y, P_GROUNDED, P_T_FIRE, P_T_FREEZE, P_T_SLOW, P_VX, P_VY, P_X, P_Y, S_BALL, S_FIRE, S_LAST_TOUCHER, facing, playerBase } from '../sim/state';
 import { type CharacterNodes, Looks, makeCharacter } from './character';
 import { paintArena } from './arena';
 import { Crowd, type CrowdLayout } from './crowd';
@@ -428,7 +428,7 @@ export class MatchView {
     const hitter = cur[S_LAST_TOUCHER];
     const bvx = cur[S_BALL + B_VX];
     const bvy = cur[S_BALL + B_VY];
-    this.trail.update(bx, by, hitter >= 0 ? this.gear[hitter].trail : 0, Math.abs(bvx) + Math.abs(bvy) > FAST_BALL);
+    this.trail.update(bx, by, hitter >= 0 ? this.gear[hitter].trail : 0, Math.abs(bvx) + Math.abs(bvy) > FAST_BALL, cur[S_FIRE] === 1);
     this.gearFx!.update(dt);
     this.impactFx?.update(dt);
     // Contact pop: the ball swells for a moment when struck.

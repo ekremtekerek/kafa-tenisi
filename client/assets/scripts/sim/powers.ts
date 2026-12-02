@@ -31,7 +31,7 @@ export const POWER_TICKS: Record<Power, number> = {
   [Power.NONE]: 0,
   [Power.FREEZE]: 2 * TICK_RATE,
   [Power.BIG_HEAD]: 6 * TICK_RATE,
-  [Power.FIRE]: 5 * TICK_RATE,
+  [Power.FIRE]: 8 * TICK_RATE,
   [Power.SHRINK]: 6 * TICK_RATE,
   [Power.SLOW]: 5 * TICK_RATE,
   [Power.SUPER_JUMP]: 6 * TICK_RATE,
@@ -53,7 +53,8 @@ export const BIG_HEAD_PCT = 150;
 export const SHRINK_PCT = 65;
 export const SLOW_PCT = 55;
 export const SUPER_JUMP_PCT = 125;
-export const FIRE_PCT = 145;
+/** Fire shot pace in percent of the shooter's own; capped by FIRE_MAX_V (sim/constants.ts). */
+export const FIRE_PCT = 160;
 
 export function validPower(id: unknown): Power {
   return typeof id === 'number' && (POWER_IDS as readonly number[]).includes(id) ? (id as Power) : Power.NONE;

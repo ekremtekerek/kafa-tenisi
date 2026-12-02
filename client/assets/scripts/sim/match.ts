@@ -1,5 +1,10 @@
 import { clampBallSpeed, collideBallCircle, confineBall, stepBall } from './ball';
 import {
+  BALL_MAX_V,
+  BALL_R,
+  FIRE_MAX_V,
+  HEADER_LATE_REACH,
+  HEADER_LATE_TICKS,
   BODY_E_D,
   BODY_E_N,
   BODY_OY,
@@ -87,6 +92,8 @@ import {
   P_T_SLOW,
   P_USES,
   P_USES2,
+  P_HEAD_GAP,
+  S_FIRE,
   S_POWER_EV,
   S_TARGET,
   P_JMP,
@@ -189,6 +196,7 @@ function resetRally(s: Int32Array): void {
     s[o + P_KICK_TIMER] = 0;
     s[o + P_KICK_HIT] = 0;
     s[o + P_TOUCH_GAP] = TOUCH_GAP_MAX;
+    s[o + P_HEAD_GAP] = TOUCH_GAP_MAX;
   }
   // The serve drops in front of the server, ready to be kicked or headed over.
   const server = s[S_SERVER];
@@ -198,6 +206,7 @@ function resetRally(s: Int32Array): void {
   s[S_BALL + B_VX] = 0;
   s[S_BALL + B_VY] = 0;
   s[S_BALL + B_GROUNDED] = 0;
+  s[S_FIRE] = 0;
   s[S_BALL_SIDE] = s[S_SERVER];
   s[S_BOUNCES] = 0;
   s[S_TOUCHES] = 0;
@@ -234,9 +243,12 @@ export function step(s: Int32Array, inputA: number, inputB: number, inputC = 0, 
   }
 
   const w = fieldW(s);
-  s[S_EVENTS] |= stepBall(s, S_BALL, w);
+  const ballEv = stepBall(s, S_BALL, w, s[S_FIRE] ? FIRE_MAX_V : BALL_MAX_V);
+  // A fire shot burns out on the ground or the net; a player touch puts it out too (interact).
+  if (ballEv & (Ev.GROUND | Ev.NET)) s[S_FIRE] = 0;
+  s[S_EVENTS] |= ballEv;
   for (let p = 0; p < n; p++) interact(s, p);
-  clampBallSpeed(s, S_BALL);
+  clampBallSpeed(s, S_BALL, s[S_FIRE] ? FIRE_MAX_V : BALL_MAX_V);
   s[S_EVENTS] |= confineBall(s, S_BALL, w);
 
   if (phase === Phase.POINT) {
@@ -327,6 +339,29 @@ export function kickFrame(s: Int32Array, p: number): number {
 /** An aimed header needs the shot press within this many swing ticks. */
 const HEADER_SHOT_TO = KICK_TOTAL - 4;
 
+/**
+ * The current swing connects: solve the shot (sim/shots.ts). A live fire power
+ * makes it a fire shot and is spent.
+ */
+function shoot(s: Int32Array, o: number, f: number, pvx: number): void {
+  const fire = s[o + P_T_FIRE] > 0;
+  applyShot(s, s[o + P_SWING_KIND], f, s[o + P_GROUNDED] === 0, pvx, fire ? idiv(s[o + P_PWR] * FIRE_PCT, 100) : s[o + P_PWR], fire);
+  if (fire) {
+    // One fire shot per power.
+    s[o + P_T_FIRE] = 0;
+    s[S_EVENTS] |= Ev.FIRE_HIT;
+  }
+  s[o + P_KICK_HIT] = 1;
+}
+
+/** The ball centre is within `reach` of the circle (cx, cy, r) surface. */
+function ballNear(s: Int32Array, cx: number, cy: number, r: number, reach: number): boolean {
+  const dx = s[S_BALL + B_X] - cx;
+  const dy = s[S_BALL + B_Y] - cy;
+  const rr = r + BALL_R + reach;
+  return dx * dx + dy * dy <= rr * rr;
+}
+
 function interact(s: Int32Array, p: number): void {
   const o = playerBase(p);
   const f = facing(p);
@@ -335,24 +370,19 @@ function interact(s: Int32Array, p: number): void {
   const pvx = s[o + P_VX];
   const pvy = s[o + P_VY];
   let contact = false;
+  let shot = false;
 
   const k = kickFrame(s, p);
+  // While the swing is live, any part the ball meets makes the shot: the button never does nothing.
+  const live = k >= KICK_ACTIVE_FROM && k <= KICK_ACTIVE_TO && s[o + P_KICK_HIT] === 0;
   if (k >= 0) {
     const fx = px + f * swingFootX(s, p, k);
     const fy = py + swingFootY(s, p, k);
-    if (k >= KICK_ACTIVE_FROM && k <= KICK_ACTIVE_TO && s[o + P_KICK_HIT] === 0) {
-      if (collideBallCircle(s, S_BALL, fx, fy, FOOT_KICK_R, pvx, pvy, BODY_E_N, BODY_E_D)) {
-        const fire = s[o + P_T_FIRE] > 0;
-        applyShot(s, s[o + P_SWING_KIND], f, s[o + P_GROUNDED] === 0, pvx, fire ? idiv(s[o + P_PWR] * FIRE_PCT, 100) : s[o + P_PWR]);
-        if (fire) {
-          // One fire shot per power.
-          s[o + P_T_FIRE] = 0;
-          s[S_EVENTS] |= Ev.FIRE_HIT;
-        }
-        s[o + P_KICK_HIT] = 1;
-        contact = true;
+    if (collideBallCircle(s, S_BALL, fx, fy, FOOT_KICK_R, pvx, pvy, BODY_E_N, BODY_E_D)) {
+      if (live) {
+        shoot(s, o, f, pvx);
+        shot = true;
       }
-    } else if (collideBallCircle(s, S_BALL, fx, fy, FOOT_KICK_R, pvx, pvy, BODY_E_N, BODY_E_D)) {
       contact = true;
     }
   } else if (collideBallCircle(s, S_BALL, px + f * FOOT_REST_OX, py + FOOT_REST_OY, FOOT_REST_R, pvx, pvy, BODY_E_N, BODY_E_D)) {
@@ -361,28 +391,44 @@ function interact(s: Int32Array, p: number): void {
   }
 
   if (collideBallCircle(s, S_BALL, px, py + BODY_OY, BODY_R, pvx, pvy, BODY_E_N, BODY_E_D)) {
-    s[S_EVENTS] |= Ev.BODY;
+    if (live && s[o + P_KICK_HIT] === 0) {
+      // A ball that comes in at the chest during a swing is volleyed away, not dropped.
+      shoot(s, o, f, pvx);
+      shot = true;
+    } else s[S_EVENTS] |= Ev.BODY;
     contact = true;
   }
+  if (s[o + P_HEAD_GAP] < TOUCH_GAP_MAX) s[o + P_HEAD_GAP]++;
   const hy = py + headCenterY(s, p);
-  if (collideBallCircle(s, S_BALL, px, hy, headRadius(s, p), pvx, pvy, HEAD_E_N, HEAD_E_D)) {
+  const hr = headRadius(s, p);
+  if (collideBallCircle(s, S_BALL, px, hy, hr, pvx, pvy, HEAD_E_N, HEAD_E_D)) {
     const k2 = kickFrame(s, p);
-    if (s[S_BALL + B_Y] > hy - idiv(headRadius(s, p), 2) && s[o + P_KICK_HIT] === 0 && k2 >= 0 && k2 <= HEADER_SHOT_TO) {
+    if (s[o + P_KICK_HIT] === 0 && k2 >= 0 && k2 <= HEADER_SHOT_TO) {
       // Shot button pressed as the ball meets the head: an aimed header, like a
-      // kick (drive or lob over the net). The button never does nothing.
-      applyShot(s, s[o + P_SWING_KIND], f, s[o + P_GROUNDED] === 0, pvx, s[o + P_PWR]);
-      s[o + P_KICK_HIT] = 1;
+      // kick (drive or lob over the net).
+      shoot(s, o, f, pvx);
+      shot = true;
       // The head did it: no foot swing after the header (it could touch the ball again).
       s[o + P_KICK_TIMER] = 0;
       s[S_EVENTS] |= Ev.HEAD_SHOT;
-    } else if (s[S_BALL + B_Y] > hy) {
-      // Plain header (no button): only boost when the ball is above the head center.
+    } else if (s[S_BALL + B_Y] > hy - (hr >> 2)) {
+      // Plain header (no button): a forward, upward nod unless the ball only grazed the chin.
       s[S_BALL + B_VY] += HEAD_BONUS_UP;
       s[S_BALL + B_VX] += f * HEAD_BONUS_FWD;
     }
+    s[o + P_HEAD_GAP] = 0;
     s[S_EVENTS] |= Ev.HEAD;
     contact = true;
+  } else if (k === 0 && s[o + P_KICK_HIT] === 0 && s[o + P_HEAD_GAP] <= HEADER_LATE_TICKS && ballNear(s, px, hy, hr, HEADER_LATE_REACH)) {
+    // The press came a moment after the ball met the head: still an aimed header.
+    shoot(s, o, f, pvx);
+    shot = true;
+    s[o + P_KICK_TIMER] = 0;
+    s[S_EVENTS] |= Ev.HEAD_SHOT | Ev.HEAD;
+    contact = true;
   }
+  // Any other touch puts a fire ball out (it may bounce off fast, but no faster than normal).
+  if (contact && !shot) s[S_FIRE] = 0;
 
   if (contact) {
     if (s[o + P_TOUCH_GAP] >= TOUCH_GAP_TICKS) registerTouch(s, p);
