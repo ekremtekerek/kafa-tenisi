@@ -1,0 +1,31 @@
+{
+  "platform": "ios",
+  "name": "kafa-tenisi",
+  "outputName": "ios",
+  "startScene": "",
+  "debug": false,
+  "md5Cache": false,
+  "packages": {
+    "ios": {
+      "packageName": "com.kafatenisi.app",
+      "orientation": {
+        "landscapeRight": true,
+        "landscapeLeft": true,
+        "portrait": false,
+        "upsideDown": false
+      },
+      "osTarget": {
+        "iphoneos": true,
+        "simulator": false
+      },
+      "targetVersion": "14.0",
+      "developerTeam": "3X9H5TXF29",
+      "skipUpdateXcodeProject": false,
+      "renderBackEnd": {
+        "metal": true,
+        "gles3": false,
+        "gles2": false
+      }
+    }
+  }
+}

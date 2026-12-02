@@ -1,0 +1,137 @@
+# Kafa Tenisi -- iOS build (Cocos Creator on a macOS runner) and TestFlight upload.
+#
+# Why here: the dev machine is Windows; Cocos Creator writes the Xcode
+# project only on macOS and an .ipa can only be signed there.
+#
+# Secrets (same Apple account as FOLDERA / Mirera; the certificate is account-wide):
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8      App Store Connect API key
+#   IOS_CERT_P12, IOS_CERT_PASSWORD             distribution certificate (base64 .p12)
+#
+# Run by hand (workflow_dispatch). `upload: false` stops after an unsigned
+# compile, to check the project builds at all.
+
+name: iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Sign and upload to TestFlight"
+        type: boolean
+        default: false
+      build_number:
+        description: "CFBundleVersion (must grow on every upload)"
+        default: "1"
+
+env:
+  CREATOR_VERSION: "3.8.8"
+  CREATOR_URL: "https://download.cocos.com/CocosCreator/v3.8.8/CocosCreator-v3.8.8-mac-121518.zip"
+  BUNDLE_ID: "com.kafatenisi.app"
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      # Creator is ~1.2 GB; macOS minutes count ten times.
+      - name: Cocos Creator cache
+        id: creator-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/creator
+          key: creator-${{ env.CREATOR_VERSION }}-mac
+
+      - name: Install Cocos Creator
+        if: steps.creator-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p ~/creator
+          curl -fL --retry 3 -o /tmp/creator.zip "$CREATOR_URL"
+          # ditto keeps the .app bundle's symlinks and permissions.
+          ditto -x -k /tmp/creator.zip ~/creator
+          ls ~/creator
+
+      - name: Locate Creator
+        run: |
+          set -euo pipefail
+          APP=$(find ~/creator -maxdepth 3 -name "CocosCreator.app" | head -1)
+          test -n "$APP" || { echo "CocosCreator.app not found"; exit 1; }
+          echo "COCOS_CREATOR=$APP/Contents/MacOS/CocosCreator" >> "$GITHUB_ENV"
+          xattr -dr com.apple.quarantine "$APP" || true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Unit tests
+        run: |
+          npm install --no-audit --no-fund --no-package-lock
+          npm --prefix server install --no-audit --no-fund --no-package-lock
+          npm test
+
+      - name: Cocos build (Xcode project)
+        env:
+          KT_SKIP_GRADLE: "1"
+        run: |
+          set -uo pipefail
+          node tools/build.mjs ios 2>&1 | tail -200
+          test -d client/build/ios/proj || { echo "no Xcode project"; ls -R client/build/ios | head -50; exit 1; }
+          ls client/build/ios/proj
+
+      - name: CocoaPods
+        run: |
+          set -euo pipefail
+          cd client/build/ios/proj
+          cp ../../../native/engine/ios/Podfile . 2>/dev/null || true
+          if [ -f Podfile ]; then pod install --repo-update; fi
+          ls
+
+      - name: Compile (unsigned)
+        if: ${{ !inputs.upload }}
+        run: |
+          set -euo pipefail
+          cd client/build/ios/proj
+          WS=$(ls -d *.xcworkspace 2>/dev/null | head -1 || true)
+          if [ -n "$WS" ]; then SRC="-workspace $WS"; else SRC="-project $(ls -d *.xcodeproj | head -1)"; fi
+          SCHEME=$(xcodebuild -list $SRC 2>/dev/null | awk '/Schemes:/{f=1;next} f&&NF{print $1}' | grep -- '-mobile' | head -1)
+          echo "scheme: $SCHEME"
+          xcodebuild $SRC -scheme "$SCHEME" -configuration Release -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | xcpretty || exit ${PIPESTATUS[0]}
+
+      - name: fastlane
+        if: ${{ inputs.upload }}
+        run: gem install fastlane --no-document
+
+      - name: Sign, archive, upload to TestFlight
+        if: ${{ inputs.upload }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          IOS_CERT_P12: ${{ secrets.IOS_CERT_P12 }}
+          IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: fastlane ios release
+
+      - name: Keep the ipa
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kafa-tenisi-ipa
+          path: build/ipa/*.ipa
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Keep logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-logs
+          path: |
+            client/build/ios/proj/*.log
+            ~/Library/Logs/gym/*.log
+            client/temp/builder/log/*.log
+          if-no-files-found: ignore
+          retention-days: 7
