@@ -74,6 +74,34 @@ jobs:
           echo "COCOS_CREATOR=$APP/Contents/MacOS/CocosCreator" >> "$GITHUB_ENV"
           xattr -dr com.apple.quarantine "$APP" || true
 
+      # Cocos' prebuilt iOS archives have members that are not 8-byte aligned
+      # ("64-bit mach-o member 'utils.o' not 8-byte aligned in libwebp.a"): Xcode 26's
+      # linker refuses them (the engine used to force the old -ld_classic linker for
+      # this, which now crashes). Re-archiving each slice with libtool realigns it.
+      - name: Realign engine archives
+        run: |
+          set -euo pipefail
+          LIBS="$(dirname "$(dirname "$COCOS_CREATOR")")/Resources/resources/3d/engine/native/external/ios/libs"
+          test -d "$LIBS"
+          n=0
+          while IFS= read -r a; do
+            T=$(mktemp -d)
+            ARCHS=$(lipo -archs "$a" 2>/dev/null || echo "")
+            if [ "$(echo $ARCHS | wc -w)" -gt 1 ]; then
+              parts=()
+              for arch in $ARCHS; do
+                lipo "$a" -thin "$arch" -output "$T/$arch.a"
+                libtool -static -o "$T/$arch.fixed.a" "$T/$arch.a" 2>/dev/null
+                parts+=("$T/$arch.fixed.a")
+              done
+              lipo -create "${parts[@]}" -output "$T/out.a"
+            else
+              libtool -static -o "$T/out.a" "$a" 2>/dev/null
+            fi
+            mv "$T/out.a" "$a"; rm -rf "$T"; n=$((n+1))
+          done < <(find "$LIBS" -name '*.a')
+          echo "re-archived $n archives"
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
