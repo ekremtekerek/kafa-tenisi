@@ -78,8 +78,12 @@ export class TestAds implements RewardedAds {
 }
 
 /** AdMob through the Android bridge (platform/native.ts). Keeps one rewarded and one interstitial loaded. */
+const REWARDED_RETRY_MS = 30_000;
+const REWARDED_RETRY_MAX_MS = 600_000;
+
 export class AdMobAds implements RewardedAds {
   private ready = false;
+  private rewardedFails = 0;
 
   constructor() {
     on('ads.ready', (ok) => {
@@ -90,9 +94,14 @@ export class AdMobAds implements RewardedAds {
         call('loadRewardedInterstitial', ADMOB.rewardedInterstitial);
       }
     });
+    on('ads.rewardedLoaded', () => (this.rewardedFails = 0));
     on('ads.rewardedFailed', () => {
-      // Retry later (network / fill); the next request waits for the load.
-      setTimeout(() => this.ready && call('loadRewarded', ADMOB.rewarded), 15_000);
+      // No fill is the normal case for a new app: back off (30 s, 1, 2, 4 ... 10 min)
+      // so a long session does not flood AdMob with requests and sink the match rate.
+      // A tap on a rewarded button still asks for one right away (showRewarded).
+      const delay = Math.min(REWARDED_RETRY_MS * 2 ** this.rewardedFails, REWARDED_RETRY_MAX_MS);
+      this.rewardedFails++;
+      setTimeout(() => this.ready && !callBool('rewardedReady') && call('loadRewarded', ADMOB.rewarded), delay);
     });
     call('initAds');
   }
