@@ -148,11 +148,13 @@ public final class KtPlatform {
             @Override
             public void onAdLoaded(@NonNull InterstitialAd ad) {
                 interstitial = ad;
+                emit("ads.interstitialLoaded", "");
             }
 
             @Override
             public void onAdFailedToLoad(@NonNull LoadAdError e) {
                 interstitial = null;
+                emit("ads.interstitialFailed", e.getMessage());
             }
         }));
     }

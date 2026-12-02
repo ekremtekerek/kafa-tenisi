@@ -880,6 +880,7 @@ export class GameRoot extends Component {
       this.board.setPlayers(p.name, p.look, this.oppName, other);
     }
     else this.board.setPlayers('1', 0, '2', 1);
+    if (mode !== 'local') this.prepareAdBreak();
     this.running = true;
     this.paused = false;
     this.placeChat();
@@ -1065,6 +1066,7 @@ export class GameRoot extends Component {
     this.matchView.setMarker(om.seat, t('online.you'));
     this.chatEpoch++;
     this.chatCooldown = 0;
+    this.prepareAdBreak();
     this.running = true;
     this.paused = false;
     this.placeChat();
@@ -1503,11 +1505,20 @@ export class GameRoot extends Component {
     };
     // Interstitial before the result (genre habit), never in the first matches,
     // then every other match; never for players who removed ads.
-    const played = this.profile.wins + this.profile.losses;
-    if (mode !== 'local' && !adFree(this.profile) && played > INTERSTITIAL_FREE_MATCHES && played % INTERSTITIAL_EVERY === 0) {
+    if (mode !== 'local' && this.adBreakAfter(this.profile.wins + this.profile.losses)) {
       void this.adBreak().then(show);
     } else show();
     this.closeOnline();
+  }
+
+  /** True when the match that brings the total to `played` ends with an ad break. */
+  private adBreakAfter(played: number): boolean {
+    return !adFree(this.profile) && played > INTERSTITIAL_FREE_MATCHES && played % INTERSTITIAL_EVERY === 0;
+  }
+
+  /** At kick-off: if this match ends with an ad break, make sure an ad is loading now, not after it. */
+  private prepareAdBreak(): void {
+    if (this.adBreakAfter(this.profile.wins + this.profile.losses + 1)) this.ads.prepareBreak();
   }
 
   /**

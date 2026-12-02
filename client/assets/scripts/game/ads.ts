@@ -84,6 +84,7 @@ const REWARDED_RETRY_MAX_MS = 600_000;
 export class AdMobAds implements RewardedAds {
   private ready = false;
   private rewardedFails = 0;
+  private interstitialLoaded = false;
 
   constructor() {
     on('ads.ready', (ok) => {
@@ -95,6 +96,9 @@ export class AdMobAds implements RewardedAds {
       }
     });
     on('ads.rewardedLoaded', () => (this.rewardedFails = 0));
+    // Sent by native builds from 1.2 on; older builds never say, so prepareBreak() reloads to be safe.
+    on('ads.interstitialLoaded', () => (this.interstitialLoaded = true));
+    on('ads.interstitialFailed', () => (this.interstitialLoaded = false));
     on('ads.rewardedFailed', () => {
       // No fill is the normal case for a new app: back off (30 s, 1, 2, 4 ... 10 min)
       // so a long session does not flood AdMob with requests and sink the match rate.
@@ -129,7 +133,19 @@ export class AdMobAds implements RewardedAds {
     const done = once('ads.interstitialDone');
     call('showInterstitial');
     await Promise.race([done, wait(60_000)]);
+    this.interstitialLoaded = false;
     call('loadInterstitial', ADMOB.interstitial);
+  }
+
+  /**
+   * Called at kick-off of a match that ends with an ad break: a failed load is
+   * otherwise only retried after the next break, so that break would show nothing.
+   * One request per break at most; skipped when an ad is already waiting.
+   */
+  prepareBreak(): void {
+    if (!this.ready) return;
+    if (!callBool('rewardedInterstitialReady')) call('loadRewardedInterstitial', ADMOB.rewardedInterstitial);
+    if (!this.interstitialLoaded) call('loadInterstitial', ADMOB.interstitial);
   }
 
   /** A rewarded interstitial is loaded (show the game's intro screen first). */
@@ -179,6 +195,10 @@ export class Ads implements RewardedAds {
 
   rewardedInterstitialReady(): boolean {
     return this.admob ? this.admob.rewardedInterstitialReady() : false;
+  }
+
+  prepareBreak(): void {
+    this.admob?.prepareBreak();
   }
 
   showRewardedInterstitial(): Promise<boolean> {
