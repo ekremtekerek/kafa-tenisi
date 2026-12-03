@@ -1565,14 +1565,14 @@ export class GameRoot extends Component {
   }
 
   /**
-   * The between-matches ad: a rewarded interstitial behind its intro (opt-out,
-   * +AD_BREAK_COINS when watched) when one is loaded, else the plain interstitial.
+   * The between-matches ad: the plain interstitial when one is loaded, else a
+   * rewarded interstitial behind its intro (opt-out, +AD_BREAK_COINS when watched).
+   * The intro came first until 3 Dec: most players skipped it, so breaks showed
+   * no ad at all while loaded interstitials waited unused.
    */
   private async adBreak(): Promise<void> {
-    if (!this.ads.rewardedInterstitialReady()) {
-      await this.ads.showInterstitial();
-      return;
-    }
+    if (await this.ads.showInterstitial()) return;
+    if (!this.ads.rewardedInterstitialReady()) return;
     let p = this.livePops.get('adBreak') as AdBreakPopup | undefined;
     if (!p) {
       p = this.popMakers.adBreak() as AdBreakPopup;

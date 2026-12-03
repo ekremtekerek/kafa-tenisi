@@ -128,13 +128,15 @@ export class AdMobAds implements RewardedAds {
     return earned;
   }
 
-  async showInterstitial(): Promise<void> {
-    if (!this.ready) return;
+  /** Shows the loaded interstitial; true when one was on screen (native says "1" on dismiss). */
+  async showInterstitial(): Promise<boolean> {
+    if (!this.ready) return false;
     const done = once('ads.interstitialDone');
     call('showInterstitial');
-    await Promise.race([done, wait(60_000)]);
+    const shown = (await Promise.race([done, wait(60_000).then(() => '1')])) === '1';
     this.interstitialLoaded = false;
     call('loadInterstitial', ADMOB.interstitial);
+    return shown;
   }
 
   /**
@@ -189,8 +191,8 @@ export class Ads implements RewardedAds {
     return this.admob ? this.admob.showRewarded(placement) : this.test.showRewarded(placement);
   }
 
-  showInterstitial(): Promise<void> {
-    return this.admob ? this.admob.showInterstitial() : Promise.resolve();
+  showInterstitial(): Promise<boolean> {
+    return this.admob ? this.admob.showInterstitial() : Promise.resolve(false);
   }
 
   rewardedInterstitialReady(): boolean {
