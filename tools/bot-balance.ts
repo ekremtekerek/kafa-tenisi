@@ -7,6 +7,7 @@ import { Phase, S_PHASE, S_SCORE_A, S_SCORE_B, createState } from '../client/ass
 import { GhostSession } from '../client/assets/scripts/net/ghost';
 
 const HUMANS: Record<string, BotLevel> = {
+  clueless: { replanTicks: 50, aimError: 150 * FP, kickChance: 40, lookahead: 15, smashChance: 0 },
   beginner: { replanTicks: 34, aimError: 95 * FP, kickChance: 110, lookahead: 25, smashChance: 0 },
   novice: { replanTicks: 26, aimError: 70 * FP, kickChance: 250, lookahead: 35, smashChance: 0 },
   casual: BotLevels.easy,

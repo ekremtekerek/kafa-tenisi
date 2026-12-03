@@ -13,13 +13,13 @@ import { answer, farewell, hello, reactToPoint } from './quickchat';
 /** Skill 0..100 between the easy and hard bots (the server picks it per player). */
 /** Below easy: for the training match and a new player's first matches. */
 export const ROOKIE: BotLevel = { replanTicks: 30, aimError: 80 * FP, kickChance: 230, lookahead: 30, smashChance: 0 };
+/** A new player's first matches (skill 0..5): slow, often in the wrong spot, rarely kicks. */
+export const TINY: BotLevel = { replanTicks: 60, aimError: 220 * FP, kickChance: 30, lookahead: 12, smashChance: 0 };
 
 export function levelFor(skill: number): BotLevel {
-  // 0..15: rookie -> easy; 15..100: easy -> hard.
-  const low = skill < 15;
-  const k = low ? Math.max(0, skill) / 15 : (Math.min(100, skill) - 15) / 85;
-  const e = low ? ROOKIE : BotLevels.easy;
-  const h = low ? BotLevels.easy : BotLevels.hard;
+  // 0..5: tiny -> rookie; 5..15: rookie -> easy; 15..100: easy -> hard.
+  const sk = Math.max(0, Math.min(100, skill));
+  const [e, h, k] = sk < 5 ? [TINY, ROOKIE, sk / 5] : sk < 15 ? [ROOKIE, BotLevels.easy, (sk - 5) / 10] : [BotLevels.easy, BotLevels.hard, (sk - 15) / 85];
   const mix = (a: number, b: number) => Math.round(a + (b - a) * k);
   return { replanTicks: mix(e.replanTicks, h.replanTicks), aimError: mix(e.aimError, h.aimError), kickChance: mix(e.kickChance, h.kickChance), lookahead: mix(e.lookahead, h.lookahead), smashChance: mix(e.smashChance, h.smashChance) };
 }
@@ -31,6 +31,8 @@ export function levelFor(skill: number): BotLevel {
  * players still meet a real fight, but nobody is run over 7-0 by a filler bot.
  */
 export function easeOffChance(skill: number, lead: number, botPoints: number): number {
+  // First matches: the new player should win them (a loss streak right away makes people quit).
+  if (skill < 5) return botPoints >= POINTS_TO_WIN - 1 ? 0.97 : lead > 0 ? 0.93 : lead === 0 ? 0.85 : 0.6;
   if (skill < 12) return botPoints >= POINTS_TO_WIN - 1 ? 0.92 : lead > 0 ? 0.8 : lead === 0 ? 0.5 : 0.1;
   if (lead <= 0) return 0;
   // 1 at skill 12, 0.2 at 60, 0 from 85.

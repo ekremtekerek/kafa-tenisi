@@ -292,7 +292,7 @@ export function createLobby(opts: LobbyOptions) {
    */
   const skillFor = (p: LobbyPlayer) => {
     // First matches: rookies who ease off when ahead (the player should feel good).
-    if (isNewbie(p)) return gamesOf(p);
+    if (isNewbie(p)) return Math.floor(gamesOf(p) / 2);
     return fillerSkill(p.card.trophies, p.id ? ranking.results(p.id) : { games: 0, wins: 0 }, p.id ? (recent.get(p.id) ?? '') : '', Math.random());
   };
 
