@@ -398,5 +398,9 @@
   "mod.reported": "Bedankt! Ons team bekijkt deze naam.",
   "mod.blocked": "Speler geblokkeerd: naam en berichten verborgen.",
   "mod.unblocked": "Speler gedeblokkeerd.",
-  "mod.blockedPlayer": "Geblokkeerde speler"
+  "mod.blockedPlayer": "Geblokkeerde speler",
+  "pause.leaveTitle": "Wedstrijd verlaten?",
+  "pause.leaveNote": "De wedstrijd gaat door. Verlaten telt als verlies.",
+  "pause.leave": "Verlaten",
+  "online.youLeft": "Je hebt de wedstrijd verlaten"
 }

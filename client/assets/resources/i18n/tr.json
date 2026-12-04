@@ -398,5 +398,9 @@
   "mod.reported": "Teşekkürler! Ekibimiz bu rumuzu inceleyecek.",
   "mod.blocked": "Oyuncu engellendi: adı ve mesajları gizlenir.",
   "mod.unblocked": "Engel kaldırıldı.",
-  "mod.blockedPlayer": "Engellenen oyuncu"
+  "mod.blockedPlayer": "Engellenen oyuncu",
+  "pause.leaveTitle": "Maçtan çık?",
+  "pause.leaveNote": "Maç devam ediyor. Çıkarsan yenilmiş sayılırsın.",
+  "pause.leave": "Çık",
+  "online.youLeft": "Maçtan çıktın"
 }

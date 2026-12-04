@@ -521,7 +521,7 @@ export class GameRoot extends Component {
       watchAd: (kind) => this.watchAd(kind),
       moderate: (name) => this.moderate(name),
     });
-    this.pause = new PauseScreen(root, () => this.setPaused(false), () => this.goHome());
+    this.pause = new PauseScreen(root, () => this.setPaused(false), () => this.goHome(), () => this.leaveOnline());
     this.emotes = new EmotePanel(
       root,
       (e) => this.sendEmote(e),
@@ -570,7 +570,7 @@ export class GameRoot extends Component {
     this.placeChat();
   }
 
-  /** Chat button: next to pause offline, in its place online (no pause there). */
+  /** Chat button: next to the pause button (online that button offers to leave). */
   private placeChat(): void {
     const f = this.frame();
     const rtl = currentIsRtl();
@@ -1103,7 +1103,8 @@ export class GameRoot extends Component {
     this.prev.set(this.cur);
     this.showWorld();
     this.touch.layout(this.visW, this.visH, false);
-    setShown(this.pauseBtn, false); // a paused peer would freeze the opponent
+    // Online the button does not pause (that would freeze the opponent): it offers to leave.
+    setShown(this.pauseBtn, true);
     this.matchView.setMarker(om.seat, t('online.you'));
     this.chatEpoch++;
     this.chatCooldown = 0;
@@ -1176,9 +1177,18 @@ export class GameRoot extends Component {
   }
 
   private setPaused(v: boolean): void {
-    if (!this.running || this.mode === 'online') return;
+    if (!this.running) return;
+    if (this.mode === 'online') {
+      // Nothing pauses online; the panel only asks "leave the match?" while it plays on.
+      if (v && !this.result.visible) {
+        this.emotes.hide();
+        this.pause.showFor(true);
+      } else this.pause.hide();
+      this.touch.reset();
+      return;
+    }
     this.paused = v;
-    if (v) this.pause.show();
+    if (v) this.pause.showFor(false);
     else this.pause.hide();
     this.touch.reset();
     this.acc = 0;
@@ -1186,7 +1196,7 @@ export class GameRoot extends Component {
 
   private lastBack = 0;
 
-  /** Back: close the top window, leave a screen, pause an offline match; ignored online. */
+  /** Back: close the top window, leave a screen, pause an offline match; online it asks to leave. */
   private onBack(): void {
     const now = Date.now();
     if (now - this.lastBack < 250) return; // key and gesture can both arrive
@@ -1205,7 +1215,7 @@ export class GameRoot extends Component {
       else this.goHome(); // shop, characters
       return;
     }
-    if (this.running && this.mode !== 'online') this.setPaused(true);
+    if (this.running) this.setPaused(true);
   }
 
   /** Back from a call or another app: touches that began before are gone (the first tap used to be lost). */
@@ -1216,7 +1226,8 @@ export class GameRoot extends Component {
   }
 
   private onAppHide(): void {
-    if (this.running && !this.result.visible) this.setPaused(true);
+    // Online keeps playing (a background trip must not open the leave question).
+    if (this.running && this.mode !== 'online' && !this.result.visible) this.setPaused(true);
     // Leaving the app: back up what changed.
     void this.cloudSync();
   }
@@ -1470,8 +1481,20 @@ export class GameRoot extends Component {
   }
 
   /** Match over: rewards (real, saved), then the result screen. */
-  private finish(won: boolean, title?: string): void {
+  /**
+   * Leaving an online match from the pause panel. A loss with no coins, xp or
+   * cards (no farming by quitting early); closing the connection makes the server
+   * rate it a loss too, and a real opponent wins by forfeit.
+   */
+  private leaveOnline(): void {
+    this.pause.hide();
+    if (!this.running || this.mode !== 'online' || this.result.visible) return;
+    this.finish(false, t('online.youLeft'), true);
+  }
+
+  private finish(won: boolean, title?: string, forfeit = false): void {
     this.running = false;
+    this.pause.hide();
     this.emotes.hide();
     setShown(this.chatBtn, false);
     this.touch.reset();
@@ -1481,7 +1504,8 @@ export class GameRoot extends Component {
     this.audio.setLoop(null);
     this.audio.play(mode === 'local' || won ? 'win' : 'lose');
     // Friendly room matches: a little coin and xp, never trophies.
-    const base = rewardFor(mode, won, this.difficulty);
+    const full = rewardFor(mode, won, this.difficulty);
+    const base = forfeit ? { ...full, coins: 0, xp: 0 } : full;
     const friendly = mode === 'online' && !!this.online?.friendly;
     const reward = mode === 'local' ? null : applyReward(this.profile, friendly ? { ...base, trophies: 0, coins: Math.round(base.coins / 3), xp: Math.round(base.xp / 2) } : base, mode, won);
     // Club Card: +50% match coins.
@@ -1511,7 +1535,7 @@ export class GameRoot extends Component {
     }
     const granted = streakPrize ? grantPrize(this.profile, streakPrize) : null;
     // Cards for playing (the play-based path): owned characters and unlocked accessories.
-    const drops = mode === 'local' ? [] : matchCards(this.profile, won);
+    const drops = mode === 'local' || forfeit ? [] : matchCards(this.profile, won);
     const cardsText = drops
       .map((d) => {
         const name = d.key.startsWith('char:') ? ROSTER[Number(d.key.slice(5))].id : t(`acc.cat.${accDef(d.key)?.cat ?? 'glasses'}`);
@@ -1743,7 +1767,7 @@ export class GameRoot extends Component {
     } else if (e.keyCode === KeyCode.MOBILE_BACK) {
       this.onBack();
     } else if (e.keyCode === KeyCode.ESCAPE && this.running && !this.result.visible) {
-      this.setPaused(!this.paused);
+      this.setPaused(!(this.paused || this.pause.visible));
     }
   }
 

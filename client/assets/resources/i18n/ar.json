@@ -398,5 +398,9 @@
   "mod.reported": "شكرًا! سيراجع فريقنا هذا الاسم.",
   "mod.blocked": "تم حظر اللاعب: الاسم والرسائل مخفية.",
   "mod.unblocked": "تم إلغاء الحظر.",
-  "mod.blockedPlayer": "لاعب محظور"
+  "mod.blockedPlayer": "لاعب محظور",
+  "pause.leaveTitle": "مغادرة المباراة؟",
+  "pause.leaveNote": "المباراة مستمرة. المغادرة تُحتسب خسارة.",
+  "pause.leave": "مغادرة",
+  "online.youLeft": "غادرت المباراة"
 }

@@ -398,5 +398,9 @@
   "mod.reported": "감사합니다! 팀에서 이 닉네임을 검토합니다.",
   "mod.blocked": "차단됨: 이름과 메시지가 숨겨집니다.",
   "mod.unblocked": "차단이 해제되었습니다.",
-  "mod.blockedPlayer": "차단한 플레이어"
+  "mod.blockedPlayer": "차단한 플레이어",
+  "pause.leaveTitle": "경기에서 나갈까요?",
+  "pause.leaveNote": "경기가 계속 진행 중입니다. 나가면 패배로 처리됩니다.",
+  "pause.leave": "나가기",
+  "online.youLeft": "경기에서 나갔습니다"
 }

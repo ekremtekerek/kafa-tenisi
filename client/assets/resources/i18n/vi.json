@@ -398,5 +398,9 @@
   "mod.reported": "Cảm ơn! Đội ngũ sẽ xem xét tên này.",
   "mod.blocked": "Đã chặn: tên và tin nhắn bị ẩn.",
   "mod.unblocked": "Đã bỏ chặn.",
-  "mod.blockedPlayer": "Người chơi bị chặn"
+  "mod.blockedPlayer": "Người chơi bị chặn",
+  "pause.leaveTitle": "Rời trận đấu?",
+  "pause.leaveNote": "Trận đấu vẫn đang diễn ra. Rời đi sẽ bị tính là thua.",
+  "pause.leave": "Rời đi",
+  "online.youLeft": "Bạn đã rời trận"
 }

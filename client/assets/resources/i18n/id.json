@@ -398,5 +398,9 @@
   "mod.reported": "Terima kasih! Tim kami akan meninjau nama ini.",
   "mod.blocked": "Pemain diblokir: nama dan pesan disembunyikan.",
   "mod.unblocked": "Blokir dibuka.",
-  "mod.blockedPlayer": "Pemain diblokir"
+  "mod.blockedPlayer": "Pemain diblokir",
+  "pause.leaveTitle": "Keluar dari pertandingan?",
+  "pause.leaveNote": "Pertandingan masih berjalan. Keluar dihitung kalah.",
+  "pause.leave": "Keluar",
+  "online.youLeft": "Kamu keluar dari pertandingan"
 }

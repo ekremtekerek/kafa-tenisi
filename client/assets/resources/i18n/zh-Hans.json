@@ -398,5 +398,9 @@
   "mod.reported": "谢谢！我们的团队会审核该昵称。",
   "mod.blocked": "已屏蔽：隐藏其昵称和消息。",
   "mod.unblocked": "已取消屏蔽。",
-  "mod.blockedPlayer": "已屏蔽的玩家"
+  "mod.blockedPlayer": "已屏蔽的玩家",
+  "pause.leaveTitle": "退出比赛？",
+  "pause.leaveNote": "比赛仍在进行。退出将判负。",
+  "pause.leave": "退出",
+  "online.youLeft": "你退出了比赛"
 }

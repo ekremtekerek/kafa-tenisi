@@ -398,5 +398,9 @@
   "mod.reported": "謝謝！我們的團隊會審核此暱稱。",
   "mod.blocked": "已封鎖：隱藏其暱稱和訊息。",
   "mod.unblocked": "已解除封鎖。",
-  "mod.blockedPlayer": "已封鎖的玩家"
+  "mod.blockedPlayer": "已封鎖的玩家",
+  "pause.leaveTitle": "退出比賽？",
+  "pause.leaveNote": "比賽仍在進行。退出將判負。",
+  "pause.leave": "退出",
+  "online.youLeft": "你退出了比賽"
 }

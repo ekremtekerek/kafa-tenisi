@@ -398,5 +398,9 @@
   "mod.reported": "Dzięki! Nasz zespół sprawdzi ten nick.",
   "mod.blocked": "Gracz zablokowany: nick i wiadomości ukryte.",
   "mod.unblocked": "Gracz odblokowany.",
-  "mod.blockedPlayer": "Zablokowany gracz"
+  "mod.blockedPlayer": "Zablokowany gracz",
+  "pause.leaveTitle": "Opuścić mecz?",
+  "pause.leaveNote": "Mecz trwa. Wyjście liczy się jako porażka.",
+  "pause.leave": "Wyjdź",
+  "online.youLeft": "Opuściłeś mecz"
 }

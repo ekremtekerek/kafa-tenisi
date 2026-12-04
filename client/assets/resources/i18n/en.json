@@ -398,5 +398,9 @@
   "mod.reported": "Thanks! Our team will review this name.",
   "mod.blocked": "Player blocked: name and messages hidden.",
   "mod.unblocked": "Player unblocked.",
-  "mod.blockedPlayer": "Blocked player"
+  "mod.blockedPlayer": "Blocked player",
+  "pause.leaveTitle": "Leave the match?",
+  "pause.leaveNote": "The match is still going. Leaving counts as a loss.",
+  "pause.leave": "Leave",
+  "online.youLeft": "You left the match"
 }

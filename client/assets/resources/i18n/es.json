@@ -398,5 +398,9 @@
   "mod.reported": "¡Gracias! Nuestro equipo revisará este nombre.",
   "mod.blocked": "Jugador bloqueado: nombre y mensajes ocultos.",
   "mod.unblocked": "Jugador desbloqueado.",
-  "mod.blockedPlayer": "Jugador bloqueado"
+  "mod.blockedPlayer": "Jugador bloqueado",
+  "pause.leaveTitle": "¿Salir del partido?",
+  "pause.leaveNote": "El partido sigue. Salir cuenta como derrota.",
+  "pause.leave": "Salir",
+  "online.youLeft": "Saliste del partido"
 }

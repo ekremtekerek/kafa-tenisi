@@ -398,5 +398,9 @@
   "mod.reported": "ありがとうございます。チームがこの名前を確認します。",
   "mod.blocked": "ブロックしました：名前とメッセージは非表示になります。",
   "mod.unblocked": "ブロックを解除しました。",
-  "mod.blockedPlayer": "ブロック中のプレイヤー"
+  "mod.blockedPlayer": "ブロック中のプレイヤー",
+  "pause.leaveTitle": "試合を抜けますか？",
+  "pause.leaveNote": "試合は続いています。抜けると負けになります。",
+  "pause.leave": "抜ける",
+  "online.youLeft": "試合を抜けました"
 }
